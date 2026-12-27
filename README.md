@@ -86,3 +86,16 @@ Open **http://localhost:5173**.
 - [ER Diagram](file:///e:/Ai-planner-travel/database/ER_DIAGRAM.md)
 - [Testing & Verification Report](file:///e:/Ai-planner-travel/docs/TESTING.md)
 - [Final-Year Project Report & Slides Outline](file:///e:/Ai-planner-travel/docs/PROJECT_REPORT_OUTLINE.md)
+
+---
+
+## Live Deployment
+
+- **Live Website:** https://voyageai-travel-planner-pi.vercel.app
+- **Deployment Guide:** [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)
+
+## Copyright & License
+
+© 2026 **Narendra Gopavarapu** — VoyageAI. All rights reserved.
+
+See [LICENSE](./LICENSE) for full copyright terms. Unauthorized copying, redistribution, or commercial use without written permission is prohibited.

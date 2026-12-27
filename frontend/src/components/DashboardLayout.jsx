@@ -225,6 +225,9 @@ export default function DashboardLayout({ title, subtitle, children, actions }) 
               </div>
             )}
             {children}
+            <footer className="mt-10 border-t border-slate-200/80 pt-4 text-center text-xs text-slate-400">
+              © {new Date().getFullYear()} <span className="font-semibold text-slate-600">Narendra Gopavarapu</span> — VoyageAI. All rights reserved.
+            </footer>
           </div>
         </main>
       </div>
