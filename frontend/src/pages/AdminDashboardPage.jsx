@@ -1,0 +1,555 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Users,
+  Map,
+  Hotel,
+  CalendarDays,
+  Wallet,
+  Heart,
+  ArrowRight,
+  AlertCircle,
+  Plus,
+  Search,
+  CheckCircle2,
+  Loader2,
+  Pencil,
+  Trash2,
+  Save,
+  X,
+  Sparkles,
+  ImagePlus,
+} from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import apiClient from '../api/apiClient';
+
+const EMPTY_DEST = {
+  name: '',
+  stateOrRegion: '',
+  country: 'India',
+  category: 'Heritage',
+  bestSeason: 'Oct-Mar',
+  climateType: 'Moderate',
+  description: '',
+  avgDailyCost: 3500,
+  idealDurationDays: 3,
+  latitude: '',
+  longitude: '',
+  rating: 4.6,
+  popularityScore: 80,
+  domestic: true,
+  imageUrl: '',
+  tags: '',
+};
+
+export default function AdminDashboardPage() {
+  const [stats, setStats] = useState(null);
+  const [destinations, setDestinations] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [form, setForm] = useState(EMPTY_DEST);
+  const [saving, setSaving] = useState(false);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [quickName, setQuickName] = useState('');
+  const [quickAdding, setQuickAdding] = useState(false);
+  const [fillingPhotos, setFillingPhotos] = useState(false);
+  const [fetchingPhotoId, setFetchingPhotoId] = useState(null);
+
+  const handleFillMissingPhotos = async () => {
+    setFillingPhotos(true);
+    setError('');
+    setSuccess('');
+    try {
+      const { data } = await apiClient.post('/admin/destinations/fill-images');
+      if (data.checked === 0) {
+        setSuccess('All destinations already have photos!');
+      } else {
+        setSuccess(
+          `Updated ${data.updated} of ${data.checked} missing destination photo(s)` +
+            (data.skipped > 0 ? ` (${data.skipped} skipped — no match found).` : ' — live across your website!')
+        );
+      }
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setFillingPhotos(false);
+    }
+  };
+
+  const handleFetchSinglePhoto = async (dest) => {
+    setFetchingPhotoId(dest.id);
+    setError('');
+    setSuccess('');
+    try {
+      const { data } = await apiClient.post(`/admin/destinations/${dest.id}/fetch-image`);
+      setSuccess(`Updated photo for "${data.name}"!`);
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setFetchingPhotoId(null);
+    }
+  };
+
+  const handleQuickAdd = async (e) => {
+    e.preventDefault();
+    if (!quickName.trim()) return;
+    setQuickAdding(true);
+    setError('');
+    setSuccess('');
+    try {
+      const { data } = await apiClient.post('/admin/destinations/quick-add', {
+        query: quickName.trim(),
+      });
+      setSuccess(
+        `Added "${data.name}, ${data.country}" (${data.category}, ₹${Number(data.avgDailyCost).toLocaleString('en-IN')}/day, ${data.bestSeason})` +
+          (data.imageUrl ? ' with a real photo' : '') +
+          ' — live across your entire site!'
+      );
+      setQuickName('');
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setQuickAdding(false);
+    }
+  };
+
+  const loadAll = () => {
+    apiClient.get('/admin/overview').then(({ data }) => setStats(data)).catch((err) => setError(err.message));
+    apiClient.get('/destinations').then(({ data }) => setDestinations(data)).catch(() => {});
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const handleAutoFillGps = async () => {
+    if (!form.name.trim()) {
+      setError('Enter a destination name first to look up GPS coordinates.');
+      return;
+    }
+    setGeoLoading(true);
+    setError('');
+    try {
+      const q = `${form.name.trim()} ${form.country.trim()}`.trim();
+      const { data } = await apiClient.get('/destinations/search-worldwide', { params: { q } });
+      if (data && data.length > 0) {
+        const hit = data[0];
+        setForm((prev) => ({
+          ...prev,
+          latitude: Number(hit.latitude).toFixed(6),
+          longitude: Number(hit.longitude).toFixed(6),
+          country: hit.country || prev.country,
+          domestic: (hit.country || prev.country).toLowerCase() === 'india',
+        }));
+        setSuccess(`Found GPS coordinates (${Number(hit.latitude).toFixed(4)}, ${Number(hit.longitude).toFixed(4)}).`);
+      } else {
+        setError('No matching place found via OpenStreetMap Nominatim.');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGeoLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    const payload = {
+      ...form,
+      avgDailyCost: Number(form.avgDailyCost),
+      idealDurationDays: Number(form.idealDurationDays),
+      latitude: Number(form.latitude),
+      longitude: Number(form.longitude),
+      rating: Number(form.rating),
+      popularityScore: Number(form.popularityScore),
+    };
+    try {
+      if (editingId) {
+        const { data } = await apiClient.put(`/admin/destinations/${editingId}`, payload);
+        setSuccess(`Updated "${data.name}, ${data.country}" in MySQL.`);
+        setEditingId(null);
+      } else {
+        const { data } = await apiClient.post('/admin/destinations', payload);
+        setSuccess(`Added "${data.name}, ${data.country}" to MySQL!`);
+      }
+      setForm(EMPTY_DEST);
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEdit = (d) => {
+    setEditingId(d.id);
+    setForm({
+      name: d.name || '',
+      stateOrRegion: d.stateOrRegion || '',
+      country: d.country || '',
+      category: d.category || 'Heritage',
+      bestSeason: d.bestSeason || 'Oct-Mar',
+      climateType: d.climateType || 'Moderate',
+      description: d.description || '',
+      avgDailyCost: d.avgDailyCost ?? 3500,
+      idealDurationDays: d.idealDurationDays ?? 3,
+      latitude: String(d.latitude ?? ''),
+      longitude: String(d.longitude ?? ''),
+      rating: d.rating ?? 4.5,
+      popularityScore: d.popularityScore ?? 80,
+      domestic: Boolean(d.domestic),
+      imageUrl: d.imageUrl || '',
+      tags: d.tags || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDelete = async (d) => {
+    if (!window.confirm(`Delete "${d.name}, ${d.country}" from MySQL?`)) return;
+    setError('');
+    setSuccess('');
+    try {
+      await apiClient.delete(`/admin/destinations/${d.id}`);
+      setSuccess(`Deleted "${d.name}".`);
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const cards = [
+    { label: 'Registered Users', key: 'users', icon: Users },
+    { label: 'Destinations', key: 'destinations', icon: Map },
+    { label: 'Hotels', key: 'hotels', icon: Hotel },
+    { label: 'Planned Trips', key: 'trips', icon: CalendarDays },
+    { label: 'Logged Expenses', key: 'expenses', icon: Wallet },
+    { label: 'Saved Bookmarks', key: 'savedDestinations', icon: Heart },
+  ];
+
+  return (
+    <DashboardLayout
+      title="Admin Overview"
+      subtitle="Manage destinations and monitor platform activity"
+      actions={
+        <Link to="/analytics" className="btn-primary h-9 py-0">
+          Travel Insights <ArrowRight className="h-4 w-4" />
+        </Link>
+      }
+    >
+      {error && (
+        <div className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      {success && (
+        <div className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{success}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+        {cards.map(({ label, key, icon: Icon }) => (
+          <div key={key} className="card p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500 sm:text-sm">{label}</span>
+              <Icon className="h-4 w-4 shrink-0 text-navy-700 sm:h-5 sm:w-5" />
+            </div>
+            <p className="mt-2 font-display text-2xl font-bold text-navy-900 sm:mt-3 sm:text-3xl">
+              {stats ? stats[key] : '—'}
+            </p>
+            <p className="mt-1 hidden text-xs text-slate-400 sm:block">Live count from MySQL</p>
+          </div>
+        ))}
+      </div>
+
+      {/* 1-Click Dynamic Quick Add */}
+      <form
+        onSubmit={handleQuickAdd}
+        className="card mt-6 border-2 border-teal-200 bg-gradient-to-r from-teal-50/60 to-navy-50/60"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex-1">
+            <h2 className="flex items-center gap-2 text-base font-bold text-navy-900">
+              <Sparkles className="h-4 w-4 shrink-0 text-teal-600" /> Quick Add Any Destination
+            </h2>
+            <p className="text-xs text-slate-600">
+              Type any city — GPS, travel details, daily cost, and a real photo fill in automatically.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:w-96 sm:flex-row">
+            <input
+              type="text"
+              value={quickName}
+              onChange={(e) => setQuickName(e.target.value)}
+              placeholder="e.g., Tokyo, London, Nainital..."
+              className="input-field bg-white"
+              required
+            />
+            <button
+              type="submit"
+              disabled={quickAdding}
+              className="btn-primary w-full shrink-0 justify-center px-5 sm:w-auto"
+            >
+              {quickAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              {quickAdding ? 'Adding...' : 'Quick Add'}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {/* Add / Edit Destination Form */}
+      <form onSubmit={handleSubmit} className="card mt-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-navy-900">
+              {editingId ? `Update Destination (#${editingId})` : 'Add New Destination to MySQL'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              Enter a name & click Auto-fill GPS to fetch coordinates from OpenStreetMap automatically.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {editingId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(EMPTY_DEST);
+                }}
+                className="btn-secondary"
+              >
+                <X className="h-4 w-4" /> Cancel Edit
+              </button>
+            )}
+            <button type="button" onClick={handleAutoFillGps} disabled={geoLoading} className="btn-secondary">
+              {geoLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              Auto-fill GPS
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Destination Name *</label>
+            <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g., Tokyo" className="input-field" required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">State / Region</label>
+            <input type="text" value={form.stateOrRegion} onChange={(e) => setForm({ ...form, stateOrRegion: e.target.value })} className="input-field" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Country *</label>
+            <input type="text" value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value, domestic: e.target.value.toLowerCase() === 'india' })} className="input-field" required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Category *</label>
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-field">
+              <option>Heritage</option>
+              <option>Beach</option>
+              <option>Mountain</option>
+              <option>Nature</option>
+              <option>Adventure</option>
+              <option>Culture</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Best Season *</label>
+            <input type="text" value={form.bestSeason} onChange={(e) => setForm({ ...form, bestSeason: e.target.value })} className="input-field" required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Avg Daily Cost (₹) *</label>
+            <input type="number" min="0" step="100" value={form.avgDailyCost} onChange={(e) => setForm({ ...form, avgDailyCost: e.target.value })} className="input-field" required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Latitude *</label>
+            <input type="number" step="any" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} className="input-field" required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Longitude *</label>
+            <input type="number" step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} className="input-field" required />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Ideal Days *</label>
+            <input type="number" min="1" max="60" value={form.idealDurationDays} onChange={(e) => setForm({ ...form, idealDurationDays: e.target.value })} className="input-field" required />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Description *</label>
+            <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field" required />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Image URL (optional)</label>
+            <input type="url" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} className="input-field" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Tags (comma-separated)</label>
+            <input type="text" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="input-field" />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button type="submit" disabled={saving} className="btn-primary w-full justify-center px-6 sm:w-auto">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {saving ? 'Saving...' : editingId ? 'Update Destination' : 'Add Destination'}
+          </button>
+        </div>
+      </form>
+
+      {/* Manage All Destinations (Cards on Mobile, Table on Desktop) */}
+      <div className="card mt-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-navy-900">
+              Manage Destinations ({destinations.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              {destinations.filter((d) => !d.imageUrl).length > 0
+                ? `${destinations.filter((d) => !d.imageUrl).length} place(s) missing photos.`
+                : 'Every destination has a photo attached.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleFillMissingPhotos}
+            disabled={fillingPhotos}
+            className="btn-secondary w-full justify-center sm:w-auto"
+          >
+            {fillingPhotos ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            {fillingPhotos ? 'Finding Photos...' : 'Fill Missing Photos'}
+          </button>
+        </div>
+
+        {/* Mobile card list */}
+        <ul className="mt-4 space-y-3 md:hidden">
+          {destinations.map((d) => (
+            <li key={d.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <div className="flex items-center gap-3">
+                {d.imageUrl ? (
+                  <img
+                    src={d.imageUrl}
+                    alt={d.name}
+                    className="h-14 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[10px] font-semibold text-slate-500">
+                    No photo
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-navy-900">{d.name}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {d.country} · {d.category}
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-navy-800">
+                    ₹{Number(d.avgDailyCost).toLocaleString('en-IN')} / day
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleFetchSinglePhoto(d)}
+                  disabled={fetchingPhotoId === d.id}
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-teal-200 bg-white px-2 text-xs font-semibold text-teal-700 active:scale-95"
+                >
+                  {fetchingPhotoId === d.id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-3.5 w-3.5" />
+                  )}
+                  Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleEdit(d)}
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-navy-900 active:scale-95"
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(d)}
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-rose-200 bg-white px-2 text-xs font-semibold text-rose-600 active:scale-95"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        {/* Desktop table */}
+        <div className="mt-4 hidden overflow-x-auto md:block">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400">
+                <th className="pb-2.5">Photo</th>
+                <th className="pb-2.5">Name</th>
+                <th className="pb-2.5">Country</th>
+                <th className="pb-2.5">Category</th>
+                <th className="pb-2.5 text-right">Daily Cost</th>
+                <th className="pb-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {destinations.map((d) => (
+                <tr key={d.id}>
+                  <td className="py-2 pr-3">
+                    {d.imageUrl ? (
+                      <img
+                        src={d.imageUrl}
+                        alt={d.name}
+                        className="h-9 w-14 rounded-lg object-cover border border-slate-200"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-9 w-14 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-semibold text-slate-400">
+                        None
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-2.5 font-semibold text-navy-900">{d.name}</td>
+                  <td className="py-2.5 text-slate-600">{d.country}</td>
+                  <td className="py-2.5 text-slate-600">{d.category}</td>
+                  <td className="py-2.5 text-right">₹{Number(d.avgDailyCost).toLocaleString('en-IN')}</td>
+                  <td className="py-2.5 text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleFetchSinglePhoto(d)}
+                        disabled={fetchingPhotoId === d.id}
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-teal-50 hover:text-teal-700"
+                        title="Auto-fetch real photo"
+                      >
+                        {fetchingPhotoId === d.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-4 w-4" />
+                        )}
+                      </button>
+                      <button onClick={() => handleEdit(d)} className="rounded-lg p-1.5 text-slate-500 hover:bg-navy-50 hover:text-navy-900" title="Edit destination">
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button onClick={() => handleDelete(d)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete destination">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

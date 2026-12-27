@@ -1,0 +1,601 @@
+trip_id,user_id,destination,country,category,is_domestic,travel_month,season,num_travelers,duration_days,total_budget_inr,user_rating,transport_mode,accommodation_tier
+TR-1000,U-064,Santorini,Greece,Beach,0,Dec,Winter,2,6,51800.0,5.0,Flight,Mid-Range
+TR-1001,U-035,Rishikesh,India,Adventure,1,Apr,Summer,3,5,46900.0,4.3,Flight,Boutique
+TR-1002,U-067,Ooty,India,Nature,1,May,Summer,2,5,32900.0,4.6,Flight,Boutique
+TR-1003,U-063,Rishikesh,India,Adventure,1,Aug,Monsoon,3,3,24100.0,4.5,Flight,Budget
+TR-1004,U-046,Ooty,India,Nature,1,Jul,Monsoon,2,4,27200.0,4.6,Train,Mid-Range
+TR-1005,U-018,Jaisalmer,India,Heritage,1,Jan,Winter,2,5,32300.0,4.3,Flight,Budget
+TR-1006,U-080,Bangkok,Thailand,Culture,0,Apr,Summer,3,4,80100.0,4.7,Flight,Boutique
+TR-1007,U-008,Pondicherry,India,Beach,1,Feb,Winter,1,2,6900.0,4.7,Flight,Mid-Range
+TR-1008,U-055,Rome,Italy,Heritage,0,Oct,Winter,2,4,119400.0,4.7,Flight,Budget
+TR-1009,U-073,Shillong,India,Nature,1,Feb,Winter,5,4,70800.0,4.6,Bus,Boutique
+TR-1010,U-011,Coorg,India,Nature,1,Jun,Monsoon,2,4,22100.0,4.5,Flight,Mid-Range
+TR-1011,U-069,Ooty,India,Nature,1,Aug,Monsoon,1,3,10200.0,4.3,Train,Mid-Range
+TR-1012,U-015,Udaipur,India,Heritage,1,Oct,Winter,1,4,16200.0,4.9,Flight,Budget
+TR-1013,U-014,Mysuru,India,Heritage,1,Jan,Winter,2,4,24900.0,4.5,Flight,Mid-Range
+TR-1014,U-023,Varanasi,India,Culture,1,Dec,Winter,2,2,11300.0,5.0,Train,Luxury
+TR-1015,U-022,Mysuru,India,Heritage,1,Sep,Monsoon,2,4,19500.0,4.5,Train,Budget
+TR-1016,U-054,Munnar,India,Mountain,1,Nov,Winter,1,5,17700.0,4.1,Flight,Mid-Range
+TR-1017,U-009,Kyoto,Japan,Culture,0,Oct,Winter,4,6,432000.0,4.5,Flight,Mid-Range
+TR-1018,U-051,Jaisalmer,India,Heritage,1,Nov,Winter,4,3,37100.0,5.0,Train,Mid-Range
+TR-1019,U-004,Varanasi,India,Culture,1,Dec,Winter,1,4,9800.0,4.3,Road Trip,Boutique
+TR-1020,U-027,Bangkok,Thailand,Culture,0,Nov,Winter,2,6,71800.0,4.7,Flight,Budget
+TR-1021,U-075,Pondicherry,India,Beach,1,Nov,Winter,2,2,11200.0,5.0,Road Trip,Budget
+TR-1022,U-080,Bali,Indonesia,Beach,0,Sep,Monsoon,4,5,131100.0,4.5,Bus,Mid-Range
+TR-1023,U-019,Singapore,Singapore,Culture,0,Feb,Winter,1,3,34300.0,5.0,Flight,Mid-Range
+TR-1024,U-007,Santorini,Greece,Beach,0,Sep,Monsoon,2,6,235600.0,5.0,Flight,Budget
+TR-1025,U-025,Bali,Indonesia,Beach,0,Dec,Winter,2,8,120400.0,5.0,Bus,Mid-Range
+TR-1026,U-058,Rome,Italy,Heritage,0,Jan,Winter,2,7,233400.0,4.4,Flight,Luxury
+TR-1027,U-065,Udaipur,India,Heritage,1,Sep,Monsoon,5,4,82800.0,4.6,Flight,Budget
+TR-1028,U-075,Varanasi,India,Culture,1,Nov,Winter,2,5,25500.0,4.3,Train,Mid-Range
+TR-1029,U-053,Dubai,UAE,Adventure,0,May,Summer,2,4,151200.0,4.2,Flight,Budget
+TR-1030,U-029,Maldives,Maldives,Beach,0,Nov,Winter,1,6,122500.0,4.8,Road Trip,Mid-Range
+TR-1031,U-014,Udaipur,India,Heritage,1,Feb,Winter,5,4,76100.0,4.8,Flight,Budget
+TR-1032,U-065,Swiss Alps,Switzerland,Adventure,0,Mar,Summer,1,6,144100.0,5.0,Flight,Mid-Range
+TR-1033,U-004,Darjeeling,India,Mountain,1,Nov,Winter,4,5,54200.0,5.0,Flight,Mid-Range
+TR-1034,U-008,Rome,Italy,Heritage,0,Jan,Winter,2,5,159100.0,4.4,Flight,Luxury
+TR-1035,U-073,Bangkok,Thailand,Culture,0,Feb,Winter,4,6,189100.0,4.4,Road Trip,Mid-Range
+TR-1036,U-067,Shillong,India,Nature,1,Feb,Winter,2,6,39300.0,5.0,Train,Mid-Range
+TR-1037,U-039,Ooty,India,Nature,1,Mar,Summer,1,3,8800.0,5.0,Train,Mid-Range
+TR-1038,U-054,Bali,Indonesia,Beach,0,Apr,Summer,3,6,124000.0,5.0,Train,Mid-Range
+TR-1039,U-053,Santorini,Greece,Beach,0,Jul,Monsoon,4,5,392700.0,4.7,Train,Mid-Range
+TR-1040,U-077,Rishikesh,India,Adventure,1,Mar,Summer,3,4,37900.0,4.7,Flight,Boutique
+TR-1041,U-011,Shillong,India,Nature,1,Jan,Winter,5,5,97700.0,4.7,Train,Boutique
+TR-1042,U-042,Maldives,Maldives,Beach,0,Dec,Winter,2,7,366700.0,4.7,Flight,Mid-Range
+TR-1043,U-042,Shillong,India,Nature,1,Aug,Monsoon,2,5,36300.0,4.8,Train,Mid-Range
+TR-1044,U-059,Udaipur,India,Heritage,1,Jan,Winter,1,5,17200.0,4.9,Road Trip,Mid-Range
+TR-1045,U-062,Hampi,India,Heritage,1,Apr,Summer,4,5,41600.0,4.5,Flight,Budget
+TR-1046,U-015,Rome,Italy,Heritage,0,Dec,Winter,2,4,119600.0,5.0,Bus,Boutique
+TR-1047,U-079,Jaisalmer,India,Heritage,1,Jul,Monsoon,2,4,29400.0,5.0,Flight,Boutique
+TR-1048,U-008,Dubai,UAE,Adventure,0,Feb,Winter,2,6,211200.0,4.7,Road Trip,Mid-Range
+TR-1049,U-025,Ooty,India,Nature,1,Jun,Monsoon,2,2,14400.0,4.6,Flight,Luxury
+TR-1050,U-050,Goa,India,Beach,1,Mar,Summer,4,6,87600.0,4.7,Road Trip,Budget
+TR-1051,U-063,Manali,India,Mountain,1,Apr,Summer,1,7,24200.0,4.6,Train,Budget
+TR-1052,U-024,Jaipur,India,Heritage,1,Jan,Winter,2,3,25000.0,4.3,Flight,Boutique
+TR-1053,U-056,Bangkok,Thailand,Culture,0,Dec,Winter,4,6,179400.0,4.6,Flight,Mid-Range
+TR-1054,U-005,Jaisalmer,India,Heritage,1,Oct,Winter,4,4,45600.0,4.2,Flight,Boutique
+TR-1055,U-005,Rishikesh,India,Adventure,1,Dec,Winter,2,4,23000.0,4.9,Road Trip,Boutique
+TR-1056,U-044,Hampi,India,Heritage,1,Jan,Winter,2,2,11200.0,4.6,Train,Mid-Range
+TR-1057,U-025,Singapore,Singapore,Culture,0,Feb,Winter,5,5,352900.0,5.0,Train,Luxury
+TR-1058,U-078,Udaipur,India,Heritage,1,Aug,Monsoon,2,2,16600.0,5.0,Flight,Mid-Range
+TR-1059,U-051,Udaipur,India,Heritage,1,May,Summer,2,3,24200.0,4.5,Flight,Mid-Range
+TR-1060,U-008,Shillong,India,Nature,1,Jan,Winter,2,4,25700.0,5.0,Train,Boutique
+TR-1061,U-026,Spiti Valley,India,Adventure,1,Aug,Monsoon,3,8,130500.0,5.0,Train,Mid-Range
+TR-1062,U-069,Shimla,India,Mountain,1,Jun,Monsoon,3,3,37600.0,4.7,Train,Boutique
+TR-1063,U-040,Shimla,India,Mountain,1,Apr,Summer,4,3,35600.0,4.7,Road Trip,Budget
+TR-1064,U-073,Manali,India,Mountain,1,May,Summer,1,5,18300.0,4.1,Road Trip,Boutique
+TR-1065,U-049,Jaipur,India,Heritage,1,Apr,Summer,1,3,9200.0,3.8,Bus,Luxury
+TR-1066,U-075,Ooty,India,Nature,1,Apr,Summer,3,5,49800.0,4.4,Flight,Budget
+TR-1067,U-014,Pondicherry,India,Beach,1,Jul,Monsoon,1,4,14500.0,5.0,Train,Boutique
+TR-1068,U-067,Paris,France,Heritage,0,Feb,Winter,2,7,259200.0,5.0,Flight,Mid-Range
+TR-1069,U-073,Bali,Indonesia,Beach,0,Feb,Winter,2,5,60500.0,4.3,Flight,Mid-Range
+TR-1070,U-069,Maldives,Maldives,Beach,0,Jun,Monsoon,1,6,134200.0,4.6,Train,Mid-Range
+TR-1071,U-030,Pondicherry,India,Beach,1,Nov,Winter,1,4,12800.0,4.7,Road Trip,Mid-Range
+TR-1072,U-010,Shimla,India,Mountain,1,Nov,Winter,2,5,42100.0,4.2,Flight,Mid-Range
+TR-1073,U-032,Bangkok,Thailand,Culture,0,Jul,Monsoon,1,3,23100.0,4.6,Flight,Mid-Range
+TR-1074,U-012,Andaman Islands,India,Beach,1,Jan,Winter,5,5,153900.0,4.9,Flight,Mid-Range
+TR-1075,U-079,Spiti Valley,India,Adventure,1,Sep,Monsoon,3,8,122000.0,5.0,Road Trip,Luxury
+TR-1076,U-041,Shimla,India,Mountain,1,Dec,Winter,4,4,66300.0,4.8,Train,Mid-Range
+TR-1077,U-079,Swiss Alps,Switzerland,Adventure,0,Aug,Monsoon,5,6,628700.0,5.0,Road Trip,Mid-Range
+TR-1078,U-069,Jaipur,India,Heritage,1,Jan,Winter,4,3,43900.0,5.0,Bus,Mid-Range
+TR-1079,U-045,Ooty,India,Nature,1,Oct,Winter,1,2,6900.0,4.7,Road Trip,Budget
+TR-1080,U-053,Goa,India,Beach,1,Jan,Winter,1,4,19000.0,4.2,Road Trip,Boutique
+TR-1081,U-019,Singapore,Singapore,Culture,0,Nov,Winter,1,6,86300.0,4.6,Flight,Mid-Range
+TR-1082,U-021,Coorg,India,Nature,1,Jan,Winter,2,4,31500.0,5.0,Road Trip,Mid-Range
+TR-1083,U-048,Coorg,India,Nature,1,Nov,Winter,2,4,25700.0,4.5,Road Trip,Budget
+TR-1084,U-052,Kyoto,Japan,Culture,0,Apr,Summer,3,5,259100.0,5.0,Flight,Budget
+TR-1085,U-057,Varanasi,India,Culture,1,Aug,Monsoon,5,5,65600.0,4.8,Bus,Mid-Range
+TR-1086,U-025,Munnar,India,Mountain,1,May,Summer,1,2,6000.0,4.8,Train,Mid-Range
+TR-1087,U-061,Ooty,India,Nature,1,Jun,Monsoon,5,5,77500.0,4.4,Road Trip,Budget
+TR-1088,U-050,Jaisalmer,India,Heritage,1,Dec,Winter,2,3,22300.0,5.0,Flight,Mid-Range
+TR-1089,U-070,Pondicherry,India,Beach,1,Mar,Summer,1,3,8600.0,4.6,Road Trip,Boutique
+TR-1090,U-038,Pondicherry,India,Beach,1,May,Summer,5,3,50900.0,4.3,Train,Budget
+TR-1091,U-042,Rishikesh,India,Adventure,1,Aug,Monsoon,5,5,66200.0,5.0,Bus,Budget
+TR-1092,U-064,Varanasi,India,Culture,1,Mar,Summer,1,2,4900.0,4.7,Flight,Budget
+TR-1093,U-056,Andaman Islands,India,Beach,1,Apr,Summer,1,8,43900.0,5.0,Train,Mid-Range
+TR-1094,U-022,Udaipur,India,Heritage,1,Jan,Winter,4,2,26300.0,4.7,Flight,Mid-Range
+TR-1095,U-021,Mysuru,India,Heritage,1,Nov,Winter,4,3,29100.0,3.8,Train,Boutique
+TR-1096,U-070,Munnar,India,Mountain,1,May,Summer,5,2,27800.0,4.3,Flight,Budget
+TR-1097,U-001,Swiss Alps,Switzerland,Adventure,0,Mar,Summer,4,6,478700.0,5.0,Flight,Mid-Range
+TR-1098,U-023,Mysuru,India,Heritage,1,Sep,Monsoon,2,2,12100.0,4.6,Train,Budget
+TR-1099,U-021,Bangkok,Thailand,Culture,0,Oct,Winter,4,4,123300.0,4.2,Train,Luxury
+TR-1100,U-024,Manali,India,Mountain,1,Oct,Winter,2,5,45100.0,4.9,Train,Mid-Range
+TR-1101,U-028,Ladakh,India,Adventure,1,Feb,Winter,1,8,34500.0,4.7,Road Trip,Boutique
+TR-1102,U-063,Andaman Islands,India,Beach,1,Mar,Summer,4,7,183700.0,4.8,Train,Budget
+TR-1103,U-001,Udaipur,India,Heritage,1,Aug,Monsoon,5,3,49700.0,5.0,Train,Budget
+TR-1104,U-058,Spiti Valley,India,Adventure,1,Nov,Winter,2,9,91600.0,4.8,Train,Mid-Range
+TR-1105,U-002,Goa,India,Beach,1,Oct,Winter,4,3,55100.0,5.0,Road Trip,Mid-Range
+TR-1106,U-062,Shillong,India,Nature,1,Aug,Monsoon,2,5,35100.0,5.0,Road Trip,Luxury
+TR-1107,U-001,Spiti Valley,India,Adventure,1,Jun,Monsoon,2,9,98200.0,5.0,Train,Budget
+TR-1108,U-022,Singapore,Singapore,Culture,0,May,Summer,3,6,208000.0,4.4,Flight,Boutique
+TR-1109,U-038,Rishikesh,India,Adventure,1,Nov,Winter,2,3,18100.0,4.7,Train,Mid-Range
+TR-1110,U-063,Manali,India,Mountain,1,Sep,Monsoon,4,6,98700.0,4.3,Road Trip,Boutique
+TR-1111,U-060,Santorini,Greece,Beach,0,Jan,Winter,2,5,137100.0,5.0,Flight,Boutique
+TR-1112,U-031,Santorini,Greece,Beach,0,Apr,Summer,2,7,254100.0,5.0,Train,Luxury
+TR-1113,U-031,Hampi,India,Heritage,1,Jul,Monsoon,2,3,13200.0,4.8,Flight,Boutique
+TR-1114,U-047,Goa,India,Beach,1,Dec,Winter,2,4,29100.0,4.7,Flight,Budget
+TR-1115,U-038,Dubai,UAE,Adventure,0,Mar,Summer,2,4,116500.0,4.8,Train,Luxury
+TR-1116,U-026,Coorg,India,Nature,1,Jul,Monsoon,1,4,12000.0,4.5,Road Trip,Luxury
+TR-1117,U-077,Bali,Indonesia,Beach,0,Dec,Winter,5,6,184300.0,4.9,Flight,Mid-Range
+TR-1118,U-007,Hampi,India,Heritage,1,Nov,Winter,2,2,9400.0,4.7,Flight,Boutique
+TR-1119,U-024,Coorg,India,Nature,1,Aug,Monsoon,3,4,38000.0,4.7,Road Trip,Boutique
+TR-1120,U-031,Goa,India,Beach,1,Dec,Winter,1,3,15500.0,4.3,Road Trip,Budget
+TR-1121,U-020,Coorg,India,Nature,1,Jun,Monsoon,2,2,14700.0,5.0,Road Trip,Mid-Range
+TR-1122,U-006,Jaisalmer,India,Heritage,1,Mar,Summer,2,4,22900.0,4.4,Road Trip,Mid-Range
+TR-1123,U-043,Dubai,UAE,Adventure,0,Jun,Monsoon,2,5,158100.0,4.7,Flight,Luxury
+TR-1124,U-014,Manali,India,Mountain,1,Dec,Winter,1,5,20400.0,4.3,Flight,Budget
+TR-1125,U-049,Coorg,India,Nature,1,Dec,Winter,2,5,33100.0,4.7,Train,Budget
+TR-1126,U-067,Bangkok,Thailand,Culture,0,Nov,Winter,3,6,115600.0,4.8,Flight,Budget
+TR-1127,U-050,Santorini,Greece,Beach,0,Mar,Summer,4,6,461500.0,4.9,Flight,Luxury
+TR-1128,U-071,Shimla,India,Mountain,1,Aug,Monsoon,1,3,51800.0,4.4,Train,Budget
+TR-1129,U-032,Goa,India,Beach,1,Feb,Winter,3,4,62700.0,4.4,Road Trip,Mid-Range
+TR-1130,U-045,Andaman Islands,India,Beach,1,Sep,Monsoon,2,7,105600.0,4.3,Train,Boutique
+TR-1131,U-072,Rishikesh,India,Adventure,1,Jan,Winter,2,3,18200.0,4.9,Train,Mid-Range
+TR-1132,U-072,Rishikesh,India,Adventure,1,Dec,Winter,2,3,18100.0,4.7,Road Trip,Mid-Range
+TR-1133,U-052,Jaisalmer,India,Heritage,1,Dec,Winter,2,2,12500.0,4.6,Train,Budget
+TR-1134,U-071,Paris,France,Heritage,0,Oct,Winter,3,4,249700.0,4.9,Flight,Boutique
+TR-1135,U-054,Andaman Islands,India,Beach,1,Dec,Winter,2,8,84400.0,4.7,Flight,Mid-Range
+TR-1136,U-062,Varanasi,India,Culture,1,Dec,Winter,2,4,20500.0,4.0,Train,Mid-Range
+TR-1137,U-079,Rome,Italy,Heritage,0,Oct,Winter,2,6,180700.0,4.6,Flight,Mid-Range
+TR-1138,U-027,Swiss Alps,Switzerland,Adventure,0,Aug,Monsoon,2,9,495200.0,5.0,Flight,Mid-Range
+TR-1139,U-020,Andaman Islands,India,Beach,1,Oct,Winter,2,8,119000.0,5.0,Road Trip,Luxury
+TR-1140,U-056,Jaipur,India,Heritage,1,Nov,Winter,4,5,72900.0,4.3,Train,Mid-Range
+TR-1141,U-033,Coorg,India,Nature,1,Mar,Summer,2,3,17700.0,4.4,Road Trip,Budget
+TR-1142,U-056,Munnar,India,Mountain,1,May,Summer,4,2,31800.0,4.7,Flight,Mid-Range
+TR-1143,U-013,Singapore,Singapore,Culture,0,Dec,Winter,2,6,158300.0,5.0,Bus,Luxury
+TR-1144,U-018,Shillong,India,Nature,1,Feb,Winter,4,3,35100.0,4.7,Flight,Boutique
+TR-1145,U-045,Pondicherry,India,Beach,1,Feb,Winter,2,4,25200.0,4.8,Train,Luxury
+TR-1146,U-026,Jaipur,India,Heritage,1,Aug,Monsoon,1,6,24300.0,5.0,Train,Mid-Range
+TR-1147,U-029,Andaman Islands,India,Beach,1,Jan,Winter,3,8,170200.0,4.3,Road Trip,Mid-Range
+TR-1148,U-022,Darjeeling,India,Mountain,1,Oct,Winter,4,4,50200.0,4.5,Road Trip,Budget
+TR-1149,U-006,Udaipur,India,Heritage,1,Feb,Winter,2,3,20300.0,4.8,Flight,Boutique
+TR-1150,U-006,Manali,India,Mountain,1,Aug,Monsoon,4,4,54600.0,4.6,Road Trip,Mid-Range
+TR-1151,U-032,Bangkok,Thailand,Culture,0,Nov,Winter,1,4,28800.0,4.6,Road Trip,Mid-Range
+TR-1152,U-052,Jaisalmer,India,Heritage,1,Jun,Monsoon,2,5,29500.0,4.5,Flight,Budget
+TR-1153,U-066,Bali,Indonesia,Beach,0,Feb,Winter,1,5,36100.0,5.0,Flight,Mid-Range
+TR-1154,U-037,Rishikesh,India,Adventure,1,May,Summer,4,3,39600.0,3.8,Flight,Mid-Range
+TR-1155,U-046,Rishikesh,India,Adventure,1,Apr,Summer,3,2,16700.0,5.0,Road Trip,Budget
+TR-1156,U-021,Shimla,India,Mountain,1,Jul,Monsoon,2,2,12800.0,4.2,Road Trip,Mid-Range
+TR-1157,U-042,Bali,Indonesia,Beach,0,Apr,Summer,2,5,69500.0,5.0,Train,Budget
+TR-1158,U-068,Munnar,India,Mountain,1,Apr,Summer,4,2,29500.0,4.9,Train,Mid-Range
+TR-1159,U-018,Dubai,UAE,Adventure,0,Dec,Winter,1,5,84400.0,4.3,Train,Budget
+TR-1160,U-053,Dubai,UAE,Adventure,0,Mar,Summer,2,4,111700.0,4.7,Flight,Mid-Range
+TR-1161,U-022,Bangkok,Thailand,Culture,0,Jan,Winter,2,4,54600.0,4.4,Road Trip,Luxury
+TR-1162,U-016,Kyoto,Japan,Culture,0,Feb,Winter,1,5,80100.0,4.5,Road Trip,Boutique
+TR-1163,U-004,Bangkok,Thailand,Culture,0,Jul,Monsoon,5,4,124600.0,4.9,Bus,Mid-Range
+TR-1164,U-065,Santorini,Greece,Beach,0,Feb,Winter,5,7,606000.0,4.8,Train,Budget
+TR-1165,U-009,Darjeeling,India,Mountain,1,May,Summer,2,6,43900.0,4.2,Train,Mid-Range
+TR-1166,U-062,Ooty,India,Nature,1,Sep,Monsoon,5,3,54300.0,4.4,Train,Mid-Range
+TR-1167,U-045,Andaman Islands,India,Beach,1,May,Summer,3,6,104500.0,5.0,Train,Budget
+TR-1168,U-061,Andaman Islands,India,Beach,1,Oct,Winter,2,5,55100.0,4.6,Flight,Boutique
+TR-1169,U-054,Bali,Indonesia,Beach,0,Dec,Winter,2,5,60800.0,5.0,Flight,Luxury
+TR-1170,U-007,Santorini,Greece,Beach,0,Jan,Winter,1,6,112200.0,4.9,Road Trip,Boutique
+TR-1171,U-001,Jaipur,India,Heritage,1,Jul,Monsoon,2,4,33100.0,4.3,Road Trip,Mid-Range
+TR-1172,U-018,Bangkok,Thailand,Culture,0,Mar,Summer,1,5,36500.0,3.9,Bus,Luxury
+TR-1173,U-048,Jaisalmer,India,Heritage,1,Nov,Winter,2,5,39200.0,4.0,Road Trip,Mid-Range
+TR-1174,U-011,Coorg,India,Nature,1,Dec,Winter,2,4,26000.0,3.6,Flight,Boutique
+TR-1175,U-025,Hampi,India,Heritage,1,Nov,Winter,2,4,21500.0,4.7,Train,Mid-Range
+TR-1176,U-011,Ooty,India,Nature,1,Feb,Winter,3,4,34600.0,4.0,Train,Mid-Range
+TR-1177,U-016,Goa,India,Beach,1,Feb,Winter,1,5,20500.0,4.3,Bus,Mid-Range
+TR-1178,U-071,Ladakh,India,Adventure,1,Dec,Winter,1,9,52400.0,5.0,Train,Mid-Range
+TR-1179,U-080,Pondicherry,India,Beach,1,Jan,Winter,2,3,22700.0,4.6,Road Trip,Mid-Range
+TR-1180,U-001,Shimla,India,Mountain,1,Jan,Winter,5,5,102400.0,4.6,Flight,Mid-Range
+TR-1181,U-032,Bangkok,Thailand,Culture,0,Dec,Winter,2,5,63500.0,4.9,Bus,Mid-Range
+TR-1182,U-011,Singapore,Singapore,Culture,0,Mar,Summer,5,3,168400.0,5.0,Road Trip,Luxury
+TR-1183,U-011,Swiss Alps,Switzerland,Adventure,0,Oct,Winter,5,8,1043700.0,5.0,Train,Luxury
+TR-1184,U-023,Ladakh,India,Adventure,1,Sep,Monsoon,2,9,96400.0,4.8,Train,Budget
+TR-1185,U-036,Munnar,India,Mountain,1,Feb,Winter,4,4,65900.0,5.0,Flight,Budget
+TR-1186,U-070,Bangkok,Thailand,Culture,0,Dec,Winter,2,3,39300.0,4.8,Flight,Budget
+TR-1187,U-016,Maldives,Maldives,Beach,0,Feb,Winter,1,4,103800.0,5.0,Train,Mid-Range
+TR-1188,U-011,Singapore,Singapore,Culture,0,Nov,Winter,2,3,95000.0,5.0,Flight,Budget
+TR-1189,U-031,Munnar,India,Mountain,1,May,Summer,5,5,96900.0,4.6,Flight,Mid-Range
+TR-1190,U-073,Rishikesh,India,Adventure,1,Aug,Monsoon,2,4,19200.0,4.9,Bus,Budget
+TR-1191,U-042,Rishikesh,India,Adventure,1,Feb,Winter,2,4,21900.0,4.5,Bus,Mid-Range
+TR-1192,U-058,Shimla,India,Mountain,1,May,Summer,1,3,11100.0,5.0,Flight,Luxury
+TR-1193,U-039,Pondicherry,India,Beach,1,May,Summer,4,3,30500.0,4.7,Train,Boutique
+TR-1194,U-035,Santorini,Greece,Beach,0,Oct,Winter,4,5,366400.0,5.0,Train,Luxury
+TR-1195,U-065,Pondicherry,India,Beach,1,Apr,Summer,2,4,25300.0,4.0,Train,Budget
+TR-1196,U-018,Spiti Valley,India,Adventure,1,Mar,Summer,2,8,81600.0,4.1,Flight,Budget
+TR-1197,U-016,Dubai,UAE,Adventure,0,Dec,Winter,1,5,73900.0,4.9,Road Trip,Boutique
+TR-1198,U-032,Rishikesh,India,Adventure,1,Mar,Summer,2,4,21600.0,4.8,Flight,Budget
+TR-1199,U-006,Varanasi,India,Culture,1,Jul,Monsoon,3,2,15000.0,4.8,Road Trip,Boutique
+TR-1200,U-019,Ladakh,India,Adventure,1,Oct,Winter,2,7,71800.0,5.0,Train,Mid-Range
+TR-1201,U-022,Mysuru,India,Heritage,1,Nov,Winter,2,2,8800.0,4.8,Flight,Mid-Range
+TR-1202,U-002,Santorini,Greece,Beach,0,Nov,Winter,5,4,346200.0,4.7,Bus,Mid-Range
+TR-1203,U-064,Dubai,UAE,Adventure,0,Nov,Winter,4,6,383900.0,5.0,Flight,Mid-Range
+TR-1204,U-080,Mysuru,India,Heritage,1,May,Summer,2,2,10700.0,4.2,Flight,Boutique
+TR-1205,U-070,Kerala Backwaters,India,Nature,1,Nov,Winter,5,6,51800.0,5.0,Train,Mid-Range
+TR-1206,U-018,Paris,France,Heritage,0,Dec,Winter,2,6,238900.0,5.0,Flight,Budget
+TR-1207,U-067,Rishikesh,India,Adventure,1,Dec,Winter,2,2,11800.0,4.4,Flight,Boutique
+TR-1208,U-034,Maldives,Maldives,Beach,0,Dec,Winter,1,5,135800.0,4.5,Flight,Luxury
+TR-1209,U-035,Coorg,India,Nature,1,Mar,Summer,2,5,30000.0,4.5,Road Trip,Mid-Range
+TR-1210,U-071,Bali,Indonesia,Beach,0,Feb,Winter,1,8,62400.0,4.0,Flight,Mid-Range
+TR-1211,U-032,Goa,India,Beach,1,Nov,Winter,1,3,14700.0,3.9,Flight,Budget
+TR-1212,U-011,Jaisalmer,India,Heritage,1,Jul,Monsoon,4,3,42800.0,4.4,Train,Mid-Range
+TR-1213,U-059,Maldives,Maldives,Beach,0,Dec,Winter,2,7,392100.0,5.0,Flight,Budget
+TR-1214,U-044,Rishikesh,India,Adventure,1,Jun,Monsoon,2,2,12300.0,4.6,Flight,Mid-Range
+TR-1215,U-076,Paris,France,Heritage,0,Mar,Summer,1,4,74400.0,5.0,Road Trip,Mid-Range
+TR-1216,U-032,Coorg,India,Nature,1,Feb,Winter,3,2,22700.0,5.0,Road Trip,Boutique
+TR-1217,U-070,Santorini,Greece,Beach,0,Feb,Winter,1,7,111000.0,4.5,Road Trip,Budget
+TR-1218,U-015,Kerala Backwaters,India,Nature,1,Dec,Winter,3,7,103100.0,4.9,Road Trip,Boutique
+TR-1219,U-010,Shimla,India,Mountain,1,Oct,Winter,2,3,19000.0,4.5,Train,Mid-Range
+TR-1220,U-024,Bangkok,Thailand,Culture,0,Oct,Winter,4,4,92600.0,4.8,Train,Budget
+TR-1221,U-058,Kyoto,Japan,Culture,0,Nov,Winter,5,5,450300.0,5.0,Flight,Mid-Range
+TR-1222,U-008,Pondicherry,India,Beach,1,Dec,Winter,1,3,9100.0,4.5,Road Trip,Mid-Range
+TR-1223,U-025,Varanasi,India,Culture,1,Dec,Winter,4,5,56400.0,4.1,Train,Mid-Range
+TR-1224,U-049,Rome,Italy,Heritage,0,Jan,Winter,2,7,241000.0,4.6,Flight,Mid-Range
+TR-1225,U-032,Mysuru,India,Heritage,1,Dec,Winter,1,4,12500.0,4.4,Road Trip,Mid-Range
+TR-1226,U-033,Shimla,India,Mountain,1,Oct,Winter,4,5,62500.0,4.6,Flight,Budget
+TR-1227,U-057,Singapore,Singapore,Culture,0,Jan,Winter,5,4,289200.0,4.0,Train,Mid-Range
+TR-1228,U-005,Kerala Backwaters,India,Nature,1,Sep,Monsoon,2,5,59000.0,4.7,Train,Budget
+TR-1229,U-074,Munnar,India,Mountain,1,Dec,Winter,4,4,51400.0,4.9,Flight,Budget
+TR-1230,U-043,Rishikesh,India,Adventure,1,Feb,Winter,5,2,22200.0,4.7,Train,Boutique
+TR-1231,U-052,Paris,France,Heritage,0,Oct,Winter,4,5,392300.0,4.3,Flight,Mid-Range
+TR-1232,U-061,Rishikesh,India,Adventure,1,Mar,Summer,4,3,29300.0,4.6,Road Trip,Mid-Range
+TR-1233,U-007,Coorg,India,Nature,1,Sep,Monsoon,4,5,75000.0,4.4,Flight,Boutique
+TR-1234,U-023,Pondicherry,India,Beach,1,Mar,Summer,2,5,28600.0,4.7,Train,Mid-Range
+TR-1235,U-054,Shillong,India,Nature,1,Feb,Winter,3,5,52700.0,4.3,Train,Mid-Range
+TR-1236,U-003,Ooty,India,Nature,1,Mar,Summer,2,2,13500.0,4.3,Train,Mid-Range
+TR-1237,U-040,Bali,Indonesia,Beach,0,Sep,Monsoon,5,8,306200.0,4.4,Road Trip,Budget
+TR-1238,U-078,Hampi,India,Heritage,1,Jul,Monsoon,5,4,46100.0,5.0,Train,Budget
+TR-1239,U-001,Rome,Italy,Heritage,0,Feb,Winter,1,6,91700.0,4.7,Road Trip,Budget
+TR-1240,U-016,Ladakh,India,Adventure,1,Mar,Summer,5,8,186600.0,4.9,Train,Mid-Range
+TR-1241,U-073,Andaman Islands,India,Beach,1,Nov,Winter,2,5,63000.0,4.8,Road Trip,Luxury
+TR-1242,U-061,Paris,France,Heritage,0,Mar,Summer,2,4,139300.0,4.6,Bus,Mid-Range
+TR-1243,U-075,Maldives,Maldives,Beach,0,Oct,Winter,4,5,438600.0,5.0,Road Trip,Mid-Range
+TR-1244,U-077,Rome,Italy,Heritage,0,Dec,Winter,5,5,463800.0,5.0,Flight,Mid-Range
+TR-1245,U-051,Varanasi,India,Culture,1,Jul,Monsoon,2,4,19400.0,5.0,Flight,Mid-Range
+TR-1246,U-009,Shimla,India,Mountain,1,Mar,Summer,4,2,27900.0,3.8,Train,Budget
+TR-1247,U-053,Bali,Indonesia,Beach,0,Mar,Summer,1,6,40900.0,5.0,Flight,Mid-Range
+TR-1248,U-054,Paris,France,Heritage,0,Nov,Winter,1,4,81300.0,5.0,Flight,Boutique
+TR-1249,U-015,Ooty,India,Nature,1,Nov,Winter,1,4,14300.0,4.4,Flight,Budget
+TR-1250,U-045,Paris,France,Heritage,0,Oct,Winter,2,6,279400.0,4.2,Flight,Mid-Range
+TR-1251,U-029,Andaman Islands,India,Beach,1,Feb,Winter,1,5,34400.0,4.8,Train,Mid-Range
+TR-1252,U-070,Coorg,India,Nature,1,Oct,Winter,4,4,58700.0,5.0,Train,Mid-Range
+TR-1253,U-037,Mysuru,India,Heritage,1,Jan,Winter,2,3,15200.0,4.4,Road Trip,Luxury
+TR-1254,U-041,Ooty,India,Nature,1,Dec,Winter,1,2,7200.0,4.1,Road Trip,Luxury
+TR-1255,U-045,Jaipur,India,Heritage,1,Dec,Winter,5,3,44900.0,3.8,Train,Mid-Range
+TR-1256,U-057,Mysuru,India,Heritage,1,Sep,Monsoon,1,2,5800.0,4.2,Road Trip,Mid-Range
+TR-1257,U-078,Swiss Alps,Switzerland,Adventure,0,Jun,Monsoon,2,9,458300.0,5.0,Flight,Budget
+TR-1258,U-053,Swiss Alps,Switzerland,Adventure,0,Dec,Winter,3,7,424600.0,5.0,Road Trip,Mid-Range
+TR-1259,U-021,Darjeeling,India,Mountain,1,Aug,Monsoon,5,3,51200.0,3.8,Flight,Budget
+TR-1260,U-012,Kyoto,Japan,Culture,0,Apr,Summer,1,7,105400.0,4.9,Flight,Boutique
+TR-1261,U-036,Varanasi,India,Culture,1,Jul,Monsoon,4,2,24200.0,4.6,Flight,Luxury
+TR-1262,U-044,Kyoto,Japan,Culture,0,Feb,Winter,1,6,98900.0,5.0,Flight,Mid-Range
+TR-1263,U-023,Varanasi,India,Culture,1,May,Summer,2,3,12000.0,5.0,Train,Mid-Range
+TR-1264,U-062,Bali,Indonesia,Beach,0,Jan,Winter,2,5,74200.0,4.9,Flight,Mid-Range
+TR-1265,U-042,Paris,France,Heritage,0,Sep,Monsoon,1,6,108600.0,4.5,Flight,Boutique
+TR-1266,U-062,Bangkok,Thailand,Culture,0,Jan,Winter,2,6,87100.0,4.7,Train,Luxury
+TR-1267,U-036,Singapore,Singapore,Culture,0,Dec,Winter,1,4,55700.0,4.9,Flight,Luxury
+TR-1268,U-013,Rishikesh,India,Adventure,1,Jun,Monsoon,4,2,20200.0,4.3,Train,Budget
+TR-1269,U-022,Maldives,Maldives,Beach,0,Jan,Winter,5,7,883600.0,4.7,Flight,Luxury
+TR-1270,U-014,Swiss Alps,Switzerland,Adventure,0,Dec,Winter,2,8,370300.0,4.4,Flight,Boutique
+TR-1271,U-079,Ooty,India,Nature,1,May,Summer,2,5,26300.0,4.7,Flight,Mid-Range
+TR-1272,U-041,Jaisalmer,India,Heritage,1,Oct,Winter,2,2,14500.0,4.8,Flight,Boutique
+TR-1273,U-069,Munnar,India,Mountain,1,Jun,Monsoon,2,2,14300.0,4.9,Bus,Mid-Range
+TR-1274,U-024,Bali,Indonesia,Beach,0,Jun,Monsoon,1,5,33500.0,4.9,Bus,Mid-Range
+TR-1275,U-080,Paris,France,Heritage,0,Oct,Winter,3,6,325400.0,4.9,Train,Mid-Range
+TR-1276,U-021,Singapore,Singapore,Culture,0,Aug,Monsoon,1,3,48600.0,4.7,Flight,Mid-Range
+TR-1277,U-023,Goa,India,Beach,1,Mar,Summer,1,4,15300.0,4.7,Train,Mid-Range
+TR-1278,U-048,Munnar,India,Mountain,1,Feb,Winter,1,3,9000.0,4.8,Bus,Mid-Range
+TR-1279,U-062,Maldives,Maldives,Beach,0,Jul,Monsoon,2,4,225000.0,5.0,Road Trip,Mid-Range
+TR-1280,U-075,Kerala Backwaters,India,Nature,1,Nov,Winter,2,7,83800.0,4.7,Road Trip,Budget
+TR-1281,U-062,Maldives,Maldives,Beach,0,Oct,Winter,1,6,171000.0,5.0,Road Trip,Budget
+TR-1282,U-078,Bali,Indonesia,Beach,0,Apr,Summer,1,6,44300.0,4.9,Flight,Luxury
+TR-1283,U-035,Darjeeling,India,Mountain,1,Apr,Summer,4,6,69900.0,4.6,Train,Mid-Range
+TR-1284,U-039,Darjeeling,India,Mountain,1,Mar,Summer,2,5,32400.0,4.7,Flight,Luxury
+TR-1285,U-068,Paris,France,Heritage,0,Nov,Winter,5,6,491400.0,4.9,Flight,Boutique
+TR-1286,U-031,Andaman Islands,India,Beach,1,Mar,Summer,5,7,183300.0,4.9,Flight,Mid-Range
+TR-1287,U-041,Swiss Alps,Switzerland,Adventure,0,Oct,Winter,1,8,165300.0,5.0,Flight,Luxury
+TR-1288,U-040,Coorg,India,Nature,1,Feb,Winter,2,5,34900.0,4.8,Flight,Budget
+TR-1289,U-070,Ooty,India,Nature,1,Dec,Winter,2,3,18100.0,4.7,Flight,Budget
+TR-1290,U-059,Spiti Valley,India,Adventure,1,Dec,Winter,2,9,81400.0,4.5,Flight,Luxury
+TR-1291,U-006,Hampi,India,Heritage,1,Mar,Summer,3,4,22100.0,4.7,Flight,Mid-Range
+TR-1292,U-069,Ooty,India,Nature,1,Dec,Winter,3,2,21300.0,4.5,Train,Mid-Range
+TR-1293,U-030,Andaman Islands,India,Beach,1,Mar,Summer,1,6,33700.0,4.9,Flight,Mid-Range
+TR-1294,U-002,Andaman Islands,India,Beach,1,Apr,Summer,2,7,89500.0,4.7,Train,Luxury
+TR-1295,U-064,Darjeeling,India,Mountain,1,Jun,Monsoon,4,6,61000.0,4.4,Train,Luxury
+TR-1296,U-003,Paris,France,Heritage,0,Jan,Winter,2,5,162500.0,4.8,Train,Luxury
+TR-1297,U-061,Shimla,India,Mountain,1,Aug,Monsoon,2,3,24600.0,4.1,Flight,Mid-Range
+TR-1298,U-072,Swiss Alps,Switzerland,Adventure,0,Nov,Winter,3,6,401300.0,4.5,Train,Budget
+TR-1299,U-062,Munnar,India,Mountain,1,Feb,Winter,4,4,48100.0,4.6,Bus,Boutique
+TR-1300,U-050,Spiti Valley,India,Adventure,1,May,Summer,2,8,61700.0,4.3,Flight,Boutique
+TR-1301,U-038,Goa,India,Beach,1,Dec,Winter,3,3,39400.0,5.0,Flight,Mid-Range
+TR-1302,U-032,Jaisalmer,India,Heritage,1,Sep,Monsoon,4,3,49100.0,4.4,Flight,Mid-Range
+TR-1303,U-062,Darjeeling,India,Mountain,1,Apr,Summer,1,3,9400.0,4.4,Flight,Budget
+TR-1304,U-010,Jaipur,India,Heritage,1,Jan,Winter,2,4,35700.0,4.4,Train,Mid-Range
+TR-1305,U-067,Rishikesh,India,Adventure,1,Jul,Monsoon,2,3,13800.0,4.9,Train,Luxury
+TR-1306,U-042,Paris,France,Heritage,0,Sep,Monsoon,1,5,83100.0,5.0,Flight,Boutique
+TR-1307,U-067,Swiss Alps,Switzerland,Adventure,0,Feb,Winter,4,8,606100.0,4.8,Flight,Boutique
+TR-1308,U-003,Bali,Indonesia,Beach,0,Aug,Monsoon,2,5,85400.0,5.0,Bus,Budget
+TR-1309,U-039,Shimla,India,Mountain,1,Oct,Winter,1,3,12500.0,4.7,Train,Mid-Range
+TR-1310,U-056,Paris,France,Heritage,0,Apr,Summer,2,5,191000.0,5.0,Flight,Mid-Range
+TR-1311,U-049,Andaman Islands,India,Beach,1,Feb,Winter,4,5,105800.0,5.0,Road Trip,Budget
+TR-1312,U-022,Ooty,India,Nature,1,Jan,Winter,1,2,6800.0,5.0,Road Trip,Budget
+TR-1313,U-029,Goa,India,Beach,1,Sep,Monsoon,3,6,62400.0,5.0,Bus,Mid-Range
+TR-1314,U-056,Darjeeling,India,Mountain,1,Mar,Summer,2,3,19700.0,4.8,Road Trip,Boutique
+TR-1315,U-024,Bali,Indonesia,Beach,0,Feb,Winter,2,7,97900.0,5.0,Train,Luxury
+TR-1316,U-079,Mysuru,India,Heritage,1,Aug,Monsoon,2,2,8700.0,5.0,Flight,Luxury
+TR-1317,U-062,Shimla,India,Mountain,1,Mar,Summer,2,5,29400.0,4.4,Road Trip,Budget
+TR-1318,U-071,Goa,India,Beach,1,Sep,Monsoon,3,5,75700.0,5.0,Flight,Boutique
+TR-1319,U-054,Spiti Valley,India,Adventure,1,Dec,Winter,2,6,56400.0,4.9,Bus,Budget
+TR-1320,U-039,Jaipur,India,Heritage,1,Aug,Monsoon,2,3,22700.0,4.6,Train,Mid-Range
+TR-1321,U-052,Hampi,India,Heritage,1,Oct,Winter,3,2,15600.0,4.5,Flight,Mid-Range
+TR-1322,U-015,Bangkok,Thailand,Culture,0,Nov,Winter,3,5,80100.0,5.0,Road Trip,Boutique
+TR-1323,U-028,Ladakh,India,Adventure,1,Jul,Monsoon,2,7,74600.0,4.1,Road Trip,Mid-Range
+TR-1324,U-074,Coorg,India,Nature,1,Jan,Winter,1,3,8700.0,5.0,Train,Budget
+TR-1325,U-066,Rome,Italy,Heritage,0,Jan,Winter,2,4,119600.0,4.7,Road Trip,Budget
+TR-1326,U-075,Santorini,Greece,Beach,0,Dec,Winter,2,6,167000.0,4.8,Train,Mid-Range
+TR-1327,U-040,Dubai,UAE,Adventure,0,Apr,Summer,4,6,310800.0,4.5,Bus,Boutique
+TR-1328,U-063,Swiss Alps,Switzerland,Adventure,0,Jan,Winter,5,7,963300.0,4.8,Flight,Mid-Range
+TR-1329,U-019,Pondicherry,India,Beach,1,Jan,Winter,1,4,14500.0,4.4,Flight,Mid-Range
+TR-1330,U-024,Maldives,Maldives,Beach,0,Feb,Winter,2,4,189900.0,4.9,Flight,Luxury
+TR-1331,U-051,Santorini,Greece,Beach,0,Dec,Winter,4,5,364700.0,4.9,Train,Budget
+TR-1332,U-065,Goa,India,Beach,1,Sep,Monsoon,4,6,100100.0,4.7,Train,Mid-Range
+TR-1333,U-043,Shimla,India,Mountain,1,May,Summer,2,2,13500.0,4.8,Flight,Mid-Range
+TR-1334,U-027,Rome,Italy,Heritage,0,Aug,Monsoon,2,5,167400.0,4.0,Train,Budget
+TR-1335,U-003,Varanasi,India,Culture,1,Mar,Summer,2,5,26500.0,5.0,Road Trip,Mid-Range
+TR-1336,U-007,Kyoto,Japan,Culture,0,May,Summer,1,7,87900.0,5.0,Flight,Mid-Range
+TR-1337,U-044,Maldives,Maldives,Beach,0,Nov,Winter,4,5,530500.0,4.8,Road Trip,Budget
+TR-1338,U-029,Udaipur,India,Heritage,1,Jan,Winter,4,5,68400.0,5.0,Train,Mid-Range
+TR-1339,U-033,Jaipur,India,Heritage,1,Feb,Winter,2,3,24600.0,4.9,Train,Budget
+TR-1340,U-046,Paris,France,Heritage,0,Dec,Winter,1,5,93200.0,5.0,Flight,Mid-Range
+TR-1341,U-003,Rome,Italy,Heritage,0,Jun,Monsoon,3,5,199400.0,5.0,Flight,Mid-Range
+TR-1342,U-007,Goa,India,Beach,1,Dec,Winter,4,4,70300.0,4.8,Train,Budget
+TR-1343,U-073,Varanasi,India,Culture,1,Nov,Winter,4,5,58700.0,5.0,Flight,Luxury
+TR-1344,U-054,Santorini,Greece,Beach,0,Apr,Summer,2,6,193600.0,5.0,Flight,Mid-Range
+TR-1345,U-042,Coorg,India,Nature,1,Nov,Winter,3,4,39100.0,4.3,Flight,Boutique
+TR-1346,U-022,Darjeeling,India,Mountain,1,Sep,Monsoon,3,3,29300.0,4.8,Road Trip,Boutique
+TR-1347,U-068,Varanasi,India,Culture,1,Nov,Winter,3,2,18400.0,4.9,Road Trip,Boutique
+TR-1348,U-062,Manali,India,Mountain,1,Dec,Winter,2,5,41000.0,5.0,Road Trip,Mid-Range
+TR-1349,U-040,Ladakh,India,Adventure,1,May,Summer,2,6,74300.0,4.8,Flight,Mid-Range
+TR-1350,U-025,Darjeeling,India,Mountain,1,Jul,Monsoon,2,4,24100.0,4.0,Train,Mid-Range
+TR-1351,U-028,Spiti Valley,India,Adventure,1,Oct,Winter,3,6,98400.0,5.0,Flight,Mid-Range
+TR-1352,U-039,Pondicherry,India,Beach,1,Nov,Winter,2,3,20300.0,4.5,Bus,Mid-Range
+TR-1353,U-070,Shimla,India,Mountain,1,Nov,Winter,5,3,45700.0,4.9,Flight,Mid-Range
+TR-1354,U-045,Rome,Italy,Heritage,0,Oct,Winter,2,7,209700.0,4.5,Flight,Luxury
+TR-1355,U-052,Swiss Alps,Switzerland,Adventure,0,Apr,Summer,1,8,223000.0,4.5,Flight,Budget
+TR-1356,U-034,Jaipur,India,Heritage,1,Feb,Winter,2,6,53600.0,4.9,Train,Boutique
+TR-1357,U-014,Jaisalmer,India,Heritage,1,Apr,Summer,2,3,22300.0,4.6,Flight,Mid-Range
+TR-1358,U-045,Shimla,India,Mountain,1,Jan,Winter,2,5,36600.0,5.0,Train,Budget
+TR-1359,U-047,Varanasi,India,Culture,1,Jul,Monsoon,3,2,12400.0,4.9,Flight,Boutique
+TR-1360,U-080,Bangkok,Thailand,Culture,0,Oct,Winter,2,4,44900.0,4.0,Flight,Boutique
+TR-1361,U-071,Jaipur,India,Heritage,1,Nov,Winter,1,5,20800.0,5.0,Train,Mid-Range
+TR-1362,U-003,Spiti Valley,India,Adventure,1,Aug,Monsoon,4,8,127500.0,4.5,Bus,Mid-Range
+TR-1363,U-080,Manali,India,Mountain,1,Sep,Monsoon,4,7,95200.0,4.7,Road Trip,Budget
+TR-1364,U-043,Ladakh,India,Adventure,1,May,Summer,3,9,148300.0,4.9,Flight,Budget
+TR-1365,U-018,Udaipur,India,Heritage,1,Oct,Winter,2,3,27300.0,4.6,Train,Luxury
+TR-1366,U-065,Ooty,India,Nature,1,Nov,Winter,1,3,10100.0,4.0,Train,Mid-Range
+TR-1367,U-062,Bangkok,Thailand,Culture,0,Apr,Summer,3,6,142800.0,5.0,Flight,Mid-Range
+TR-1368,U-073,Shillong,India,Nature,1,Mar,Summer,2,3,21500.0,5.0,Flight,Luxury
+TR-1369,U-003,Udaipur,India,Heritage,1,Oct,Winter,1,3,12900.0,4.8,Train,Mid-Range
+TR-1370,U-078,Kerala Backwaters,India,Nature,1,Apr,Summer,3,7,85200.0,4.7,Road Trip,Mid-Range
+TR-1371,U-059,Maldives,Maldives,Beach,0,Feb,Winter,4,6,531100.0,5.0,Flight,Boutique
+TR-1372,U-049,Bali,Indonesia,Beach,0,Oct,Winter,3,7,142800.0,5.0,Road Trip,Mid-Range
+TR-1373,U-017,Goa,India,Beach,1,May,Summer,2,6,55000.0,5.0,Flight,Boutique
+TR-1374,U-043,Swiss Alps,Switzerland,Adventure,0,May,Summer,2,7,368000.0,5.0,Bus,Mid-Range
+TR-1375,U-037,Bali,Indonesia,Beach,0,May,Summer,3,5,109100.0,4.7,Flight,Budget
+TR-1376,U-018,Hampi,India,Heritage,1,Feb,Winter,2,3,14200.0,4.5,Train,Mid-Range
+TR-1377,U-010,Goa,India,Beach,1,Jan,Winter,2,6,46400.0,4.6,Train,Mid-Range
+TR-1378,U-038,Jaisalmer,India,Heritage,1,Feb,Winter,1,2,6900.0,5.0,Flight,Budget
+TR-1379,U-011,Jaisalmer,India,Heritage,1,Dec,Winter,1,4,11400.0,5.0,Train,Mid-Range
+TR-1380,U-046,Jaisalmer,India,Heritage,1,Jan,Winter,5,5,73100.0,4.4,Train,Luxury
+TR-1381,U-031,Hampi,India,Heritage,1,Feb,Winter,5,3,36900.0,5.0,Flight,Luxury
+TR-1382,U-010,Darjeeling,India,Mountain,1,Sep,Monsoon,1,5,16000.0,4.9,Flight,Mid-Range
+TR-1383,U-057,Ooty,India,Nature,1,Nov,Winter,1,3,11100.0,4.5,Flight,Mid-Range
+TR-1384,U-028,Shillong,India,Nature,1,Aug,Monsoon,3,3,30400.0,5.0,Train,Budget
+TR-1385,U-054,Kyoto,Japan,Culture,0,Aug,Monsoon,4,8,481200.0,4.7,Flight,Mid-Range
+TR-1386,U-054,Pondicherry,India,Beach,1,Dec,Winter,2,2,14300.0,4.2,Train,Mid-Range
+TR-1387,U-071,Varanasi,India,Culture,1,Nov,Winter,5,4,42800.0,4.9,Flight,Luxury
+TR-1388,U-053,Singapore,Singapore,Culture,0,Apr,Summer,1,5,53700.0,4.6,Flight,Mid-Range
+TR-1389,U-026,Maldives,Maldives,Beach,0,Mar,Summer,2,5,228100.0,4.4,Flight,Mid-Range
+TR-1390,U-016,Rishikesh,India,Adventure,1,Mar,Summer,5,4,54700.0,4.3,Road Trip,Boutique
+TR-1391,U-023,Pondicherry,India,Beach,1,Dec,Winter,2,5,26000.0,5.0,Flight,Mid-Range
+TR-1392,U-075,Mysuru,India,Heritage,1,Aug,Monsoon,1,2,5500.0,4.4,Flight,Mid-Range
+TR-1393,U-053,Paris,France,Heritage,0,Sep,Monsoon,2,7,237400.0,5.0,Flight,Boutique
+TR-1394,U-053,Pondicherry,India,Beach,1,Feb,Winter,3,4,30900.0,4.4,Flight,Budget
+TR-1395,U-072,Spiti Valley,India,Adventure,1,Sep,Monsoon,2,7,75400.0,5.0,Flight,Boutique
+TR-1396,U-029,Singapore,Singapore,Culture,0,Jan,Winter,2,6,144800.0,4.7,Flight,Mid-Range
+TR-1397,U-022,Bali,Indonesia,Beach,0,Mar,Summer,1,6,52500.0,4.4,Flight,Boutique
+TR-1398,U-058,Darjeeling,India,Mountain,1,Apr,Summer,2,3,22900.0,4.4,Flight,Budget
+TR-1399,U-074,Shillong,India,Nature,1,Sep,Monsoon,2,3,21800.0,4.8,Road Trip,Luxury
+TR-1400,U-040,Rishikesh,India,Adventure,1,Aug,Monsoon,4,3,29200.0,4.7,Train,Boutique
+TR-1401,U-050,Manali,India,Mountain,1,Jul,Monsoon,2,5,33800.0,5.0,Flight,Mid-Range
+TR-1402,U-074,Paris,France,Heritage,0,Mar,Summer,4,5,367000.0,4.6,Flight,Boutique
+TR-1403,U-078,Hampi,India,Heritage,1,Jun,Monsoon,1,4,51800.0,5.0,Road Trip,Luxury
+TR-1404,U-018,Pondicherry,India,Beach,1,Sep,Monsoon,2,3,17000.0,4.8,Train,Boutique
+TR-1405,U-017,Kerala Backwaters,India,Nature,1,Oct,Winter,2,7,69100.0,5.0,Bus,Luxury
+TR-1406,U-022,Rishikesh,India,Adventure,1,Oct,Winter,5,5,67200.0,4.8,Train,Mid-Range
+TR-1407,U-016,Manali,India,Mountain,1,Mar,Summer,5,4,95900.0,4.8,Train,Mid-Range
+TR-1408,U-055,Spiti Valley,India,Adventure,1,Aug,Monsoon,2,7,80600.0,4.9,Road Trip,Mid-Range
+TR-1409,U-013,Coorg,India,Nature,1,Jun,Monsoon,3,2,21700.0,4.7,Flight,Budget
+TR-1410,U-023,Santorini,Greece,Beach,0,Mar,Summer,2,5,149800.0,4.5,Flight,Boutique
+TR-1411,U-073,Jaisalmer,India,Heritage,1,Dec,Winter,2,2,11100.0,4.6,Road Trip,Boutique
+TR-1412,U-048,Spiti Valley,India,Adventure,1,Jan,Winter,4,9,164500.0,5.0,Bus,Budget
+TR-1413,U-059,Rishikesh,India,Adventure,1,Oct,Winter,3,2,17900.0,5.0,Flight,Budget
+TR-1414,U-004,Udaipur,India,Heritage,1,Apr,Summer,1,4,14500.0,4.4,Flight,Luxury
+TR-1415,U-078,Manali,India,Mountain,1,Apr,Summer,5,4,67300.0,5.0,Train,Boutique
+TR-1416,U-053,Ladakh,India,Adventure,1,Mar,Summer,1,6,34300.0,5.0,Road Trip,Luxury
+TR-1417,U-070,Kyoto,Japan,Culture,0,Sep,Monsoon,1,5,71600.0,4.9,Train,Luxury
+TR-1418,U-076,Bali,Indonesia,Beach,0,Jun,Monsoon,1,6,36600.0,5.0,Road Trip,Budget
+TR-1419,U-003,Swiss Alps,Switzerland,Adventure,0,Apr,Summer,2,8,378300.0,4.5,Train,Mid-Range
+TR-1420,U-025,Coorg,India,Nature,1,Jan,Winter,1,4,16000.0,4.6,Bus,Mid-Range
+TR-1421,U-001,Santorini,Greece,Beach,0,Dec,Winter,2,4,112000.0,4.6,Flight,Mid-Range
+TR-1422,U-049,Rishikesh,India,Adventure,1,Oct,Winter,2,4,18500.0,5.0,Flight,Mid-Range
+TR-1423,U-061,Jaipur,India,Heritage,1,Mar,Summer,4,3,47900.0,4.9,Road Trip,Mid-Range
+TR-1424,U-011,Ooty,India,Nature,1,Sep,Monsoon,2,2,11900.0,5.0,Flight,Budget
+TR-1425,U-023,Shimla,India,Mountain,1,Mar,Summer,5,2,33400.0,4.3,Road Trip,Mid-Range
+TR-1426,U-023,Swiss Alps,Switzerland,Adventure,0,Apr,Summer,1,9,213000.0,5.0,Road Trip,Mid-Range
+TR-1427,U-022,Paris,France,Heritage,0,Dec,Winter,2,5,193300.0,4.9,Road Trip,Budget
+TR-1428,U-024,Paris,France,Heritage,0,Sep,Monsoon,1,5,79200.0,4.5,Flight,Mid-Range
+TR-1429,U-062,Manali,India,Mountain,1,Apr,Summer,2,7,66900.0,4.7,Bus,Mid-Range
+TR-1430,U-034,Rishikesh,India,Adventure,1,Sep,Monsoon,3,4,37300.0,5.0,Flight,Budget
+TR-1431,U-023,Jaisalmer,India,Heritage,1,Oct,Winter,1,2,5500.0,4.5,Train,Mid-Range
+TR-1432,U-059,Udaipur,India,Heritage,1,Jan,Winter,2,3,23600.0,4.3,Train,Mid-Range
+TR-1433,U-040,Spiti Valley,India,Adventure,1,Dec,Winter,3,9,129200.0,5.0,Bus,Mid-Range
+TR-1434,U-017,Ooty,India,Nature,1,Dec,Winter,3,3,22000.0,4.0,Train,Budget
+TR-1435,U-044,Jaipur,India,Heritage,1,Dec,Winter,5,5,96600.0,5.0,Flight,Boutique
+TR-1436,U-064,Dubai,UAE,Adventure,0,Feb,Winter,2,4,102400.0,4.9,Road Trip,Mid-Range
+TR-1437,U-068,Swiss Alps,Switzerland,Adventure,0,Oct,Winter,2,6,278000.0,4.4,Bus,Mid-Range
+TR-1438,U-046,Kyoto,Japan,Culture,0,Mar,Summer,2,5,142300.0,4.8,Flight,Mid-Range
+TR-1439,U-013,Dubai,UAE,Adventure,0,May,Summer,4,5,269000.0,4.7,Train,Boutique
+TR-1440,U-072,Udaipur,India,Heritage,1,Nov,Winter,2,4,26700.0,4.1,Flight,Mid-Range
+TR-1441,U-039,Goa,India,Beach,1,Apr,Summer,2,6,57000.0,4.5,Flight,Mid-Range
+TR-1442,U-027,Varanasi,India,Culture,1,Aug,Monsoon,2,4,18700.0,4.3,Flight,Mid-Range
+TR-1443,U-069,Pondicherry,India,Beach,1,Dec,Winter,1,5,13400.0,4.5,Train,Budget
+TR-1444,U-039,Pondicherry,India,Beach,1,May,Summer,5,5,71400.0,5.0,Train,Budget
+TR-1445,U-076,Santorini,Greece,Beach,0,Oct,Winter,2,7,236100.0,4.7,Flight,Boutique
+TR-1446,U-059,Coorg,India,Nature,1,Jan,Winter,3,5,59800.0,4.7,Train,Mid-Range
+TR-1447,U-042,Kerala Backwaters,India,Nature,1,Jan,Winter,4,5,118800.0,4.9,Road Trip,Mid-Range
+TR-1448,U-044,Darjeeling,India,Mountain,1,Jun,Monsoon,1,4,13500.0,4.6,Flight,Mid-Range
+TR-1449,U-063,Shimla,India,Mountain,1,Apr,Summer,3,2,17300.0,5.0,Road Trip,Mid-Range
+TR-1450,U-070,Varanasi,India,Culture,1,May,Summer,1,4,10200.0,4.4,Bus,Boutique
+TR-1451,U-079,Dubai,UAE,Adventure,0,Jul,Monsoon,2,7,202700.0,5.0,Train,Mid-Range
+TR-1452,U-004,Ooty,India,Nature,1,Jan,Winter,2,3,16400.0,4.2,Train,Luxury
+TR-1453,U-061,Goa,India,Beach,1,Mar,Summer,3,5,61200.0,4.2,Train,Mid-Range
+TR-1454,U-016,Pondicherry,India,Beach,1,Jan,Winter,5,2,35400.0,4.2,Flight,Boutique
+TR-1455,U-001,Santorini,Greece,Beach,0,May,Summer,4,5,314300.0,4.8,Road Trip,Mid-Range
+TR-1456,U-064,Darjeeling,India,Mountain,1,Apr,Summer,5,4,61300.0,4.2,Train,Mid-Range
+TR-1457,U-073,Jaisalmer,India,Heritage,1,Jun,Monsoon,4,3,48000.0,5.0,Train,Boutique
+TR-1458,U-025,Manali,India,Mountain,1,Jun,Monsoon,3,7,93000.0,4.6,Flight,Mid-Range
+TR-1459,U-069,Bali,Indonesia,Beach,0,Sep,Monsoon,1,8,63400.0,4.8,Road Trip,Boutique
+TR-1460,U-031,Bali,Indonesia,Beach,0,Apr,Summer,4,8,232800.0,5.0,Train,Boutique
+TR-1461,U-065,Jaipur,India,Heritage,1,Sep,Monsoon,2,4,31700.0,4.7,Bus,Boutique
+TR-1462,U-068,Kerala Backwaters,India,Nature,1,Dec,Winter,4,7,156900.0,4.5,Train,Boutique
+TR-1463,U-009,Rishikesh,India,Adventure,1,Jul,Monsoon,4,5,51800.0,4.7,Train,Budget
+TR-1464,U-003,Santorini,Greece,Beach,0,Nov,Winter,2,4,111200.0,4.8,Flight,Boutique
+TR-1465,U-048,Mysuru,India,Heritage,1,Nov,Winter,2,3,13400.0,4.3,Road Trip,Mid-Range
+TR-1466,U-078,Jaisalmer,India,Heritage,1,Feb,Winter,2,5,33200.0,4.9,Flight,Boutique
+TR-1467,U-028,Maldives,Maldives,Beach,0,Dec,Winter,2,5,254100.0,5.0,Road Trip,Mid-Range
+TR-1468,U-007,Jaisalmer,India,Heritage,1,Oct,Winter,2,5,36700.0,4.7,Flight,Luxury
+TR-1469,U-039,Santorini,Greece,Beach,0,Nov,Winter,4,4,318100.0,4.9,Road Trip,Budget
+TR-1470,U-034,Ladakh,India,Adventure,1,Jun,Monsoon,2,7,72700.0,5.0,Road Trip,Budget
+TR-1471,U-033,Coorg,India,Nature,1,Oct,Winter,4,4,59000.0,4.8,Road Trip,Mid-Range
+TR-1472,U-019,Kerala Backwaters,India,Nature,1,Oct,Winter,2,5,57100.0,4.5,Flight,Budget
+TR-1473,U-071,Paris,France,Heritage,0,Dec,Winter,4,6,558400.0,4.7,Flight,Budget
+TR-1474,U-020,Jaipur,India,Heritage,1,Feb,Winter,5,5,71900.0,4.7,Flight,Budget
+TR-1475,U-050,Coorg,India,Nature,1,Sep,Monsoon,2,4,31500.0,5.0,Train,Mid-Range
+TR-1476,U-059,Munnar,India,Mountain,1,May,Summer,5,2,36500.0,4.6,Road Trip,Mid-Range
+TR-1477,U-054,Ooty,India,Nature,1,Aug,Monsoon,4,2,25900.0,4.3,Flight,Luxury
+TR-1478,U-006,Shimla,India,Mountain,1,May,Summer,2,4,23100.0,4.9,Road Trip,Mid-Range
+TR-1479,U-066,Ladakh,India,Adventure,1,Apr,Summer,1,6,28100.0,5.0,Road Trip,Mid-Range
+TR-1480,U-073,Coorg,India,Nature,1,Mar,Summer,4,3,36700.0,4.2,Flight,Mid-Range
+TR-1481,U-034,Andaman Islands,India,Beach,1,Jan,Winter,1,8,58800.0,4.6,Flight,Luxury
+TR-1482,U-027,Mysuru,India,Heritage,1,Oct,Winter,2,4,20300.0,5.0,Train,Mid-Range
+TR-1483,U-024,Kerala Backwaters,India,Nature,1,May,Summer,2,6,56400.0,4.7,Road Trip,Mid-Range
+TR-1484,U-080,Santorini,Greece,Beach,0,Mar,Summer,1,6,114800.0,4.7,Train,Budget
+TR-1485,U-077,Hampi,India,Heritage,1,Jan,Winter,2,3,14600.0,4.8,Flight,Mid-Range
+TR-1486,U-048,Shillong,India,Nature,1,Aug,Monsoon,3,3,28300.0,4.4,Flight,Mid-Range
+TR-1487,U-046,Goa,India,Beach,1,Dec,Winter,2,4,38100.0,4.5,Flight,Mid-Range
+TR-1488,U-077,Coorg,India,Nature,1,Jun,Monsoon,3,4,46800.0,4.6,Road Trip,Boutique
+TR-1489,U-065,Maldives,Maldives,Beach,0,Nov,Winter,3,5,450000.0,4.7,Train,Mid-Range
+TR-1490,U-049,Kyoto,Japan,Culture,0,May,Summer,4,8,551100.0,4.4,Train,Boutique
+TR-1491,U-046,Coorg,India,Nature,1,Dec,Winter,4,3,41700.0,4.5,Bus,Mid-Range
+TR-1492,U-003,Mysuru,India,Heritage,1,Nov,Winter,2,3,13800.0,4.8,Train,Budget
+TR-1493,U-071,Bangkok,Thailand,Culture,0,Oct,Winter,2,6,71600.0,4.4,Flight,Mid-Range
+TR-1494,U-023,Bali,Indonesia,Beach,0,Nov,Winter,2,6,84500.0,4.8,Road Trip,Budget
+TR-1495,U-008,Varanasi,India,Culture,1,Dec,Winter,2,3,13500.0,4.9,Road Trip,Mid-Range
+TR-1496,U-033,Ladakh,India,Adventure,1,Aug,Monsoon,3,7,136800.0,4.5,Road Trip,Boutique
+TR-1497,U-007,Kyoto,Japan,Culture,0,Jun,Monsoon,3,7,355900.0,4.2,Flight,Boutique
+TR-1498,U-043,Varanasi,India,Culture,1,Mar,Summer,2,5,29900.0,4.3,Flight,Boutique
+TR-1499,U-002,Kerala Backwaters,India,Nature,1,Mar,Summer,2,4,34200.0,5.0,Train,Mid-Range
+TR-1500,U-007,Mysuru,India,Heritage,1,May,Summer,2,4,16500.0,4.3,Flight,Budget
+TR-1501,U-051,Andaman Islands,India,Beach,1,Feb,Winter,3,8,180100.0,5.0,Train,Budget
+TR-1502,U-007,Dubai,UAE,Adventure,0,Jan,Winter,2,6,185900.0,4.8,Train,Boutique
+TR-1503,U-044,Varanasi,India,Culture,1,Oct,Winter,3,2,12000.0,5.0,Train,Mid-Range
+TR-1504,U-063,Kerala Backwaters,India,Nature,1,Dec,Winter,3,5,74800.0,5.0,Train,Mid-Range
+TR-1505,U-004,Hampi,India,Heritage,1,Jun,Monsoon,3,5,39100.0,4.7,Train,Mid-Range
+TR-1506,U-052,Shimla,India,Mountain,1,Jul,Monsoon,5,4,71700.0,4.1,Flight,Mid-Range
+TR-1507,U-030,Swiss Alps,Switzerland,Adventure,0,Jun,Monsoon,2,9,395900.0,5.0,Flight,Boutique
+TR-1508,U-071,Udaipur,India,Heritage,1,Oct,Winter,1,3,12400.0,4.9,Flight,Luxury
+TR-1509,U-021,Kyoto,Japan,Culture,0,Apr,Summer,2,5,160300.0,5.0,Flight,Budget
+TR-1510,U-013,Udaipur,India,Heritage,1,Jan,Winter,5,2,40400.0,4.8,Flight,Mid-Range
+TR-1511,U-058,Rome,Italy,Heritage,0,Oct,Winter,4,5,310000.0,4.7,Bus,Boutique
+TR-1512,U-057,Paris,France,Heritage,0,Mar,Summer,1,7,145700.0,4.7,Road Trip,Mid-Range
+TR-1513,U-011,Shimla,India,Mountain,1,Apr,Summer,2,5,30900.0,4.6,Road Trip,Boutique
+TR-1514,U-043,Coorg,India,Nature,1,May,Summer,3,4,45800.0,4.6,Road Trip,Mid-Range
+TR-1515,U-031,Jaisalmer,India,Heritage,1,Jul,Monsoon,4,3,38500.0,4.6,Train,Mid-Range
+TR-1516,U-022,Darjeeling,India,Mountain,1,May,Summer,2,5,36600.0,4.7,Flight,Mid-Range
+TR-1517,U-012,Santorini,Greece,Beach,0,Jul,Monsoon,4,4,327000.0,4.7,Train,Mid-Range
+TR-1518,U-033,Swiss Alps,Switzerland,Adventure,0,Jun,Monsoon,2,6,258100.0,4.9,Flight,Budget
+TR-1519,U-049,Mysuru,India,Heritage,1,Feb,Winter,2,2,9000.0,4.6,Flight,Budget
+TR-1520,U-061,Dubai,UAE,Adventure,0,Apr,Summer,2,7,273700.0,4.9,Flight,Mid-Range
+TR-1521,U-009,Swiss Alps,Switzerland,Adventure,0,Dec,Winter,5,8,881900.0,5.0,Flight,Boutique
+TR-1522,U-016,Maldives,Maldives,Beach,0,Mar,Summer,1,5,125900.0,4.8,Flight,Luxury
+TR-1523,U-016,Hampi,India,Heritage,1,Feb,Winter,2,4,15100.0,5.0,Flight,Budget
+TR-1524,U-017,Kyoto,Japan,Culture,0,Sep,Monsoon,1,6,89000.0,4.5,Flight,Budget
+TR-1525,U-080,Coorg,India,Nature,1,Mar,Summer,2,2,16400.0,4.4,Train,Budget
+TR-1526,U-058,Bangkok,Thailand,Culture,0,Mar,Summer,1,4,21400.0,5.0,Flight,Boutique
+TR-1527,U-020,Munnar,India,Mountain,1,May,Summer,4,3,42300.0,4.2,Train,Budget
+TR-1528,U-045,Hampi,India,Heritage,1,Sep,Monsoon,2,2,7900.0,4.9,Train,Mid-Range
+TR-1529,U-008,Goa,India,Beach,1,Feb,Winter,2,6,58000.0,4.2,Flight,Mid-Range
+TR-1530,U-049,Hampi,India,Heritage,1,Nov,Winter,5,5,61600.0,4.9,Bus,Mid-Range
+TR-1531,U-044,Mysuru,India,Heritage,1,Apr,Summer,3,2,13200.0,4.7,Flight,Boutique
+TR-1532,U-054,Shimla,India,Mountain,1,Oct,Winter,2,3,23800.0,4.5,Train,Mid-Range
+TR-1533,U-030,Santorini,Greece,Beach,0,Feb,Winter,2,5,189800.0,4.5,Train,Mid-Range
+TR-1534,U-010,Mysuru,India,Heritage,1,Nov,Winter,4,2,19100.0,4.4,Road Trip,Luxury
+TR-1535,U-047,Darjeeling,India,Mountain,1,Sep,Monsoon,1,4,10500.0,4.7,Flight,Boutique
+TR-1536,U-080,Paris,France,Heritage,0,Feb,Winter,2,7,289500.0,5.0,Flight,Mid-Range
+TR-1537,U-013,Rishikesh,India,Adventure,1,Aug,Monsoon,2,2,10700.0,4.3,Flight,Boutique
+TR-1538,U-013,Kerala Backwaters,India,Nature,1,Aug,Monsoon,5,5,128200.0,4.7,Flight,Budget
+TR-1539,U-015,Manali,India,Mountain,1,Oct,Winter,4,5,70000.0,5.0,Train,Mid-Range
+TR-1540,U-038,Munnar,India,Mountain,1,Nov,Winter,2,4,29600.0,4.4,Bus,Budget
+TR-1541,U-074,Andaman Islands,India,Beach,1,Oct,Winter,3,7,133400.0,5.0,Road Trip,Boutique
+TR-1542,U-078,Shillong,India,Nature,1,Oct,Winter,2,5,33800.0,4.2,Train,Luxury
+TR-1543,U-031,Andaman Islands,India,Beach,1,Nov,Winter,4,6,184100.0,4.6,Train,Mid-Range
+TR-1544,U-012,Jaisalmer,India,Heritage,1,Dec,Winter,3,5,53200.0,4.5,Train,Budget
+TR-1545,U-057,Shimla,India,Mountain,1,Jun,Monsoon,4,5,80600.0,4.4,Train,Budget
+TR-1546,U-063,Goa,India,Beach,1,May,Summer,2,4,28000.0,4.5,Train,Mid-Range
+TR-1547,U-038,Ooty,India,Nature,1,Aug,Monsoon,2,3,18900.0,4.5,Bus,Budget
+TR-1548,U-026,Kyoto,Japan,Culture,0,Mar,Summer,2,6,165100.0,4.6,Train,Mid-Range
+TR-1549,U-043,Darjeeling,India,Mountain,1,Jan,Winter,2,4,24800.0,4.2,Road Trip,Luxury
+TR-1550,U-075,Coorg,India,Nature,1,Oct,Winter,2,3,21100.0,4.9,Road Trip,Boutique
+TR-1551,U-039,Pondicherry,India,Beach,1,Jan,Winter,3,3,33600.0,4.8,Flight,Budget
+TR-1552,U-049,Rishikesh,India,Adventure,1,Jun,Monsoon,1,2,6000.0,4.9,Flight,Mid-Range
+TR-1553,U-015,Bangkok,Thailand,Culture,0,Feb,Winter,4,5,107500.0,4.5,Road Trip,Budget
+TR-1554,U-044,Manali,India,Mountain,1,Oct,Winter,3,6,62100.0,4.9,Flight,Boutique
+TR-1555,U-010,Ooty,India,Nature,1,May,Summer,2,3,18800.0,4.2,Train,Budget
+TR-1556,U-040,Rishikesh,India,Adventure,1,Sep,Monsoon,2,5,21500.0,5.0,Flight,Luxury
+TR-1557,U-045,Udaipur,India,Heritage,1,Sep,Monsoon,1,5,18800.0,4.4,Flight,Boutique
+TR-1558,U-051,Darjeeling,India,Mountain,1,Feb,Winter,1,6,17900.0,5.0,Road Trip,Boutique
+TR-1559,U-058,Pondicherry,India,Beach,1,May,Summer,2,4,22600.0,3.9,Flight,Budget
+TR-1560,U-002,Shillong,India,Nature,1,Apr,Summer,1,6,16800.0,4.8,Flight,Budget
+TR-1561,U-023,Bangkok,Thailand,Culture,0,Jun,Monsoon,5,6,234600.0,4.5,Flight,Boutique
+TR-1562,U-003,Santorini,Greece,Beach,0,Jul,Monsoon,2,6,236600.0,5.0,Bus,Mid-Range
+TR-1563,U-017,Bali,Indonesia,Beach,0,Nov,Winter,4,5,120900.0,4.9,Road Trip,Mid-Range
+TR-1564,U-004,Spiti Valley,India,Adventure,1,Jan,Winter,2,8,81200.0,4.9,Flight,Luxury
+TR-1565,U-049,Dubai,UAE,Adventure,0,Apr,Summer,5,7,465900.0,4.9,Flight,Mid-Range
+TR-1566,U-024,Shimla,India,Mountain,1,May,Summer,2,5,37100.0,4.6,Train,Boutique
+TR-1567,U-001,Kyoto,Japan,Culture,0,Dec,Winter,2,7,178200.0,5.0,Flight,Luxury
+TR-1568,U-036,Jaipur,India,Heritage,1,Aug,Monsoon,4,5,65700.0,4.8,Bus,Boutique
+TR-1569,U-066,Shillong,India,Nature,1,Nov,Winter,2,5,33300.0,5.0,Flight,Budget
+TR-1570,U-076,Dubai,UAE,Adventure,0,Jan,Winter,3,6,336600.0,5.0,Bus,Budget
+TR-1571,U-006,Kerala Backwaters,India,Nature,1,Jul,Monsoon,4,6,95400.0,5.0,Train,Boutique
+TR-1572,U-028,Dubai,UAE,Adventure,0,Feb,Winter,2,4,115000.0,4.3,Road Trip,Luxury
+TR-1573,U-015,Rome,Italy,Heritage,0,Aug,Monsoon,4,6,306500.0,4.7,Flight,Luxury
+TR-1574,U-057,Coorg,India,Nature,1,Dec,Winter,2,4,26700.0,5.0,Train,Mid-Range
+TR-1575,U-010,Coorg,India,Nature,1,Dec,Winter,3,4,39900.0,4.4,Flight,Mid-Range
+TR-1576,U-017,Goa,India,Beach,1,Jan,Winter,2,4,30100.0,4.3,Road Trip,Budget
+TR-1577,U-042,Rishikesh,India,Adventure,1,Nov,Winter,1,5,12600.0,4.4,Train,Boutique
+TR-1578,U-044,Shimla,India,Mountain,1,Apr,Summer,1,5,19600.0,4.3,Road Trip,Mid-Range
+TR-1579,U-036,Ladakh,India,Adventure,1,Aug,Monsoon,2,8,75100.0,4.9,Flight,Boutique
+TR-1580,U-073,Kyoto,Japan,Culture,0,Oct,Winter,1,8,109700.0,5.0,Road Trip,Mid-Range
+TR-1581,U-030,Spiti Valley,India,Adventure,1,Nov,Winter,1,7,27200.0,4.1,Flight,Mid-Range
+TR-1582,U-024,Rome,Italy,Heritage,0,Aug,Monsoon,1,7,86200.0,4.8,Flight,Mid-Range
+TR-1583,U-031,Andaman Islands,India,Beach,1,Feb,Winter,2,6,65200.0,4.8,Flight,Budget
+TR-1584,U-001,Rome,Italy,Heritage,0,Dec,Winter,4,5,297300.0,5.0,Road Trip,Budget
+TR-1585,U-004,Spiti Valley,India,Adventure,1,Apr,Summer,2,7,62100.0,4.9,Bus,Budget
+TR-1586,U-011,Santorini,Greece,Beach,0,Apr,Summer,2,5,177400.0,4.9,Bus,Mid-Range
+TR-1587,U-027,Bangkok,Thailand,Culture,0,Sep,Monsoon,2,3,33100.0,4.1,Flight,Boutique
+TR-1588,U-070,Swiss Alps,Switzerland,Adventure,0,May,Summer,2,7,389900.0,5.0,Flight,Mid-Range
+TR-1589,U-073,Udaipur,India,Heritage,1,Dec,Winter,2,2,15200.0,4.8,Flight,Mid-Range
+TR-1590,U-036,Kerala Backwaters,India,Nature,1,Aug,Monsoon,2,6,69200.0,4.1,Train,Boutique
+TR-1591,U-023,Ooty,India,Nature,1,Mar,Summer,4,4,54600.0,4.3,Flight,Mid-Range
+TR-1592,U-002,Maldives,Maldives,Beach,0,Dec,Winter,5,6,51800.0,5.0,Flight,Mid-Range
+TR-1593,U-002,Munnar,India,Mountain,1,Nov,Winter,4,3,40800.0,4.3,Train,Budget
+TR-1594,U-061,Ooty,India,Nature,1,Jun,Monsoon,2,3,20300.0,4.9,Train,Luxury
+TR-1595,U-025,Spiti Valley,India,Adventure,1,Feb,Winter,1,6,28100.0,4.6,Road Trip,Mid-Range
+TR-1596,U-003,Bali,Indonesia,Beach,0,Apr,Summer,4,5,174400.0,5.0,Train,Boutique
+TR-1597,U-062,Jaisalmer,India,Heritage,1,Mar,Summer,2,4,24700.0,4.6,Train,Mid-Range
+TR-1598,U-074,Kerala Backwaters,India,Nature,1,Sep,Monsoon,4,4,68000.0,5.0,Flight,Luxury
+TR-1599,U-022,Goa,India,Beach,1,Jun,Monsoon,2,5,53400.0,4.7,Road Trip,Mid-Range

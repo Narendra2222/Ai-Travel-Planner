@@ -1,0 +1,58 @@
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
+import ProtectedRoute from './components/ProtectedRoute';
+
+const HomePage = lazy(() => import('./pages/HomePage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const TravelPreferencesPage = lazy(() => import('./pages/TravelPreferencesPage'));
+const DestinationExplorerPage = lazy(() => import('./pages/DestinationExplorerPage'));
+const RecommendationsPage = lazy(() => import('./pages/RecommendationsPage'));
+const ItineraryPlannerPage = lazy(() => import('./pages/ItineraryPlannerPage'));
+const BudgetPlannerPage = lazy(() => import('./pages/BudgetPlannerPage'));
+const MapsWeatherPage = lazy(() => import('./pages/MapsWeatherPage'));
+const ChatbotPage = lazy(() => import('./pages/ChatbotPage'));
+const ImageRecognitionPage = lazy(() => import('./pages/ImageRecognitionPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const TripDetailPage = lazy(() => import('./pages/TripDetailPage'));
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-navy-700">
+      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      <span className="text-sm font-medium">Loading...</span>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="/preferences" element={<ProtectedRoute><TravelPreferencesPage /></ProtectedRoute>} />
+        <Route path="/destinations" element={<DestinationExplorerPage />} />
+        <Route path="/recommendations" element={<ProtectedRoute><RecommendationsPage /></ProtectedRoute>} />
+        <Route path="/itinerary" element={<ProtectedRoute><ItineraryPlannerPage /></ProtectedRoute>} />
+        <Route path="/budget" element={<BudgetPlannerPage />} />
+        <Route path="/maps-weather" element={<MapsWeatherPage />} />
+        <Route path="/chatbot" element={<ProtectedRoute><ChatbotPage /></ProtectedRoute>} />
+        <Route path="/image-recognition" element={<ImageRecognitionPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboardPage /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        <Route path="/trips/:tripId" element={<ProtectedRoute><TripDetailPage /></ProtectedRoute>} />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}

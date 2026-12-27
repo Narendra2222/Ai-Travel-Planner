@@ -1,0 +1,263 @@
+{
+  "generated_at": "2026-12-27T14:31:19.068468+00:00",
+  "dataset_source": "benchmark_synthetic_tourism_dataset",
+  "kpis": {
+    "total_destinations": 30,
+    "domestic_destinations": 20,
+    "international_destinations": 10,
+    "total_trip_records": 600,
+    "avg_destination_rating": 4.74,
+    "median_trip_budget_inr": 51800.0,
+    "mean_trip_budget_inr": 100081.0,
+    "cost_popularity_correlation": 0.692,
+    "cost_rating_correlation": 0.512
+  },
+  "data_quality": {
+    "destinations": {
+      "raw_rows": 32,
+      "duplicates_removed": 2,
+      "missing_values_imputed": 4,
+      "cleaned_rows": 30,
+      "missing_after": 0
+    },
+    "trips": {
+      "raw_rows": 603,
+      "duplicates_removed": 3,
+      "missing_values_imputed": 14,
+      "cleaned_rows": 600,
+      "missing_after": 0
+    }
+  },
+  "by_category": [
+    {
+      "category": "Culture",
+      "destination_count": 4,
+      "avg_daily_cost_inr": 9025.0,
+      "avg_rating": 4.75,
+      "avg_popularity": 91.2
+    },
+    {
+      "category": "Beach",
+      "destination_count": 6,
+      "avg_daily_cost_inr": 10150.0,
+      "avg_rating": 4.75,
+      "avg_popularity": 90.5
+    },
+    {
+      "category": "Adventure",
+      "destination_count": 5,
+      "avg_daily_cost_inr": 9980.0,
+      "avg_rating": 4.82,
+      "avg_popularity": 88.7
+    },
+    {
+      "category": "Heritage",
+      "destination_count": 7,
+      "avg_daily_cost_inr": 6986.0,
+      "avg_rating": 4.76,
+      "avg_popularity": 88.5
+    },
+    {
+      "category": "Mountain",
+      "destination_count": 4,
+      "avg_daily_cost_inr": 3375.0,
+      "avg_rating": 4.62,
+      "avg_popularity": 85.9
+    },
+    {
+      "category": "Nature",
+      "destination_count": 4,
+      "avg_daily_cost_inr": 3750.0,
+      "avg_rating": 4.67,
+      "avg_popularity": 82.6
+    }
+  ],
+  "seasonal_trends": [
+    {
+      "month": "Jan",
+      "trips": 55,
+      "avg_budget_inr": 109631.0
+    },
+    {
+      "month": "Feb",
+      "trips": 59,
+      "avg_budget_inr": 101959.0
+    },
+    {
+      "month": "Mar",
+      "trips": 57,
+      "avg_budget_inr": 87432.0
+    },
+    {
+      "month": "Apr",
+      "trips": 49,
+      "avg_budget_inr": 106206.0
+    },
+    {
+      "month": "May",
+      "trips": 43,
+      "avg_budget_inr": 88698.0
+    },
+    {
+      "month": "Jun",
+      "trips": 33,
+      "avg_budget_inr": 97373.0
+    },
+    {
+      "month": "Jul",
+      "trips": 28,
+      "avg_budget_inr": 79911.0
+    },
+    {
+      "month": "Aug",
+      "trips": 41,
+      "avg_budget_inr": 94617.0
+    },
+    {
+      "month": "Sep",
+      "trips": 41,
+      "avg_budget_inr": 71966.0
+    },
+    {
+      "month": "Oct",
+      "trips": 57,
+      "avg_budget_inr": 127875.0
+    },
+    {
+      "month": "Nov",
+      "trips": 60,
+      "avg_budget_inr": 97390.0
+    },
+    {
+      "month": "Dec",
+      "trips": 77,
+      "avg_budget_inr": 111539.0
+    }
+  ],
+  "budget_tiers": [
+    {
+      "tier": "Budget (<\u20b930k)",
+      "trips": 201
+    },
+    {
+      "tier": "Mid-Range (\u20b930k\u201375k)",
+      "trips": 182
+    },
+    {
+      "tier": "Premium (\u20b975k\u20131.5L)",
+      "trips": 102
+    },
+    {
+      "tier": "Luxury (>\u20b91.5L)",
+      "trips": 115
+    }
+  ],
+  "transport_preferences": [
+    {
+      "mode": "Flight",
+      "trips": 254
+    },
+    {
+      "mode": "Train",
+      "trips": 173
+    },
+    {
+      "mode": "Road Trip",
+      "trips": 127
+    },
+    {
+      "mode": "Bus",
+      "trips": 46
+    }
+  ],
+  "accommodation_preferences": [
+    {
+      "tier": "Mid-Range",
+      "trips": 274
+    },
+    {
+      "tier": "Budget",
+      "trips": 139
+    },
+    {
+      "tier": "Boutique",
+      "trips": 115
+    },
+    {
+      "tier": "Luxury",
+      "trips": 72
+    }
+  ],
+  "top_destinations": [
+    {
+      "name": "Paris",
+      "country": "France",
+      "category": "Heritage",
+      "popularity": 97.0,
+      "rating": 4.8,
+      "avg_daily_cost_inr": 18500.0
+    },
+    {
+      "name": "Kyoto",
+      "country": "Japan",
+      "category": "Culture",
+      "popularity": 96.0,
+      "rating": 4.9,
+      "avg_daily_cost_inr": 14500.0
+    },
+    {
+      "name": "Goa",
+      "country": "India",
+      "category": "Beach",
+      "popularity": 95.0,
+      "rating": 4.7,
+      "avg_daily_cost_inr": 4200.0
+    },
+    {
+      "name": "Maldives",
+      "country": "Maldives",
+      "category": "Beach",
+      "popularity": 94.5,
+      "rating": 4.9,
+      "avg_daily_cost_inr": 24000.0
+    },
+    {
+      "name": "Swiss Alps",
+      "country": "Switzerland",
+      "category": "Adventure",
+      "popularity": 94.0,
+      "rating": 4.9,
+      "avg_daily_cost_inr": 22000.0
+    },
+    {
+      "name": "Bali",
+      "country": "Indonesia",
+      "category": "Beach",
+      "popularity": 93.5,
+      "rating": 4.8,
+      "avg_daily_cost_inr": 7200.0
+    },
+    {
+      "name": "Rome",
+      "country": "Italy",
+      "category": "Heritage",
+      "popularity": 93.0,
+      "rating": 4.8,
+      "avg_daily_cost_inr": 15000.0
+    },
+    {
+      "name": "Jaipur",
+      "country": "India",
+      "category": "Heritage",
+      "popularity": 92.5,
+      "rating": 4.8,
+      "avg_daily_cost_inr": 3500.0
+    }
+  ],
+  "matplotlib_charts": [
+    "popularity_by_category.png",
+    "budget_distribution.png",
+    "seasonal_trends.png",
+    "rating_vs_cost.png"
+  ]
+}

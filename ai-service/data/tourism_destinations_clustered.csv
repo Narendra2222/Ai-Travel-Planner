@@ -1,0 +1,31 @@
+destination,state_or_region,country,category,best_season,avg_daily_cost_inr,ideal_duration_days,rating,popularity_score,is_domestic,avg_temp_c,latitude,longitude,cluster_id,cluster_label
+Jaipur,Rajasthan,India,Heritage,Oct-Mar,3500.0,4,4.8,92.5,1,26.7,26.9124,75.7873,3,Popular Mid-Range Trips (4)
+Goa,Goa,India,Beach,Nov-Feb,4200.0,4,4.7,95.0,1,20.3,15.2993,74.124,1,Popular Mid-Range Trips
+Manali,Himachal Pradesh,India,Mountain,Mar-Jun,3800.0,5,4.7,90.0,1,18.6,32.2396,77.1887,1,Popular Mid-Range Trips
+Kerala Backwaters,Kerala,India,Nature,Sep-Mar,4800.0,5,4.9,89.0,1,21.7,9.4981,76.3388,3,Popular Mid-Range Trips (4)
+Udaipur,Rajasthan,India,Heritage,Oct-Mar,4000.0,3,4.8,88.5,1,13.8,24.5854,73.7125,1,Popular Mid-Range Trips
+Rishikesh,Uttarakhand,India,Adventure,Sep-Apr,2600.0,3,4.7,86.0,1,30.5,30.0869,78.2676,2,Value Domestic Escapes
+Ladakh,Ladakh,India,Adventure,May-Sep,5200.0,7,4.9,91.0,1,26.5,34.1526,77.577,3,Popular Mid-Range Trips (4)
+Coorg,Karnataka,India,Nature,Oct-Mar,4200.0,3,4.6,82.0,1,26.9,12.3375,75.8069,2,Value Domestic Escapes
+Varanasi,Uttar Pradesh,India,Culture,Oct-Mar,2400.0,3,4.7,87.0,1,14.4,25.3176,82.9739,1,Popular Mid-Range Trips
+Andaman Islands,Andaman & Nicobar,India,Beach,Nov-May,6000.0,6,4.8,85.5,1,20.6,11.7401,92.6586,3,Popular Mid-Range Trips (4)
+Munnar,Kerala,India,Mountain,Sep-Mar,3300.0,3,4.7,84.0,1,10.3,10.0889,77.0595,1,Popular Mid-Range Trips
+Darjeeling,West Bengal,India,Mountain,Oct-Mar,3000.0,4,4.6,83.0,1,19.8,27.041,88.2663,2,Value Domestic Escapes
+Hampi,Karnataka,India,Heritage,Oct-Feb,2200.0,3,4.8,81.5,1,24.2,15.335,76.46,2,Value Domestic Escapes
+Ooty,Tamil Nadu,India,Nature,Oct-Jun,2900.0,3,4.5,80.0,1,27.6,11.4102,76.695,2,Value Domestic Escapes
+Mysuru,Karnataka,India,Heritage,Oct-Feb,2500.0,2,4.6,82.5,1,21.7,12.2958,76.6394,2,Value Domestic Escapes
+Shimla,Himachal Pradesh,India,Mountain,Mar-Jun,3400.0,3,4.5,86.5,1,7.9,31.1048,77.1734,1,Popular Mid-Range Trips
+Jaisalmer,Rajasthan,India,Heritage,Nov-Feb,3200.0,3,4.7,84.5,1,22.5,26.9157,70.9083,2,Value Domestic Escapes
+Spiti Valley,Himachal Pradesh,India,Adventure,Jun-Sep,4600.0,7,4.9,80.5,1,13.2,32.2461,78.0349,3,Popular Mid-Range Trips (4)
+Shillong,Meghalaya,India,Nature,Sep-May,3100.0,4,4.7,79.5,1,27.7,25.5788,91.8933,2,Value Domestic Escapes
+Pondicherry,Puducherry,India,Beach,Oct-Mar,3000.0,3,4.5,83.5,1,24.0,11.9416,79.8083,2,Value Domestic Escapes
+Kyoto,Kansai,Japan,Culture,Mar-May,14500.0,6,4.9,96.0,0,26.4,35.0116,135.768,0,Premium Global Destinations
+Swiss Alps,Valais,Switzerland,Adventure,Jun-Sep,22000.0,7,4.9,94.0,0,18.7,46.5197,7.9821,0,Premium Global Destinations
+Bali,Bali,Indonesia,Beach,Apr-Oct,7200.0,6,4.8,93.5,0,30.4,-8.3405,115.092,0,Premium Global Destinations
+Singapore,Central,Singapore,Culture,Feb-Apr,13000.0,4,4.8,91.5,0,29.0,1.3521,103.8198,0,Premium Global Destinations
+Paris,Ile-de-France,France,Heritage,Apr-Jun,18500.0,5,4.8,97.0,0,26.8,48.8566,2.3522,0,Premium Global Destinations
+Bangkok,Central,Thailand,Culture,Nov-Feb,6200.0,4,4.6,90.5,0,15.7,13.7563,100.5018,1,Popular Mid-Range Trips
+Dubai,Dubai,UAE,Adventure,Nov-Mar,15500.0,5,4.7,92.0,0,20.9,25.2048,55.2708,0,Premium Global Destinations
+Santorini,South Aegean,Greece,Beach,May-Oct,16500.0,5,4.8,91.0,0,12.8,36.3932,25.4615,0,Premium Global Destinations
+Rome,Lazio,Italy,Heritage,Apr-Jun,15000.0,5,4.8,93.0,0,14.9,41.9028,12.4964,0,Premium Global Destinations
+Maldives,Kaafu,Maldives,Beach,Nov-Apr,24000.0,5,4.9,94.5,0,25.0,3.2028,73.2207,0,Premium Global Destinations

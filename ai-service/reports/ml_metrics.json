@@ -1,0 +1,44 @@
+{
+  "trained_at": "2026-12-27T09:41:07.433851+00:00",
+  "dataset_source": "benchmark_synthetic_tourism_dataset",
+  "models_ready": true,
+  "kmeans": {
+    "algorithm": "K-Means Clustering (StandardScaler)",
+    "optimal_k": 4,
+    "silhouette_score": 0.3327,
+    "cluster_sizes": {
+      "Value Domestic Escapes": 9,
+      "Premium Global Destinations": 9,
+      "Popular Mid-Range Trips": 7,
+      "Popular Mid-Range Trips (4)": 5
+    },
+    "artifact": "models/kmeans_destinations.joblib"
+  },
+  "random_forest": {
+    "algorithm": "Random Forest Regressor",
+    "train_rows": 480,
+    "test_rows": 120,
+    "mae": 0.2416,
+    "rmse": 0.3034,
+    "r2": 0.0182,
+    "artifact": "models/random_forest_rating.joblib"
+  },
+  "xgboost": {
+    "algorithm": "XGBoost Regressor",
+    "train_rows": 480,
+    "test_rows": 120,
+    "mae": 0.2422,
+    "rmse": 0.3116,
+    "r2": -0.0356,
+    "artifact": "models/xgboost_rating.joblib"
+  },
+  "collaborative_filtering": {
+    "algorithm": "Item-Based Collaborative Filtering (Cosine Similarity)",
+    "users": 80,
+    "items": 30,
+    "matrix_sparsity": 0.7775,
+    "test_rmse": 0.3416,
+    "test_mae": 0.2772,
+    "artifact": "models/collaborative_filtering.joblib"
+  }
+}

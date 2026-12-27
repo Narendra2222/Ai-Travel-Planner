@@ -1,0 +1,45 @@
+{
+  "properties": [
+    {
+      "name": "app.cors.allowed-origins",
+      "type": "java.lang.String",
+      "defaultValue": "http://localhost:5173",
+      "description": "Comma-separated list of allowed CORS origins."
+    },
+    {
+      "name": "app.jwt.secret",
+      "type": "java.lang.String",
+      "description": "Base64-encoded 256-bit (or longer) secret key for signing JWT tokens."
+    },
+    {
+      "name": "app.jwt.expiration-ms",
+      "type": "java.lang.Long",
+      "defaultValue": 86400000,
+      "description": "JWT expiration time in milliseconds."
+    },
+    {
+      "name": "app.ai-service.url",
+      "type": "java.lang.String",
+      "defaultValue": "http://localhost:8000",
+      "description": "Base URL for the Python FastAPI AI microservice."
+    },
+    {
+      "name": "app.pexels.api-key",
+      "type": "java.lang.String",
+      "defaultValue": "",
+      "description": "Optional Pexels API key for automatic landscape destination photos."
+    },
+    {
+      "name": "app.unsplash.access-key",
+      "type": "java.lang.String",
+      "defaultValue": "",
+      "description": "Optional Unsplash Access Key for automatic landscape destination photos."
+    },
+    {
+      "name": "app.geoapify.api-key",
+      "type": "java.lang.String",
+      "defaultValue": "",
+      "description": "Optional Geoapify API key for fast worldwide geocoding (falls back to Nominatim when blank)."
+    }
+  ]
+}

@@ -1,0 +1,839 @@
+import asyncio
+import json
+import math
+import os
+from typing import List, Optional
+
+import httpx
+from pydantic import BaseModel, Field
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=12000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4000)
+    history: List[ChatMessage] = Field(default_factory=list)
+
+
+class ItineraryRequest(BaseModel):
+    starting_location: str = Field(default="Bengaluru", min_length=1, max_length=120)
+    destination: Optional[str] = Field(default=None, max_length=120)
+    budget_inr: float = Field(default=45000, gt=0)
+    num_travelers: int = Field(default=2, ge=1, le=50)
+    duration_days: int = Field(default=4, ge=1, le=14)
+    region_preference: str = Field(default="DOMESTIC")
+    interests: List[str] = Field(default_factory=list)
+    transport_mode: str = Field(default="FLIGHT")
+    accommodation_tier: str = Field(default="MID_RANGE")
+    season: str = Field(default="Winter")
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+class AITravelAssistantService:
+    def __init__(self, ml_service):
+        self.ml_service = ml_service
+
+    @property
+    def provider(self) -> str:
+        return os.getenv("LLM_PROVIDER", "none").strip().lower()
+
+    @property
+    def api_key(self) -> str:
+        return os.getenv("LLM_API_KEY", "").strip()
+
+    @property
+    def model(self) -> str:
+        if os.getenv("LLM_MODEL", "").strip():
+            return os.getenv("LLM_MODEL").strip()
+        if self.provider == "gemini":
+            return "gemini-3.1-flash-lite"
+        if self.provider == "openai":
+            return "gpt-4o-mini"
+        return ""
+
+    @property
+    def is_configured(self) -> bool:
+        return self.provider in ("gemini", "openai") and bool(self.api_key)
+
+    def status(self) -> dict:
+        configured = self.is_configured
+        return {
+            "status": "CONFIGURED" if configured else "NOT_CONFIGURED",
+            "configured": configured,
+            "provider": self.provider if configured else "none",
+            "model": self.model if configured else None,
+            "instructions": None if configured else (
+                "Set LLM_PROVIDER (gemini or openai), LLM_API_KEY, and optional LLM_MODEL "
+                "in ai-service/.env, then restart FastAPI. Chatbot never fabricates replies."
+            ),
+        }
+
+    async def _call_llm(self, system_prompt: str, messages: List[dict], timeout: float = 45.0) -> str:
+        if not self.is_configured:
+            raise RuntimeError("LLM provider is not configured. Set LLM_PROVIDER and LLM_API_KEY in .env.")
+
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            if self.provider == "gemini":
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+                contents = []
+                for m in messages:
+                    role = "model" if m["role"] == "assistant" else "user"
+                    contents.append({"role": role, "parts": [{"text": m["content"]}]})
+                payload = {
+                    "system_instruction": {"parts": [{"text": system_prompt}]},
+                    "contents": contents,
+                }
+                resp = await client.post(url, params={"key": self.api_key}, json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+                return data["candidates"][0]["content"]["parts"][0]["text"]
+
+            # OpenAI-compatible chat completions
+            base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+            url = f"{base_url}/chat/completions"
+            payload = {
+                "model": self.model,
+                "messages": [{"role": "system", "content": system_prompt}] + messages,
+            }
+            resp = await client.post(
+                url,
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                json=payload,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            return data["choices"][0]["message"]["content"]
+
+    async def chat(self, req: ChatRequest) -> dict:
+        if not self.is_configured:
+            raise RuntimeError(self.status()["instructions"])
+
+        system_prompt = (
+            "You are VoyageAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
+            "Format every answer cleanly using short Markdown: "
+            "use ### headings for sections (e.g. Top Highlights, Best Time to Visit, Must-Try Food, Budget & Tips), "
+            "bullet points with **bold labels**, and a compact Markdown table when comparing days or estimated budgets. "
+            "Keep answers concise, scannable, practical, and accurate. "
+            "Never invent live ticket prices or claim real-time bookings."
+        )
+        msgs = [{"role": m.role, "content": m.content} for m in req.history[-8:]]
+        msgs.append({"role": "user", "content": req.message})
+        reply = await self._call_llm(system_prompt, msgs)
+        return {
+            "provider": self.provider,
+            "model": self.model,
+            "reply": reply,
+        }
+
+    async def _fetch_weather(self, lat: float, lon: float) -> Optional[dict]:
+        try:
+            async with httpx.AsyncClient(timeout=6.0) as client:
+                r = await client.get(
+                    "https://api.open-meteo.com/v1/forecast",
+                    params={
+                        "latitude": lat,
+                        "longitude": lon,
+                        "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code",
+                        "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+                        "forecast_days": 5,
+                        "timezone": "auto",
+                    },
+                )
+                if r.status_code == 200:
+                    d = r.json()
+                    cur = d.get("current", {})
+                    return {
+                        "source": "open-meteo.com",
+                        "current_temp_c": cur.get("temperature_2m"),
+                        "humidity_pct": cur.get("relative_humidity_2m"),
+                        "wind_kmh": cur.get("wind_speed_10m"),
+                        "summary": f"{cur.get('temperature_2m')}°C, Humidity {cur.get('relative_humidity_2m')}%, Wind {cur.get('wind_kmh')} km/h",
+                    }
+        except Exception:
+            return None
+        return None
+
+    @property
+    def geoapify_key(self) -> str:
+        return os.getenv("GEOAPIFY_API_KEY", "").strip()
+
+    async def _geocode_place(self, name: str) -> Optional[tuple[float, float, str]]:
+        # 1. Primary: Geoapify Geocoding API when configured
+        if self.geoapify_key:
+            try:
+                async with httpx.AsyncClient(timeout=8.0) as client:
+                    r = await client.get(
+                        "https://api.geoapify.com/v1/geocode/search",
+                        params={
+                            "text": name,
+                            "format": "json",
+                            "lang": "en",
+                            "limit": "1",
+                            "apiKey": self.geoapify_key,
+                        },
+                    )
+                    if r.status_code == 200:
+                        hits = r.json().get("results") or []
+                        if hits:
+                            h = hits[0]
+                            return float(h["lat"]), float(h["lon"]), str(h.get("country") or "")
+            except Exception:
+                pass
+        # 2. Fallback: OpenStreetMap Nominatim
+        try:
+            async with httpx.AsyncClient(timeout=6.0) as client:
+                r = await client.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={"q": name, "format": "jsonv2", "addressdetails": "1", "limit": "1"},
+                    headers={"User-Agent": "VoyageAI-SmartTravelPlanner/1.0"},
+                )
+                if r.status_code == 200 and r.json():
+                    hit = r.json()[0]
+                    country = hit.get("address", {}).get("country", "")
+                    return float(hit["lat"]), float(hit["lon"]), country
+        except Exception:
+            return None
+        return None
+
+    async def _fetch_real_places(
+        self, lat: float, lon: float, category: str, limit: int = 24
+    ) -> List[dict]:
+        """Fetches iconic, famous, and trending attractions around (lat, lon) via Geoapify Places API."""
+        if not self.geoapify_key:
+            return []
+
+        famous_cats = "tourism.sights,heritage,tourism.attraction,entertainment.museum"
+        extra_cats = ["leisure.park", "natural"]
+        cl = (category or "").lower()
+        if "beach" in cl:
+            extra_cats.insert(0, "beach")
+        if "heritage" in cl or "culture" in cl:
+            extra_cats.insert(0, "building.historic")
+
+        features = []
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                r1, r2 = await asyncio.gather(
+                    # Primary: pure iconic landmarks (no neighborhood parks flooding the limit!)
+                    client.get(
+                        "https://api.geoapify.com/v2/places",
+                        params={
+                            "categories": famous_cats,
+                            "conditions": "named",
+                            "filter": f"circle:{lon},{lat},20000",
+                            "lang": "en",
+                            "limit": "50",
+                            "apiKey": self.geoapify_key,
+                        },
+                    ),
+                    # Secondary: beaches / parks / natural spots for variety
+                    client.get(
+                        "https://api.geoapify.com/v2/places",
+                        params={
+                            "categories": ",".join(extra_cats),
+                            "conditions": "named",
+                            "filter": f"circle:{lon},{lat},20000",
+                            "lang": "en",
+                            "limit": "25",
+                            "apiKey": self.geoapify_key,
+                        },
+                    ),
+                )
+                if r1.status_code == 200:
+                    features.extend(r1.json().get("features") or [])
+                if r2.status_code == 200:
+                    features.extend(r2.json().get("features") or [])
+        except Exception:
+            return []
+
+        seen = set()
+        generic_names = {
+            "park", "garden", "temple", "church", "mosque", "beach", "lake",
+            "viewpoint", "monument", "museum", "ground", "statue",
+        }
+        noise_words = ("bsnl", "office", "headquarter", "station", "parking", "toilet", "atm", "bank")
+        scored: List[tuple[int, dict]] = []
+        for feat in features:
+            props = feat.get("properties") or {}
+            raw = (props.get("datasource") or {}).get("raw") or {}
+            name = str(raw.get("name:en") or props.get("name") or "").strip()
+            if len(name) < 4:
+                continue
+            low = name.lower()
+            if low in seen or low in generic_names or any(nw in low for nw in noise_words):
+                continue
+            seen.add(low)
+
+            p_lat = props.get("lat")
+            p_lon = props.get("lon")
+            if p_lat is None or p_lon is None:
+                continue
+            cats = props.get("categories") or []
+            raw = (props.get("datasource") or {}).get("raw") or {}
+            # Strongly favor famous/trending landmarks (Wikipedia/Wikidata + tourism.sights/heritage + website)
+            score = 0
+            if raw.get("wikipedia") or raw.get("wikidata"):
+                score += 6
+            if "tourism.sights" in cats or "heritage" in cats or "tourism.attraction" in cats:
+                score += 3
+            if "entertainment.museum" in cats or "beach" in cats or "building.historic" in cats:
+                score += 2
+            if props.get("website") or raw.get("website"):
+                score += 2
+
+            short_cat = "Attraction"
+            for c in cats:
+                if "." in c:
+                    short_cat = c.split(".")[-1].replace("_", " ").title()
+                    break
+
+            scored.append((
+                score,
+                {
+                    "name": name,
+                    "address": str(props.get("address_line2") or props.get("formatted") or "").strip(),
+                    "category": short_cat,
+                    "latitude": round(float(p_lat), 6),
+                    "longitude": round(float(p_lon), 6),
+                },
+            ))
+
+        # Sort famous/trending first, then diversify so nearby sub-gates (<0.25 km) don't dominate
+        scored.sort(key=lambda x: x[0], reverse=True)
+        chosen_list: List[dict] = []
+        overflow_list: List[dict] = []
+        for _, item in scored:
+            too_close = any(
+                haversine_km(item["latitude"], item["longitude"], prev["latitude"], prev["longitude"]) < 0.25
+                for prev in chosen_list
+            )
+            if not too_close:
+                chosen_list.append(item)
+            else:
+                overflow_list.append(item)
+            if len(chosen_list) >= limit:
+                break
+        if len(chosen_list) < limit:
+            chosen_list.extend(overflow_list[: limit - len(chosen_list)])
+        return chosen_list[:limit]
+
+    async def _fetch_real_hotels(self, lat: float, lon: float, limit: int = 6) -> List[dict]:
+        """Fetches real, currently existing hotels/stays around (lat, lon) via Geoapify Places API."""
+        if not self.geoapify_key:
+            return []
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                r = await client.get(
+                    "https://api.geoapify.com/v2/places",
+                    params={
+                        "categories": "accommodation.hotel,accommodation.guest_house,accommodation.hostel",
+                        "filter": f"circle:{lon},{lat},15000",
+                        "bias": f"proximity:{lon},{lat}",
+                        "lang": "en",
+                        "limit": "30",
+                        "apiKey": self.geoapify_key,
+                    },
+                )
+                if r.status_code != 200:
+                    return []
+                features = r.json().get("features") or []
+        except Exception:
+            return []
+
+        seen = set()
+        hotels: List[tuple[int, dict]] = []
+        for feat in features:
+            props = feat.get("properties") or {}
+            raw = (props.get("datasource") or {}).get("raw") or {}
+            name = str(raw.get("name:en") or props.get("name") or "").strip()
+            if len(name) < 3:
+                continue
+            low = name.lower()
+            if low in seen:
+                continue
+            seen.add(low)
+            p_lat = props.get("lat")
+            p_lon = props.get("lon")
+            if p_lat is None or p_lon is None:
+                continue
+            raw = (props.get("datasource") or {}).get("raw") or {}
+            stars_raw = raw.get("stars")
+            try:
+                stars = int(float(stars_raw)) if stars_raw else None
+            except (TypeError, ValueError):
+                stars = None
+            website = str(props.get("website") or raw.get("website") or "").strip()
+            cats = props.get("categories") or []
+            if stars and stars >= 4:
+                tier = "LUXURY"
+            elif stars and stars == 3:
+                tier = "MID_RANGE"
+            elif any("hostel" in c or "guest_house" in c for c in cats):
+                tier = "BUDGET"
+            else:
+                tier = "HOTEL"
+
+            rank = (stars or 0) * 2 + (3 if website else 0) + (2 if "accommodation.hotel" in cats else 0)
+            hotels.append((
+                rank,
+                {
+                    "name": name,
+                    "tier": tier,
+                    "stars": stars,
+                    "address": str(props.get("address_line2") or props.get("formatted") or "").strip(),
+                    "website": website if website.startswith(("http://", "https://")) else None,
+                    "latitude": round(float(p_lat), 6),
+                    "longitude": round(float(p_lon), 6),
+                    "source": "geoapify",
+                },
+            ))
+
+        hotels.sort(key=lambda x: x[0], reverse=True)
+        return [h for _, h in hotels[:limit]]
+
+    async def _compute_day_route(self, items: List[dict]) -> Optional[dict]:
+        """Computes real road distance & drive time between a day's stops via Geoapify Routing API."""
+        pts = [
+            it for it in items
+            if it.get("latitude") is not None and it.get("longitude") is not None
+        ]
+        if len(pts) < 2:
+            return None
+
+        # Multi-stop Google Maps turn-by-turn directions URL
+        origin = f"{pts[0]['latitude']},{pts[0]['longitude']}"
+        destination = f"{pts[-1]['latitude']},{pts[-1]['longitude']}"
+        middle = [f"{p['latitude']},{p['longitude']}" for p in pts[1:-1]]
+        gmaps_url = (
+            f"https://www.google.com/maps/dir/?api=1&origin={origin}&destination={destination}&travelmode=driving"
+        )
+        if middle:
+            gmaps_url += "&waypoints=" + "|".join(middle)
+
+        # 1. Primary: Geoapify Routing API for real road distance & duration
+        if self.geoapify_key:
+            try:
+                waypoints = "|".join(f"{p['latitude']},{p['longitude']}" for p in pts)
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    r = await client.get(
+                        "https://api.geoapify.com/v1/routing",
+                        params={
+                            "waypoints": waypoints,
+                            "mode": "drive",
+                            "apiKey": self.geoapify_key,
+                        },
+                    )
+                    if r.status_code == 200:
+                        props = ((r.json().get("features") or [{}])[0]).get("properties") or {}
+                        dist_m = props.get("distance")
+                        time_s = props.get("time")
+                        raw_legs = props.get("legs") or []
+                        if dist_m is not None and time_s is not None:
+                            legs = []
+                            for idx, leg in enumerate(raw_legs):
+                                legs.append({
+                                    "from": pts[idx].get("locationName") or pts[idx].get("activityTitle"),
+                                    "to": pts[idx + 1].get("locationName") or pts[idx + 1].get("activityTitle"),
+                                    "distance_km": round(float(leg.get("distance", 0)) / 1000.0, 1),
+                                    "duration_min": max(1, round(float(leg.get("time", 0)) / 60.0)),
+                                })
+                            return {
+                                "source": "geoapify_routing",
+                                "mode": "drive",
+                                "total_distance_km": round(float(dist_m) / 1000.0, 1),
+                                "total_duration_min": max(1, round(float(time_s) / 60.0)),
+                                "legs": legs,
+                                "google_maps_url": gmaps_url,
+                            }
+            except Exception:
+                pass
+
+        # 2. Honest fallback: Haversine straight-line distance estimate
+        total_km = 0.0
+        legs = []
+        for idx in range(len(pts) - 1):
+            d_km = haversine_km(
+                pts[idx]["latitude"], pts[idx]["longitude"],
+                pts[idx + 1]["latitude"], pts[idx + 1]["longitude"],
+            )
+            total_km += d_km
+            legs.append({
+                "from": pts[idx].get("locationName") or pts[idx].get("activityTitle"),
+                "to": pts[idx + 1].get("locationName") or pts[idx + 1].get("activityTitle"),
+                "distance_km": round(d_km, 1),
+                "duration_min": None,
+            })
+        return {
+            "source": "haversine_estimate",
+            "mode": "straight_line",
+            "total_distance_km": round(total_km, 1),
+            "total_duration_min": None,
+            "legs": legs,
+            "google_maps_url": gmaps_url,
+        }
+
+    async def generate_itinerary(self, req: ItineraryRequest) -> dict:
+        from app.ml_service import RecommendRequest
+
+        # 1. Score ALL catalog destinations so a requested city is never dropped by top_n
+        all_count = max(20, len(self.ml_service.dest_df))
+        rec_out = self.ml_service.recommend(
+            RecommendRequest(
+                budget_inr=req.budget_inr,
+                num_travelers=req.num_travelers,
+                duration_days=req.duration_days,
+                region_preference="BOTH" if req.destination else req.region_preference,
+                interests=req.interests,
+                transport_mode=req.transport_mode,
+                accommodation_tier=req.accommodation_tier,
+                season=req.season,
+                top_n=min(20, all_count),
+            )
+        )
+
+        chosen = None
+        req_dest = (req.destination or "").strip()
+        dest_row = None
+        lat, lon = None, None
+
+        if req_dest:
+            # First search full ML recommendation list (case-insensitive)
+            for item in rec_out["recommendations"]:
+                if item["destination"].lower() == req_dest.lower():
+                    chosen = item
+                    break
+
+            # If still not found in top 20, search FULL dest_df directly — NEVER substitute a wrong city!
+            if chosen is None:
+                df_matches = self.ml_service.dest_df[
+                    self.ml_service.dest_df["destination"].str.lower() == req_dest.lower()
+                ]
+                if not df_matches.empty:
+                    dest_row = df_matches.iloc[0]
+                    est_total = round(float(dest_row["avg_daily_cost_inr"]) * req.duration_days * req.num_travelers, -2)
+                    chosen = {
+                        "destination": str(dest_row["destination"]),
+                        "country": str(dest_row["country"]),
+                        "category": str(dest_row["category"]),
+                        "best_season": str(dest_row["best_season"]),
+                        "suitability_percent": round(float(dest_row["rating"]) / 5.0 * 100.0, 1),
+                        "cluster_label": str(dest_row.get("cluster_label", "Catalog Destination")),
+                        "estimated_total_cost_inr": est_total,
+                    }
+                else:
+                    # Brand-new custom destination (e.g., added in Admin) — honor exact user choice!
+                    geo = await self._geocode_place(req_dest)
+                    if geo:
+                        lat, lon, country = geo
+                    else:
+                        country = ""
+                    chosen = {
+                        "destination": req_dest,
+                        "country": country or "Custom Destination",
+                        "category": req.interests[0] if req.interests else "Culture",
+                        "best_season": req.season or "Flexible",
+                        "suitability_percent": 85.0,
+                        "cluster_label": "Custom Selection",
+                        "estimated_total_cost_inr": round(req.budget_inr, -2),
+                    }
+        else:
+            chosen = rec_out["recommendations"][0]
+
+        dest_name = chosen["destination"]
+        if lat is None or lon is None:
+            if dest_row is None:
+                df_matches = self.ml_service.dest_df[
+                    self.ml_service.dest_df["destination"].str.lower() == dest_name.lower()
+                ]
+                if not df_matches.empty:
+                    dest_row = df_matches.iloc[0]
+            if dest_row is not None:
+                lat, lon = float(dest_row["latitude"]), float(dest_row["longitude"])
+
+        # 2. Fetch live weather, famous/trending real places, and real hotels concurrently
+        if lat is not None and lon is not None:
+            weather, real_places, real_hotels = await asyncio.gather(
+                self._fetch_weather(lat, lon),
+                self._fetch_real_places(lat, lon, chosen["category"], limit=max(18, req.duration_days * 4)),
+                self._fetch_real_hotels(lat, lon, limit=6),
+            )
+        else:
+            weather, real_places, real_hotels = None, [], []
+        real_places_by_name = {p["name"].lower(): p for p in real_places}
+
+        # 3. Budget allocation per day (explicit constraint math)
+        per_day_total = round(req.budget_inr / max(1, req.duration_days), -2)
+        stay_share = round(per_day_total * 0.42, -1)
+        food_share = round(per_day_total * 0.24, -1)
+        activity_share = round(per_day_total * 0.22, -1)
+        local_transit_share = round(per_day_total * 0.12, -1)
+
+        # 4. Build structured day slots
+        cat = chosen["category"]
+        slot_templates = {
+            "Heritage": ["Historic fort / monument visit", "Local museum & guided walk", "Traditional market & sunset viewpoint"],
+            "Beach": ["Morning coastline & beach relaxation", "Water sports or coastal boat tour", "Beachside cafe & sunset promenade"],
+            "Mountain": ["Scenic valley viewpoint trek", "Local hill-town trail & lunch", "Evening cafe & mountain bazaar"],
+            "Nature": ["Morning botanical / nature reserve walk", "Lake, waterfall, or plantation tour", "Golden-hour scenic overlook"],
+            "Adventure": ["Outdoor adventure activity session", "Highland trail & local dining", "Basecamp rest & stargazing / briefing"],
+            "Culture": ["Iconic temple / cultural quarter visit", "Food trail & artisan district", "Evening cultural performance / market"],
+        }
+        acts = slot_templates.get(cat, slot_templates["Culture"])
+
+        days = []
+        for day_num in range(1, req.duration_days + 1):
+            if day_num == 1:
+                items = [
+                    {"dayNumber": 1, "timeSlot": "Morning", "activityTitle": f"Arrive in {dest_name} from {req.starting_location}", "activityDescription": "Check in and refresh after transit.", "locationName": dest_name, "estimatedCost": stay_share},
+                    {"dayNumber": 1, "timeSlot": "Afternoon", "activityTitle": f"Introductory walk in {dest_name}", "activityDescription": f"Explore nearby landmarks and enjoy local lunch.", "locationName": dest_name, "estimatedCost": food_share},
+                    {"dayNumber": 1, "timeSlot": "Evening", "activityTitle": acts[2], "activityDescription": "Relaxed evening orientation and dinner.", "locationName": dest_name, "estimatedCost": local_transit_share},
+                ]
+            elif day_num == req.duration_days:
+                items = [
+                    {"dayNumber": day_num, "timeSlot": "Morning", "activityTitle": "Souvenir shopping & final sightseeing", "activityDescription": "Pick up local crafts and enjoy brunch.", "locationName": dest_name, "estimatedCost": food_share},
+                    {"dayNumber": day_num, "timeSlot": "Afternoon", "activityTitle": f"Check out & depart to {req.starting_location}", "activityDescription": "Transfer to airport/station with buffer time.", "locationName": dest_name, "estimatedCost": local_transit_share},
+                ]
+            else:
+                items = [
+                    {"dayNumber": day_num, "timeSlot": "Morning", "activityTitle": acts[0], "activityDescription": f"Signature {cat.lower()} experience tailored to your preference.", "locationName": dest_name, "estimatedCost": activity_share},
+                    {"dayNumber": day_num, "timeSlot": "Afternoon", "activityTitle": acts[1], "activityDescription": "Balanced pace with local cuisine stop.", "locationName": dest_name, "estimatedCost": food_share},
+                    {"dayNumber": day_num, "timeSlot": "Evening", "activityTitle": acts[2], "activityDescription": "Unwind, photography, and dinner.", "locationName": dest_name, "estimatedCost": stay_share},
+                ]
+            days.append({"day": day_num, "items": items})
+
+        # 5. Populate real Geoapify places directly as baseline (better than generic templates even if LLM fails)
+        places_source = "template_fallback"
+        if real_places:
+            p_idx = 0
+            geo_days = []
+            for day_num in range(1, req.duration_days + 1):
+                slots = ["Morning", "Afternoon"] if (req.duration_days >= 2 and day_num == req.duration_days) else ["Morning", "Afternoon", "Evening"]
+                d_items = []
+                for s_i, slot in enumerate(slots):
+                    if p_idx < len(real_places):
+                        pl = real_places[p_idx]
+                        p_idx += 1
+                        cost_est = stay_share if (day_num == 1 and s_i == 0) else (local_transit_share if (day_num == req.duration_days and s_i == len(slots) - 1) else (food_share if slot == "Afternoon" else activity_share))
+                        d_items.append({
+                            "dayNumber": day_num,
+                            "timeSlot": slot,
+                            "activityTitle": f"Visit {pl['name']}",
+                            "activityDescription": pl["address"] or f"Explore {pl['name']} ({pl['category']}).",
+                            "locationName": f"{pl['name']}, {dest_name}"[:145],
+                            "latitude": pl["latitude"],
+                            "longitude": pl["longitude"],
+                            "estimatedCost": cost_est,
+                        })
+                if d_items:
+                    geo_days.append({"day": day_num, "items": d_items})
+            if len(geo_days) == req.duration_days:
+                days = geo_days
+                places_source = "geoapify_places"
+
+        # 6. Ask configured LLM to arrange verified real Geoapify places into an optimal day-by-day plan (+ brief)
+        ai_narrative = None
+        ai_narrative_status = "LLM_NOT_CONFIGURED"
+        if self.is_configured:
+            try:
+                interests_str = ", ".join(req.interests) if req.interests else cat
+                last_day_note = (
+                    "For the final day, include 2 items (Morning sightseeing/souvenirs, Afternoon checkout & departure)."
+                    if req.duration_days >= 2
+                    else "Include 3 items (Morning, Afternoon, Evening)."
+                )
+                verified_block = ""
+                if real_places:
+                    lines = [f"- {p['name']} ({p['category']})" for p in real_places[:24]]
+                    verified_block = (
+                        "\nVERIFIED REAL PLACES CURRENTLY IN THIS CITY (from Geoapify Places API):\n"
+                        + "\n".join(lines)
+                        + "\nIMPORTANT: Combine the city's MOST FAMOUS, iconic, and trending real landmarks (must-see sights travelers actually go for) with verified real places from the list above. "
+                        "Skip minor neighborhood parks, offices, or tiny inner gates inside a fort — choose diverse headline attractions across the city.\n"
+                    )
+                prompt = (
+                    f"Create a realistic day-by-day itinerary using REAL, currently existing attractions, landmarks, "
+                    f"lakes, beaches, forts, viewpoints, neighborhoods, markets, and local food areas in "
+                    f"{dest_name}, {chosen['country']} for a {req.duration_days}-day trip.\n"
+                    f"Travelers: {req.num_travelers}. Starting from: {req.starting_location}. "
+                    f"Total budget: INR {int(req.budget_inr)} (~INR {int(per_day_total)}/day). "
+                    f"Category/Interests: {interests_str}. Stay tier: {req.accommodation_tier}. "
+                    f"Weather: {weather['summary'] if weather else 'unavailable'}."
+                    f"{verified_block}\n"
+                    f"Rules:\n"
+                    f"- Return ONLY valid JSON (no markdown code fences, no commentary).\n"
+                    f"- Never repeat a landmark across days.\n"
+                    f"- Group nearby places on the same day for a realistic travel pace.\n"
+                    f"- Do NOT invent live ticket prices or claim real-time bookings.\n"
+                    f"- Days 1 to {max(1, req.duration_days - 1)} must have 3 items: Morning, Afternoon, Evening. {last_day_note}\n"
+                    f"- Exact JSON schema:\n"
+                    f'{{"brief":"<3-4 concise practical sentences>",'
+                    f'"days":[{{"day":1,"items":[{{"timeSlot":"Morning","activityTitle":"<short action with real place name>",'
+                    f'"locationName":"<Exact Place Name>",'
+                    f'"activityDescription":"<1 practical sentence: what to see, timing tip, or local food spot>"}}]}}]}}'
+                )
+                raw = await self._call_llm(
+                    "You are VoyageAI, a practical travel planner. Output strictly valid JSON only.",
+                    [{"role": "user", "content": prompt}],
+                    timeout=50.0,
+                )
+                cleaned = raw.strip()
+                if cleaned.startswith("```"):
+                    cleaned = cleaned.split("\n", 1)[1] if "\n" in cleaned else cleaned[3:]
+                    if cleaned.rstrip().endswith("```"):
+                        cleaned = cleaned.rstrip()[:-3].rstrip()
+                start_idx = cleaned.find("{")
+                end_idx = cleaned.rfind("}")
+                if start_idx != -1 and end_idx > start_idx:
+                    cleaned = cleaned[start_idx : end_idx + 1]
+
+                parsed = json.loads(cleaned)
+                brief = str(parsed.get("brief") or "").strip()
+                ai_days_raw = parsed.get("days")
+                if isinstance(ai_days_raw, list) and len(ai_days_raw) > 0:
+                    slot_cost_map = {
+                        "morning": activity_share,
+                        "afternoon": food_share,
+                        "evening": stay_share,
+                    }
+                    ai_days_by_num = {}
+                    for d_obj in ai_days_raw:
+                        if not isinstance(d_obj, dict):
+                            continue
+                        try:
+                            d_num = int(d_obj.get("day", 0))
+                        except (TypeError, ValueError):
+                            continue
+                        raw_items = d_obj.get("items") or []
+                        if not isinstance(raw_items, list) or not raw_items:
+                            continue
+                        clean_items = []
+                        for idx, it in enumerate(raw_items[:4]):
+                            if not isinstance(it, dict):
+                                continue
+                            slot = str(it.get("timeSlot") or ["Morning", "Afternoon", "Evening"][min(idx, 2)]).strip()[:40]
+                            title = str(it.get("activityTitle") or "").strip()[:175]
+                            loc = str(it.get("locationName") or dest_name).strip()[:145]
+                            desc = str(it.get("activityDescription") or "").strip()[:500]
+                            if not title:
+                                continue
+
+                            # Match exact Geoapify coordinates when available
+                            matched_place = real_places_by_name.get(loc.lower())
+                            if not matched_place:
+                                loc_low = loc.lower()
+                                title_low = title.lower()
+                                for p_low, p_obj in real_places_by_name.items():
+                                    if p_low in loc_low or loc_low in p_low or p_low in title_low:
+                                        matched_place = p_obj
+                                        break
+
+                            if d_num == 1 and slot.lower() == "morning":
+                                cost_est = stay_share
+                            elif d_num == req.duration_days and idx == len(raw_items) - 1:
+                                cost_est = local_transit_share
+                            else:
+                                cost_est = slot_cost_map.get(slot.lower(), activity_share)
+
+                            item_dict = {
+                                "dayNumber": d_num,
+                                "timeSlot": slot,
+                                "activityTitle": title,
+                                "activityDescription": desc or f"Explore {loc}.",
+                                "locationName": loc or dest_name,
+                                "estimatedCost": cost_est,
+                            }
+                            if matched_place:
+                                item_dict["latitude"] = matched_place["latitude"]
+                                item_dict["longitude"] = matched_place["longitude"]
+                            clean_items.append(item_dict)
+                        if clean_items:
+                            ai_days_by_num[d_num] = clean_items
+
+                    if ai_days_by_num:
+                        merged_days = []
+                        for template_day in days:
+                            dn = template_day["day"]
+                            merged_days.append({
+                                "day": dn,
+                                "items": ai_days_by_num.get(dn, template_day["items"]),
+                            })
+                        days = merged_days
+                        places_source = "geoapify_and_ai" if real_places else "ai_real_places"
+                        ai_narrative_status = "GENERATED_BY_LLM"
+                        if brief:
+                            ai_narrative = brief
+                    else:
+                        ai_narrative_status = "LLM_INVALID_JSON"
+                else:
+                    ai_narrative_status = "LLM_INVALID_JSON"
+            except Exception:
+                ai_narrative_status = "LLM_ERROR"
+
+        # 7. Geocode any headline stops missing coordinates via Geoapify, then compute real day-wise routes
+        missing_items = [
+            it
+            for d in days
+            for it in d["items"]
+            if (it.get("latitude") is None or it.get("longitude") is None) and it.get("locationName")
+        ]
+        if missing_items and self.geoapify_key:
+            geo_results = await asyncio.gather(
+                *(
+                    self._geocode_place(
+                        it["locationName"]
+                        if dest_name.lower() in it["locationName"].lower()
+                        else f"{it['locationName']}, {dest_name}, {chosen['country']}"
+                    )
+                    for it in missing_items
+                )
+            )
+            for it, geo in zip(missing_items, geo_results):
+                if geo:
+                    g_lat, g_lon, _ = geo
+                    # Keep only plausible coords within 60 km of the destination city center
+                    if lat is None or lon is None or haversine_km(lat, lon, g_lat, g_lon) <= 60.0:
+                        it["latitude"] = round(g_lat, 6)
+                        it["longitude"] = round(g_lon, 6)
+
+        routes = await asyncio.gather(*(self._compute_day_route(d["items"]) for d in days))
+        for d, route_info in zip(days, routes):
+            if route_info:
+                d["route"] = route_info
+
+        return {
+            "source": "ml_and_constraint_engine",
+            "places_source": places_source,
+            "verified_places_count": len(real_places),
+            "real_hotels": real_hotels,
+            "destination": dest_name,
+            "country": chosen["country"],
+            "category": cat,
+            "best_season": chosen["best_season"],
+            "latitude": lat,
+            "longitude": lon,
+            "suitability_percent": chosen["suitability_percent"],
+            "cluster_label": chosen["cluster_label"],
+            "estimated_total_cost_inr": chosen["estimated_total_cost_inr"],
+            "planned_budget_inr": req.budget_inr,
+            "weather": weather,
+            "ai_narrative_status": ai_narrative_status,
+            "ai_narrative": ai_narrative,
+            "days": days,
+            "budget_daily_split": {
+                "accommodation_inr": stay_share,
+                "food_inr": food_share,
+                "activities_inr": activity_share,
+                "local_transit_inr": local_transit_share,
+            },
+        }

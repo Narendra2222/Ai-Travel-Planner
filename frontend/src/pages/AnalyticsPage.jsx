@@ -1,0 +1,238 @@
+import { useEffect, useState } from 'react';
+import {
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts';
+import { BarChart3, RefreshCw, AlertCircle, Loader2, TrendingUp } from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import apiClient from '../api/apiClient';
+
+const COLORS = ['#0f1f3a', '#25477e', '#0d9488', '#38bdf8', '#f59e0b'];
+
+export default function AnalyticsPage() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadLive = () => {
+    setLoading(true);
+    setError('');
+    apiClient
+      .get('/analytics/live')
+      .then(({ data: res }) => setData(res))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadLive();
+  }, []);
+
+  return (
+    <DashboardLayout
+      title="Travel Insights"
+      subtitle="Live stats calculated in real time from your destinations, saved trips, and expenses"
+      actions={
+        <button onClick={loadLive} disabled={loading} className="btn-primary h-9 py-0">
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
+      }
+    >
+      {error && (
+        <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {loading && !data ? (
+        <div className="flex items-center justify-center py-20 text-navy-700">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading live insights...
+        </div>
+      ) : !data ? (
+        <div className="card text-center">
+          <BarChart3 className="mx-auto h-10 w-10 text-navy-300" />
+          <p className="mt-3 font-semibold text-navy-900">Insights unavailable</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Unable to load live travel insights right now. Please try refreshing shortly.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Live KPIs */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {[
+              {
+                label: 'Destinations',
+                value: data.kpis.total_destinations,
+                sub: `${data.kpis.domestic_destinations} domestic · ${data.kpis.international_destinations} global`,
+              },
+              {
+                label: 'Saved Trips',
+                value: data.kpis.total_trips,
+                sub: `${data.kpis.saved_bookmarks} bookmarked places`,
+              },
+              {
+                label: 'Typical Daily Cost',
+                value: `₹${Number(data.kpis.median_daily_cost_inr).toLocaleString('en-IN')}`,
+                sub: `Avg rating: ${data.kpis.avg_rating} / 5`,
+              },
+              {
+                label: 'Logged Spending',
+                value: `₹${Number(data.kpis.total_expenses_inr).toLocaleString('en-IN')}`,
+                sub: `Avg trip budget: ₹${Number(data.kpis.avg_planned_budget_inr).toLocaleString('en-IN')}`,
+              },
+            ].map((k) => (
+              <div key={k.label} className="card">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  {k.label}
+                </span>
+                <p className="mt-2 font-display text-2xl font-extrabold text-navy-900">{k.value}</p>
+                <p className="mt-1 text-xs text-slate-500">{k.sub}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Popularity by Category */}
+            <div className="card">
+              <h3 className="text-base font-bold text-navy-900">Popularity by Travel Style</h3>
+              <div className="mt-4 h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.by_category}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="category" tick={{ fontSize: 12 }} />
+                    <YAxis tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="avg_popularity" name="Avg Popularity" fill="#0f1f3a" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Best Seasons & Planned Trips */}
+            <div className="card">
+              <h3 className="flex items-center gap-2 text-base font-bold text-navy-900">
+                <TrendingUp className="h-4 w-4 text-teal-600" /> Best Months to Travel
+              </h3>
+              <div className="mt-4 h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={data.seasonal_trends}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                    <YAxis tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="recommended_places"
+                      name="Great Places to Visit"
+                      stroke="#0d9488"
+                      strokeWidth={3}
+                      dot={{ r: 4 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="trips"
+                      name="Planned Trips"
+                      stroke="#25477e"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Budget Tiers */}
+            <div className="card">
+              <h3 className="text-base font-bold text-navy-900">Destinations by Daily Budget</h3>
+              <div className="mt-4 h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={data.budget_tiers.filter((t) => t.count > 0)}
+                      dataKey="count"
+                      nameKey="tier"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={52}
+                      outerRadius={88}
+                      paddingAngle={3}
+                    >
+                      {data.budget_tiers.map((t, i) => (
+                        <Cell key={t.tier} fill={COLORS[i % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Avg Daily Cost by Category */}
+            <div className="card">
+              <h3 className="text-base font-bold text-navy-900">Average Daily Cost (₹) by Style</h3>
+              <div className="mt-4 h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.by_category}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="category" tick={{ fontSize: 12 }} />
+                    <YAxis tick={{ fontSize: 12 }} />
+                    <Tooltip formatter={(val) => `₹${Number(val).toLocaleString('en-IN')}`} />
+                    <Bar dataKey="avg_daily_cost_inr" name="Avg Daily Cost (₹)" fill="#25477e" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          {/* Live Top Destinations Table */}
+          <div className="card overflow-x-auto">
+            <h3 className="text-base font-bold text-navy-900">Top Rated Destinations</h3>
+            <table className="mt-4 w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400">
+                  <th className="pb-2.5">Destination</th>
+                  <th className="pb-2.5">Country</th>
+                  <th className="pb-2.5">Style</th>
+                  <th className="pb-2.5">Best Season</th>
+                  <th className="pb-2.5 text-right">Rating</th>
+                  <th className="pb-2.5 text-right">Daily Cost</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.top_destinations.map((d) => (
+                  <tr key={d.id}>
+                    <td className="py-2.5 font-semibold text-navy-900">{d.name}</td>
+                    <td className="py-2.5 text-slate-600">{d.country}</td>
+                    <td className="py-2.5 text-slate-600">{d.category}</td>
+                    <td className="py-2.5 text-slate-600">{d.best_season}</td>
+                    <td className="py-2.5 text-right">{d.rating}</td>
+                    <td className="py-2.5 text-right">
+                      ₹{Number(d.avg_daily_cost_inr).toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </DashboardLayout>
+  );
+}

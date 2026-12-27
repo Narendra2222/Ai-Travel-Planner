@@ -1,0 +1,540 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, Polyline, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import {
+  MapPin,
+  CloudSun,
+  Wind,
+  Droplets,
+  AlertCircle,
+  Loader2,
+  Navigation,
+  Search,
+  Globe,
+  Maximize2,
+  Sparkles,
+  CalendarPlus,
+} from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import apiClient from '../api/apiClient';
+import { useAuth } from '../context/AuthContext';
+import { readDraft, writeDraft } from '../hooks/usePersistedState';
+
+const CATEGORY_COLORS = {
+  Heritage: '#b45309',
+  Beach: '#0284c7',
+  Mountain: '#475569',
+  Nature: '#059669',
+  Adventure: '#dc2626',
+  Culture: '#7c3aed',
+};
+
+function createPinIcon(color, isActive) {
+  const size = isActive ? 26 : 18;
+  const ring = isActive ? '0 0 0 5px rgba(13,148,136,0.28), 0 4px 12px rgba(15,31,58,0.45)' : '0 2px 6px rgba(15,31,58,0.38)';
+  return L.divIcon({
+    className: 'voyage-map-pin',
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${isActive ? '#0d9488' : color};border:3px solid #ffffff;box-shadow:${ring};transition:transform 0.15s;"></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
+function haversineKm(a, b) {
+  if (!a || !b) return 0;
+  const R = 6371;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(Number(b.latitude) - Number(a.latitude));
+  const dLon = toRad(Number(b.longitude) - Number(a.longitude));
+  const lat1 = toRad(Number(a.latitude));
+  const lat2 = toRad(Number(b.latitude));
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function MapController({ destinations, flyTarget, fitSignal }) {
+  const map = useMap();
+  const initialFitted = useRef(false);
+
+  // Fit map once so ALL destinations (India + International) are visible immediately
+  useEffect(() => {
+    if (destinations.length > 0 && (!initialFitted.current || fitSignal > 0)) {
+      const valid = destinations.filter(
+        (d) => Number.isFinite(Number(d.latitude)) && Number.isFinite(Number(d.longitude))
+      );
+      if (valid.length > 0) {
+        const bounds = L.latLngBounds(valid.map((d) => [Number(d.latitude), Number(d.longitude)]));
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 6 });
+        initialFitted.current = true;
+      }
+    }
+  }, [destinations, fitSignal, map]);
+
+  // Fly smoothly only when the user explicitly selects a destination
+  useEffect(() => {
+    if (flyTarget) {
+      map.flyTo([Number(flyTarget.latitude), Number(flyTarget.longitude)], flyTarget.isWorldwide ? 8 : 6, {
+        duration: 0.8,
+      });
+    }
+  }, [flyTarget, map]);
+
+  return null;
+}
+
+export default function MapsWeatherPage() {
+  const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
+  const userId = user?.id;
+  const isAdmin = isAuthenticated && (user?.role === 'ADMIN' || user?.role === 'ROLE_ADMIN');
+  const [destinations, setDestinations] = useState([]);
+  const [savingWorld, setSavingWorld] = useState('');
+  const [worldMsg, setWorldMsg] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState(() => readDraft('map_category', userId, 'All'));
+  const [selected, setSelected] = useState(() => readDraft('map_selected', userId, null));
+  const [flyTarget, setFlyTarget] = useState(null);
+  const [fitSignal, setFitSignal] = useState(0);
+  const [compareWith, setCompareWith] = useState(null);
+  const [worldQuery, setWorldQuery] = useState(() => readDraft('map_world_query', userId, ''));
+  const [worldResults, setWorldResults] = useState(() => readDraft('map_world_results', userId, []));
+  const [searchingWorld, setSearchingWorld] = useState(false);
+  const [weather, setWeather] = useState(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    writeDraft('map_category', userId, categoryFilter);
+  }, [categoryFilter, userId]);
+
+  useEffect(() => {
+    if (selected) writeDraft('map_selected', userId, selected);
+  }, [selected, userId]);
+
+  useEffect(() => {
+    writeDraft('map_world_query', userId, worldQuery);
+  }, [worldQuery, userId]);
+
+  useEffect(() => {
+    writeDraft('map_world_results', userId, worldResults);
+  }, [worldResults, userId]);
+
+  useEffect(() => {
+    apiClient
+      .get('/destinations')
+      .then(({ data }) => {
+        setDestinations(data);
+        if (data.length > 0) setSelected((prev) => prev || data[0]);
+        if (data.length > 1) setCompareWith((prev) => prev || data[1]);
+      })
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const visibleDestinations = useMemo(() => {
+    if (categoryFilter === 'All') return destinations;
+    return destinations.filter((d) => d.category === categoryFilter);
+  }, [destinations, categoryFilter]);
+
+  const categories = useMemo(() => {
+    const uniq = Array.from(new Set(destinations.map((d) => d.category))).sort();
+    return ['All', ...uniq];
+  }, [destinations]);
+
+  useEffect(() => {
+    if (!selected) return;
+    setWeatherLoading(true);
+    setWeatherError('');
+    setWeather(null);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${selected.latitude}&longitude=${selected.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto`;
+
+    fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error('Weather API error');
+        return r.json();
+      })
+      .then((data) => setWeather(data))
+      .catch(() => setWeatherError('Live weather could not be loaded right now.'))
+      .finally(() => setWeatherLoading(false));
+  }, [selected]);
+
+  const selectAndFocus = (dest) => {
+    setSelected(dest);
+    setFlyTarget(dest);
+  };
+
+  const handleShowAll = () => {
+    setCategoryFilter('All');
+    setFlyTarget(null);
+    setFitSignal((n) => n + 1);
+  };
+
+  const handleWorldSearch = async (e) => {
+    e.preventDefault();
+    if (worldQuery.trim().length < 2) return;
+    setSearchingWorld(true);
+    setError('');
+    try {
+      const { data } = await apiClient.get('/destinations/search-worldwide', {
+        params: { q: worldQuery.trim() },
+      });
+      setWorldResults(data);
+      if (data.length === 0) setError('No matching locations found.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSearchingWorld(false);
+    }
+  };
+
+  const selectWorldwidePlace = (place) => {
+    const item = {
+      id: `world-${place.latitude}-${place.longitude}`,
+      name: place.name,
+      country: place.country || 'Worldwide',
+      category: place.type || 'Place',
+      bestSeason: 'Check forecast',
+      latitude: place.latitude,
+      longitude: place.longitude,
+      isWorldwide: true,
+    };
+    selectAndFocus(item);
+    setWorldResults([]);
+  };
+
+  const distanceKm = selected && compareWith ? Math.round(haversineKm(selected, compareWith)) : 0;
+
+  return (
+    <DashboardLayout
+      title="Maps & Weather"
+      subtitle={`Showing all ${visibleDestinations.length} destinations across the map with live forecasts`}
+      actions={
+        <button onClick={handleShowAll} className="btn-secondary h-9 py-0">
+          <Maximize2 className="h-4 w-4" /> Show All Pins ({destinations.length})
+        </button>
+      }
+    >
+      {/* Worldwide search */}
+      <form onSubmit={handleWorldSearch} className="card mb-4 p-3.5 sm:p-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Globe className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-navy-500" />
+            <input
+              type="text"
+              value={worldQuery}
+              onChange={(e) => setWorldQuery(e.target.value)}
+              placeholder="Search any city or landmark worldwide..."
+              className="input-field pl-10"
+            />
+          </div>
+          <button type="submit" disabled={searchingWorld} className="btn-primary px-5">
+            {searchingWorld ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+            Find Place
+          </button>
+        </div>
+
+        {worldResults.length > 0 && (
+          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50">
+            {worldResults.map((place, idx) => (
+              <li key={idx} className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                <button
+                  type="button"
+                  onClick={() => selectWorldwidePlace(place)}
+                  className="min-w-0 flex-1 text-left text-sm font-medium text-navy-900 hover:text-navy-600 sm:truncate"
+                >
+                  {place.displayName}
+                </button>
+                <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+                  <span className="text-xs text-slate-500">
+                    {Number(place.latitude).toFixed(2)}, {Number(place.longitude).toFixed(2)}
+                  </span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={savingWorld === place.name}
+                      onClick={async () => {
+                        setSavingWorld(place.name);
+                        setWorldMsg('');
+                        setError('');
+                        try {
+                          const { data: created } = await apiClient.post('/admin/destinations/quick-add', {
+                            query: place.name,
+                          });
+                          setDestinations((prev) => [...prev, created]);
+                          setWorldMsg(`Saved "${created.name}" dynamically to your catalog!`);
+                        } catch (err) {
+                          setError(err.message);
+                        } finally {
+                          setSavingWorld('');
+                        }
+                      }}
+                      className="min-h-[34px] rounded-lg bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-500 active:scale-95 sm:min-h-0"
+                    >
+                      {savingWorld === place.name ? 'Saving...' : '+ Add to App'}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {worldMsg && <p className="mt-2 text-xs font-semibold text-emerald-700">{worldMsg}</p>}
+      </form>
+
+      {/* Category filter + legend */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => {
+                setCategoryFilter(cat);
+                setFlyTarget(null);
+                setFitSignal((n) => n + 1);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                categoryFilter === cat
+                  ? 'bg-navy-900 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-navy-200'
+              }`}
+            >
+              {cat !== 'All' && (
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: CATEGORY_COLORS[cat] || '#0f1f3a' }}
+                />
+              )}
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <button onClick={handleShowAll} className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-700 hover:underline sm:hidden">
+          <Maximize2 className="h-3.5 w-3.5" /> Fit all pins
+        </button>
+      </div>
+
+      {error && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Interactive Map showing ALL destinations */}
+        <div className="card overflow-hidden p-0 lg:col-span-8">
+          <div className="h-[340px] w-full sm:h-[440px] lg:h-[520px]">
+            <MapContainer center={[22.5, 60.0]} zoom={3} scrollWheelZoom className="h-full w-full z-0">
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <MapController
+                destinations={visibleDestinations}
+                flyTarget={flyTarget}
+                fitSignal={fitSignal}
+              />
+              {selected && compareWith && (
+                <Polyline
+                  positions={[
+                    [Number(selected.latitude), Number(selected.longitude)],
+                    [Number(compareWith.latitude), Number(compareWith.longitude)],
+                  ]}
+                  pathOptions={{ color: '#0d9488', weight: 3, dashArray: '6 6' }}
+                />
+              )}
+              {visibleDestinations.map((d) => {
+                const active = selected?.id === d.id;
+                const color = CATEGORY_COLORS[d.category] || '#0f1f3a';
+                return (
+                  <Marker
+                    key={d.id}
+                    position={[Number(d.latitude), Number(d.longitude)]}
+                    icon={createPinIcon(color, active)}
+                    eventHandlers={{ click: () => selectAndFocus(d) }}
+                  >
+                    <Tooltip direction="top" offset={[0, -10]}>
+                      <strong>{d.name}</strong> ({d.category})
+                    </Tooltip>
+                    <Popup>
+                      <div className="min-w-[160px] space-y-1.5">
+                        <p className="text-sm font-bold text-slate-900">{d.name}</p>
+                        <p className="text-xs text-slate-600">
+                          {d.country} · {d.category} · Best: {d.bestSeason}
+                        </p>
+                        <p className="text-xs font-semibold text-slate-800">
+                          ₹{Number(d.avgDailyCost).toLocaleString('en-IN')} / day
+                        </p>
+                        <div className="flex gap-1.5 pt-1">
+                          <button
+                            onClick={() =>
+                              navigate(
+                                `/chatbot?dest=${encodeURIComponent(d.name)}&country=${encodeURIComponent(d.country)}&category=${encodeURIComponent(d.category)}`
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0f1f3a] px-2 py-1 text-[11px] font-semibold text-white"
+                          >
+                            <Sparkles className="h-3 w-3" /> Ask AI
+                          </button>
+                          <button
+                            onClick={() => navigate('/itinerary')}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0d9488] px-2 py-1 text-[11px] font-semibold text-white"
+                          >
+                            <CalendarPlus className="h-3 w-3" /> Plan
+                          </button>
+                        </div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                );
+              })}
+              {selected?.isWorldwide && (
+                <Marker
+                  position={[Number(selected.latitude), Number(selected.longitude)]}
+                  icon={createPinIcon('#0d9488', true)}
+                >
+                  <Tooltip permanent direction="top" offset={[0, -12]}>
+                    {selected.name}
+                  </Tooltip>
+                  <Popup>
+                    <strong>{selected.name}</strong> ({selected.country})
+                  </Popup>
+                </Marker>
+              )}
+            </MapContainer>
+          </div>
+        </div>
+
+        {/* Live Weather + Distance */}
+        <div className="space-y-5 lg:col-span-4">
+          <div className="card space-y-4">
+            <h2 className="flex items-center gap-2 text-base font-bold text-navy-900">
+              <CloudSun className="h-5 w-5 text-amber-500" /> Live Weather
+            </h2>
+
+            <select
+              value={selected?.isWorldwide ? '' : selected?.id || ''}
+              onChange={(e) => {
+                const hit = destinations.find((d) => d.id === Number(e.target.value));
+                if (hit) selectAndFocus(hit);
+              }}
+              className="input-field"
+            >
+              {selected?.isWorldwide && (
+                <option value="">🌐 {selected.name} (Worldwide)</option>
+              )}
+              {destinations.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}, {d.country}
+                </option>
+              ))}
+            </select>
+
+            {weatherLoading && (
+              <div className="flex items-center py-6 text-sm text-slate-500">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading forecast...
+              </div>
+            )}
+
+            {weatherError && (
+              <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{weatherError}</p>
+            )}
+
+            {weather?.current && (
+              <>
+                <div className="rounded-2xl bg-navy-900 p-4 text-white">
+                  <p className="text-xs uppercase tracking-wider text-navy-200">
+                    {selected?.name} · Right Now
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-extrabold">
+                    {weather.current.temperature_2m}°C
+                  </p>
+                  <div className="mt-3 flex gap-4 text-xs text-navy-100">
+                    <span className="flex items-center gap-1">
+                      <Droplets className="h-3.5 w-3.5" /> {weather.current.relative_humidity_2m}%
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Wind className="h-3.5 w-3.5" /> {weather.current.wind_speed_10m} km/h
+                    </span>
+                  </div>
+                </div>
+
+                {weather.daily?.time && (
+                  <div className="space-y-1.5 text-xs">
+                    <p className="font-semibold text-slate-500">5-Day Forecast</p>
+                    {weather.daily.time.map((day, idx) => (
+                      <div key={day} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
+                        <span className="font-medium text-navy-900">{day}</span>
+                        <span className="text-slate-600">
+                          {weather.daily.temperature_2m_min[idx]}° / {weather.daily.temperature_2m_max[idx]}°C
+                        </span>
+                        <span className="text-sky-700">
+                          {weather.daily.precipitation_probability_max[idx]}% rain
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="card space-y-3">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-navy-900">
+              <Navigation className="h-4 w-4 text-teal-600" /> Distance Estimator
+            </h3>
+            <select
+              value={compareWith?.id || ''}
+              onChange={(e) => setCompareWith(destinations.find((d) => d.id === Number(e.target.value)))}
+              className="input-field"
+            >
+              {destinations.map((d) => (
+                <option key={d.id} value={d.id}>
+                  Compare to: {d.name}
+                </option>
+              ))}
+            </select>
+            {selected && compareWith && (
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
+                <span className="flex items-center gap-1 text-slate-600">
+                  <MapPin className="h-3.5 w-3.5" /> Straight-line
+                </span>
+                <strong className="text-navy-900">{distanceKm.toLocaleString('en-IN')} km</strong>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Clickable chip directory of ALL destinations */}
+      <div className="card mt-5">
+        <h3 className="text-sm font-bold text-navy-900">
+          All Destinations on Map ({visibleDestinations.length})
+        </h3>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {visibleDestinations.map((d) => {
+            const active = selected?.id === d.id;
+            return (
+              <button
+                key={d.id}
+                onClick={() => selectAndFocus(d)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition active:scale-95 ${
+                  active
+                    ? 'bg-teal-600 text-white shadow-sm'
+                    : 'border border-slate-200 bg-slate-50 text-navy-900 hover:bg-navy-50'
+                }`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: active ? '#ffffff' : CATEGORY_COLORS[d.category] || '#0f1f3a' }}
+                />
+                {d.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

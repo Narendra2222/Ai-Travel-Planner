@@ -1,0 +1,36 @@
+# Secrets & environment files (NEVER commit real API keys or passwords)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Stray Windows literal env folder
+%USERPROFILE%/
+
+# Java / Maven / Spring Boot
+backend/target/
+*.class
+*.jar
+*.war
+*.log
+
+# Node / React / Vite
+frontend/node_modules/
+frontend/dist/
+*.local
+
+# Python / AI microservice
+ai-service/.venv/
+ai-service/venv/
+**/__pycache__/
+*.pyc
+ai-service/models/*.keras
+ai-service/models/*.h5
+ai-service/models/*.joblib
+
+# IDE / OS
+.vscode/
+.idea/
+*.iml
+Thumbs.db
+.DS_Store
