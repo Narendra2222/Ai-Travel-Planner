@@ -10,6 +10,7 @@ import com.voyageai.travel.entity.User;
 import com.voyageai.travel.repository.RoleRepository;
 import com.voyageai.travel.repository.UserRepository;
 import com.voyageai.travel.security.JwtService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +25,9 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+
+    @Value("${app.admin.email:}")
+    private String adminEmail = "";
 
     public AuthService(
             UserRepository userRepository,
@@ -46,11 +50,16 @@ public class AuthService {
             throw new ConflictException("An account with this email already exists.");
         }
 
-        Role userRole = roleRepository.findByName("ROLE_USER")
-                .orElseThrow(() -> new IllegalStateException("Default role ROLE_USER is missing in database."));
+        boolean isBootstrapAdmin = adminEmail != null
+                && !adminEmail.isBlank()
+                && normalizedEmail.equals(adminEmail.trim().toLowerCase());
+        String targetRole = isBootstrapAdmin ? "ROLE_ADMIN" : "ROLE_USER";
+
+        Role assignedRole = roleRepository.findByName(targetRole)
+                .orElseThrow(() -> new IllegalStateException("Role " + targetRole + " is missing in database."));
 
         User user = new User();
-        user.setRole(userRole);
+        user.setRole(assignedRole);
         user.setFullName(req.name().trim());
         user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(req.password()));
