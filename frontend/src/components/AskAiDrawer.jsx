@@ -11,10 +11,21 @@ import {
   ArrowUpRight,
   Loader2,
   LocateFixed,
+  History,
+  Trash2,
+  MessageSquare,
 } from 'lucide-react';
 import ChatMarkdown from './ChatMarkdown';
 import ChatContextCard from './ChatContextCard';
 import aiClient from '../api/aiClient';
+import { useAuth } from '../context/AuthContext';
+import {
+  createThread,
+  deleteThread,
+  deriveThreadTitle,
+  loadThreads,
+  upsertThread,
+} from '../utils/chatHistory';
 
 const DEFAULT_CHIPS = [
   'Best 5-day Kyoto plan under ₹90,000',
@@ -29,6 +40,8 @@ export default function AskAiDrawer({
   initialPrompt = '',
   contextDestination = null,
 }) {
+  const { user } = useAuth();
+  const userId = user?.id;
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -36,6 +49,9 @@ export default function AskAiDrawer({
         "Hello! I'm **VoyageAI** with live weather, verified landmarks, real hotels, Wikipedia facts, and realistic INR budgets. Ask about any city or tap the GPS icon for places near you.",
     },
   ]);
+  const [activeThreadId, setActiveThreadId] = useState(null);
+  const [threads, setThreads] = useState(() => loadThreads(userId));
+  const [showHistory, setShowHistory] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -56,7 +72,8 @@ export default function AskAiDrawer({
       .slice(-8)
       .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 1800) }));
 
-    setMessages((prev) => [...prev, { role: 'user', content: clean }]);
+    const nextWithUser = [...messages, { role: 'user', content: clean }];
+    setMessages(nextWithUser);
     setSending(true);
     try {
       const payload = { message: clean, history: historySnapshot };
@@ -68,10 +85,20 @@ export default function AskAiDrawer({
         payload.destination_hint = contextDestination.name;
       }
       const { data } = await aiClient.post('/api/ai/chat', payload, { timeout: 60000 });
-      setMessages((prev) => [
-        ...prev,
+      const finalMsgs = [
+        ...nextWithUser,
         { role: 'assistant', content: data.reply, context: data.context || null },
-      ]);
+      ];
+      setMessages(finalMsgs);
+      const firstUser = finalMsgs.find((m) => m.role === 'user')?.content;
+      const tid = activeThreadId || createThread(deriveThreadTitle(firstUser)).id;
+      const saved = upsertThread(userId, {
+        id: tid,
+        title: deriveThreadTitle(firstUser),
+        messages: finalMsgs.filter((m) => !(m === messages[0] && m.content.startsWith('Hello!'))),
+      });
+      setThreads(saved);
+      setActiveThreadId(tid);
     } catch (err) {
       setError(err.message || 'Assistant is temporarily unavailable. Please try again.');
     } finally {
@@ -147,6 +174,8 @@ export default function AskAiDrawer({
 
   const handleReset = () => {
     lastPromptSent.current = '';
+    setActiveThreadId(null);
+    setShowHistory(false);
     setError('');
     setMessages([
       {
@@ -204,6 +233,22 @@ export default function AskAiDrawer({
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setThreads(loadThreads(userId));
+                setShowHistory((v) => !v);
+              }}
+              title="Chat history"
+              aria-label="Toggle chat history"
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                showHistory
+                  ? 'border-[#0D5C54] bg-[#EAF4F2] text-[#0D5C54]'
+                  : 'border-[#E8E4DC] bg-white text-[#57534E] hover:text-[#0D5C54]'
+              }`}
+            >
+              <History className="h-4 w-4" />
+            </button>
             <Link
               to="/chatbot"
               onClick={onClose}
@@ -231,9 +276,53 @@ export default function AskAiDrawer({
           </div>
         </div>
 
-        {/* Messages */}
+        {/* Messages OR Saved History Panel */}
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5">
-          {messages.map((msg, idx) =>
+          {showHistory ? (
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
+                Saved Conversations ({threads.length})
+              </p>
+              {threads.length === 0 ? (
+                <p className="rounded-2xl border border-[#E8E4DC] bg-white p-6 text-center text-xs text-[#57534E]">
+                  No past chats yet. Ask a question to save your first thread automatically.
+                </p>
+              ) : (
+                threads.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center gap-2 rounded-2xl border border-[#E8E4DC] bg-white p-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveThreadId(t.id);
+                        setMessages(t.messages || []);
+                        setShowHistory(false);
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-semibold text-[#0F172A] hover:text-[#0D5C54]"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]" />
+                      <span className="truncate">{t.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = deleteThread(userId, t.id);
+                        setThreads(next);
+                        if (activeThreadId === t.id) setActiveThreadId(null);
+                      }}
+                      aria-label={`Delete ${t.title}`}
+                      className="rounded-full p-1.5 text-[#57534E] hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            messages.map((msg, idx) =>
             msg.role === 'user' ? (
               <div key={idx} className="flex justify-end">
                 <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#0D5C54] px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm">
@@ -266,7 +355,7 @@ export default function AskAiDrawer({
                   )}
                 </div>
               </div>
-            )
+            ))
           )}
 
           {sending && (

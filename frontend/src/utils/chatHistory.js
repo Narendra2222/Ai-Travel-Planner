@@ -1,0 +1,107 @@
+const MAX_THREADS = 30;
+const MAX_MESSAGES_PER_THREAD = 40;
+
+function storageKey(userId) {
+  return `voyageai_chat_threads_${userId || 'guest'}`;
+}
+
+function legacyKey(userId) {
+  return `voyageai_draft_${userId || 'guest'}_chat_messages`;
+}
+
+export function createThread(title = 'New conversation', messages = []) {
+  const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  return {
+    id,
+    title,
+    updatedAt: new Date().toISOString(),
+    messages,
+  };
+}
+
+export function deriveThreadTitle(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'New conversation';
+  return clean.length > 44 ? `${clean.slice(0, 44).trim()}…` : clean;
+}
+
+export function loadThreads(userId) {
+  try {
+    const raw = localStorage.getItem(storageKey(userId));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+    // One-time graceful migration from older single-thread draft
+    const legacyRaw = localStorage.getItem(legacyKey(userId));
+    if (legacyRaw) {
+      const legacyMsgs = JSON.parse(legacyRaw);
+      if (Array.isArray(legacyMsgs) && legacyMsgs.length > 1) {
+        const firstUser = legacyMsgs.find((m) => m.role === 'user');
+        const migrated = [
+          createThread(deriveThreadTitle(firstUser?.content || 'Previous chat'), legacyMsgs),
+        ];
+        saveThreads(userId, migrated);
+        return migrated;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+export function saveThreads(userId, threads) {
+  try {
+    const trimmed = (threads || [])
+      .slice(0, MAX_THREADS)
+      .map((t) => ({
+        ...t,
+        messages: Array.isArray(t.messages) ? t.messages.slice(-MAX_MESSAGES_PER_THREAD) : [],
+      }));
+    localStorage.setItem(storageKey(userId), JSON.stringify(trimmed));
+  } catch {
+    // Fallback if localStorage quota exceeded: strip heavy context objects from oldest threads
+    try {
+      const light = (threads || []).slice(0, 15).map((t, idx) => ({
+        ...t,
+        messages: (t.messages || []).slice(-20).map((m) =>
+          idx > 2 ? { role: m.role, content: m.content } : m
+        ),
+      }));
+      localStorage.setItem(storageKey(userId), JSON.stringify(light));
+    } catch {
+      // ignore gracefully
+    }
+  }
+}
+
+export function upsertThread(userId, thread) {
+  const existing = loadThreads(userId).filter((t) => t.id !== thread.id);
+  const next = [{ ...thread, updatedAt: new Date().toISOString() }, ...existing];
+  saveThreads(userId, next);
+  return next;
+}
+
+export function deleteThread(userId, threadId) {
+  const next = loadThreads(userId).filter((t) => t.id !== threadId);
+  saveThreads(userId, next);
+  return next;
+}
+
+export function groupThreadsByDate(threads) {
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  const yest = new Date(now);
+  yest.setDate(now.getDate() - 1);
+  const yestStr = yest.toISOString().slice(0, 10);
+
+  const groups = { Today: [], Yesterday: [], Earlier: [] };
+  (threads || []).forEach((t) => {
+    const d = (t.updatedAt || '').slice(0, 10);
+    if (d === todayStr) groups.Today.push(t);
+    else if (d === yestStr) groups.Yesterday.push(t);
+    else groups.Earlier.push(t);
+  });
+  return groups;
+}
