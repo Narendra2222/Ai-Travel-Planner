@@ -223,12 +223,22 @@ class AITravelAssistantService:
                 if r.status_code == 200:
                     d = r.json()
                     cur = d.get("current", {})
+                    temp = cur.get("temperature_2m")
+                    hum = cur.get("relative_humidity_2m")
+                    wind = cur.get("wind_speed_10m")
+                    parts = []
+                    if temp is not None:
+                        parts.append(f"{temp}°C")
+                    if hum is not None:
+                        parts.append(f"Humidity {hum}%")
+                    if wind is not None:
+                        parts.append(f"Wind {wind} km/h")
                     return {
                         "source": "open-meteo.com",
-                        "current_temp_c": cur.get("temperature_2m"),
-                        "humidity_pct": cur.get("relative_humidity_2m"),
-                        "wind_kmh": cur.get("wind_speed_10m"),
-                        "summary": f"{cur.get('temperature_2m')}°C, Humidity {cur.get('relative_humidity_2m')}%, Wind {cur.get('wind_kmh')} km/h",
+                        "current_temp_c": temp,
+                        "humidity_pct": hum,
+                        "wind_kmh": wind,
+                        "summary": ", ".join(parts) if parts else "Live weather loaded",
                     }
         except Exception:
             return None
@@ -928,12 +938,82 @@ class AITravelAssistantService:
             weather, real_places, real_hotels = None, [], []
         real_places_by_name = {p["name"].lower(): p for p in real_places}
 
-        # 3. Budget allocation per day (explicit constraint math)
-        per_day_total = round(req.budget_inr / max(1, req.duration_days), -2)
-        stay_share = round(per_day_total * 0.42, -1)
-        food_share = round(per_day_total * 0.24, -1)
-        activity_share = round(per_day_total * 0.22, -1)
-        local_transit_share = round(per_day_total * 0.12, -1)
+        # 3. Realistic room-accurate cost estimate based on country, tier, transport & group size
+        def _country_base_daily(country_str: str, city_str: str) -> float:
+            c = (country_str or "").lower()
+            n = (city_str or "").lower()
+            if "india" in c or c in ("", "custom destination"):
+                if any(k in n for k in ("mumbai", "delhi", "bengaluru", "bangalore", "goa", "udaipur", "shimla", "andaman")):
+                    return 5200.0
+                return 3500.0
+            if any(k in c for k in ("thailand", "vietnam", "indonesia", "malaysia", "sri lanka", "nepal", "cambodia")):
+                return 7200.0
+            if any(k in c for k in ("emirates", "uae", "qatar", "saudi", "oman", "singapore")):
+                return 12500.0
+            if any(k in c for k in ("japan", "korea", "taiwan", "hong kong")):
+                return 13500.0
+            if any(k in c for k in ("switzerland", "norway", "iceland", "denmark")):
+                return 22000.0
+            if any(k in c for k in ("kingdom", "france", "italy", "spain", "germany", "netherlands", "greece", "austria", "portugal", "czech")):
+                return 16500.0
+            if any(k in c for k in ("united states", "usa", "canada", "australia", "new zealand")):
+                return 18500.0
+            if "maldives" in c:
+                return 20000.0
+            return 11000.0
+
+        def _round_trip_transport_per_person(country_str: str, mode: str) -> float:
+            c = (country_str or "").lower()
+            m = (mode or "FLIGHT").upper()
+            is_domestic = ("india" in c) or (c == "")
+            if is_domestic:
+                return {"TRAIN": 1800.0, "BUS": 1400.0, "CAR": 3800.0, "FLEXIBLE": 3200.0}.get(m, 6800.0)
+            if any(k in c for k in ("sri lanka", "nepal", "thailand", "malaysia", "vietnam", "indonesia", "singapore")):
+                return 22000.0
+            if any(k in c for k in ("emirates", "uae", "qatar", "oman", "maldives")):
+                return 26000.0
+            if any(k in c for k in ("japan", "korea", "taiwan", "hong kong")):
+                return 48000.0
+            if any(k in c for k in ("united states", "usa", "canada", "australia", "new zealand")):
+                return 92000.0
+            return 56000.0
+
+        tier_mult = {"BUDGET": 0.65, "MID_RANGE": 1.0, "BOUTIQUE": 1.35, "LUXURY": 1.95}.get(
+            (req.accommodation_tier or "MID_RANGE").upper(), 1.0
+        )
+        base_daily_pp = (
+            float(dest_row["avg_daily_cost_inr"])
+            if dest_row is not None and dest_row.get("avg_daily_cost_inr")
+            else _country_base_daily(chosen["country"], dest_name)
+        )
+        nights = max(1, req.duration_days - 1) if req.duration_days > 1 else 1
+        rooms = max(1, math.ceil(req.num_travelers / 2))
+
+        # Split daily cost into room rate (shared per 2 guests), food, activities & local transit
+        room_per_night = round(base_daily_pp * 0.85 * tier_mult, -2)
+        food_pp_day = round(base_daily_pp * 0.28 * (0.85 + 0.15 * tier_mult), -1)
+        act_pp_day = round(base_daily_pp * 0.20, -1)
+        local_pp_day = round(base_daily_pp * 0.12, -1)
+        transit_pp = _round_trip_transport_per_person(chosen["country"], req.transport_mode)
+
+        stay_total = room_per_night * rooms * nights
+        food_total = food_pp_day * req.num_travelers * req.duration_days
+        activity_total = act_pp_day * req.num_travelers * req.duration_days
+        local_total = local_pp_day * req.num_travelers * req.duration_days
+        transit_total = transit_pp * req.num_travelers
+        raw_subtotal = stay_total + food_total + activity_total + local_total + transit_total
+        buffer_total = round(raw_subtotal * 0.10, -2)
+        realistic_total = round(raw_subtotal + buffer_total, -2)
+        realistic_per_person = round(realistic_total / max(1, req.num_travelers), -1)
+
+        chosen["estimated_total_cost_inr"] = realistic_total
+        per_day_total = round((stay_total + food_total + activity_total + local_total) / max(1, req.duration_days), -2)
+        stay_share = round(stay_total / max(1, req.duration_days), -1)
+        food_share = round(food_total / max(1, req.duration_days), -1)
+        activity_share = round(activity_total / max(1, req.duration_days), -1)
+        local_transit_share = round(local_total / max(1, req.duration_days), -1)
+        budget_diff = round(req.budget_inr - realistic_total, -1)
+        budget_status = "within" if budget_diff >= 0 else ("tight" if abs(budget_diff) <= realistic_total * 0.15 else "over")
 
         # 4. Build structured day slots
         cat = chosen["category"]
@@ -1236,6 +1316,9 @@ class AITravelAssistantService:
             "suitability_percent": chosen["suitability_percent"],
             "cluster_label": chosen["cluster_label"],
             "estimated_total_cost_inr": chosen["estimated_total_cost_inr"],
+            "estimated_per_person_inr": realistic_per_person,
+            "budget_status": budget_status,
+            "budget_diff_inr": budget_diff,
             "planned_budget_inr": req.budget_inr,
             "weather": weather,
             "ai_narrative_status": ai_narrative_status,
@@ -1243,8 +1326,13 @@ class AITravelAssistantService:
             "days": days,
             "budget_daily_split": {
                 "accommodation_inr": stay_share,
+                "room_per_night_inr": room_per_night,
+                "rooms": rooms,
+                "nights": nights,
                 "food_inr": food_share,
                 "activities_inr": activity_share,
                 "local_transit_inr": local_transit_share,
+                "round_trip_transport_inr": transit_total,
+                "buffer_inr": buffer_total,
             },
         }

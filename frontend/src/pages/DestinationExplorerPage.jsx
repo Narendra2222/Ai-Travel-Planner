@@ -334,57 +334,89 @@ export default function DestinationExplorerPage() {
                   )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredWorldResults.map((place, idx) => (
-                    <div key={`${place.displayName}-${idx}`} className="card flex flex-col justify-between gap-3">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h3 className="text-base font-bold text-navy-900">{place.name}</h3>
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-                              <MapPin className="h-3.5 w-3.5 shrink-0" />
-                              {place.country || 'Worldwide'}
-                            </p>
+                    <article
+                      key={`${place.displayName}-${idx}`}
+                      className="group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition hover:-translate-y-0.5 hover:border-[#D3CDC2] hover:shadow-card-hover"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0B3A36]">
+                        {place.imageUrl ? (
+                          <img
+                            src={place.imageUrl}
+                            alt={place.name}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-[#EAF4F2] text-[#0D5C54]">
+                            <Globe className="h-9 w-9" />
                           </div>
-                          <span className="shrink-0 rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-teal-700 border border-teal-100">
-                            {place.type || 'place'}
-                          </span>
-                        </div>
-                        <p className="mt-2 line-clamp-2 text-xs text-slate-600">{place.displayName}</p>
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          GPS: {Number(place.latitude).toFixed(4)}, {Number(place.longitude).toFixed(4)}
-                        </p>
+                        )}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0F172A]/60 to-transparent"
+                        />
+                        <span className="absolute left-3.5 top-3.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold capitalize text-[#0F172A] backdrop-blur-md">
+                          {place.type || 'Place'}
+                        </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(
-                              `/chatbot?dest=${encodeURIComponent(place.name)}&country=${encodeURIComponent(place.country || '')}&auto=1`
-                            )
-                          }
-                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-navy-50 active:scale-95 sm:min-h-[32px] sm:flex-none"
-                        >
-                          <Sparkles className="h-3.5 w-3.5 text-teal-600" /> Ask AI
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(
-                              `/itinerary?dest=${encodeURIComponent(place.name)}&auto=1`
-                            )
-                          }
-                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-800 active:scale-95 sm:min-h-[32px] sm:flex-none"
-                        >
-                          <CalendarPlus className="h-3.5 w-3.5" /> Plan
-                        </button>
+                      <div className="flex flex-1 flex-col p-5">
+                        <h3 className="text-lg font-bold text-[#0F172A]">{place.name}</h3>
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-[#57534E]">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" />
+                          {place.country || 'Worldwide'}
+                        </p>
+                        <p className="mt-2.5 line-clamp-2 flex-1 text-xs leading-relaxed text-[#57534E]">
+                          {place.displayName}
+                        </p>
+
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-3.5">
+                          <div>
+                            <span className="text-[15px] font-bold text-[#0F172A]">
+                              ~₹{Number(place.estimatedDailyCostInr || 8500).toLocaleString('en-IN')}
+                            </span>
+                            <span className="ml-1 text-xs font-medium text-[#57534E]">/ day (est.)</span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate(
+                                  `/chatbot?dest=${encodeURIComponent(place.name)}&country=${encodeURIComponent(place.country || '')}&auto=1`
+                                )
+                              }
+                              className="inline-flex h-9 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95"
+                            >
+                              <Sparkles className="h-3.5 w-3.5 text-[#0D5C54]" /> Ask AI
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate(
+                                  `/itinerary?dest=${encodeURIComponent(place.name)}&cost=${encodeURIComponent(
+                                    place.estimatedDailyCostInr || 8500
+                                  )}&auto=1`
+                                )
+                              }
+                              className="inline-flex h-9 items-center gap-1 rounded-full bg-[#0F172A] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0D5C54] active:scale-95"
+                            >
+                              <CalendarPlus className="h-3.5 w-3.5" /> Plan
+                            </button>
+                          </div>
+                        </div>
+
                         {isAdmin && (
                           <button
                             type="button"
                             disabled={addingPlace === place.displayName}
                             onClick={() => handleQuickAddWorld(place)}
-                            className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-500 active:scale-95 sm:min-h-[32px] sm:w-auto"
+                            className="mt-2.5 inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full bg-[#0D5C54] px-3 text-xs font-semibold text-white transition hover:bg-[#09423C] active:scale-95"
                           >
                             {addingPlace === place.displayName ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -395,7 +427,7 @@ export default function DestinationExplorerPage() {
                           </button>
                         )}
                       </div>
-                    </div>
+                    </article>
                   ))}
                 </div>
               </section>

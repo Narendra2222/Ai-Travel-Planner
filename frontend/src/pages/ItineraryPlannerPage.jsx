@@ -437,23 +437,96 @@ export default function ItineraryPlannerPage() {
 
       {plan && (
         <div className="space-y-5">
-          <div className="card flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54]">
-                {plan.suitability_percent}% match for your trip
-              </span>
-              <h2 className="mt-1 flex items-center gap-2 text-2xl font-extrabold text-navy-900">
-                <MapPin className="h-5 w-5 text-navy-700" /> {plan.destination}, {plan.country}
-              </h2>
-              <p className="mt-1 flex items-center gap-2 text-sm text-slate-600">
-                <CloudSun className="h-4 w-4 text-amber-500" />
-                {plan.weather ? `Live Weather: ${plan.weather.summary}` : 'Live weather unavailable (offline)'}
-              </p>
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54]">
+                  {plan.suitability_percent}% match for your trip
+                </span>
+                <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-bold text-[#0F172A]">
+                  <MapPin className="h-5 w-5 text-[#0D5C54]" /> {plan.destination}, {plan.country}
+                </h2>
+                <p className="mt-1 flex items-center gap-2 text-sm text-[#57534E]">
+                  <CloudSun className="h-4 w-4 text-[#D97706]" />
+                  {plan.weather ? `Live Weather: ${plan.weather.summary}` : 'Live weather unavailable'}
+                </p>
+              </div>
+              <button onClick={handleSaveTrip} disabled={saving} className="btn-primary w-full justify-center sm:w-auto">
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                Save Trip Plan
+              </button>
             </div>
-            <button onClick={handleSaveTrip} disabled={saving} className="btn-primary w-full justify-center sm:w-auto">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save Trip Plan
-            </button>
+
+            {/* Realistic Trip Cost Summary */}
+            {plan.estimated_total_cost_inr != null && (
+              <div className="grid gap-3 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] p-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                    Realistic Est. Total
+                  </p>
+                  <p className="mt-0.5 text-xl font-bold text-[#0F172A]">
+                    ₹{Number(plan.estimated_total_cost_inr).toLocaleString('en-IN')}
+                  </p>
+                  <p className="text-[11px] text-[#57534E]">
+                    {plan.estimated_per_person_inr != null
+                      ? `₹${Number(plan.estimated_per_person_inr).toLocaleString('en-IN')} / person`
+                      : `${form.num_travelers} travelers`}
+                  </p>
+                </div>
+
+                {plan.budget_daily_split?.room_per_night_inr != null && (
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                      Stay ({plan.budget_daily_split.rooms} room{plan.budget_daily_split.rooms > 1 ? 's' : ''})
+                    </p>
+                    <p className="mt-0.5 text-base font-bold text-[#0F172A]">
+                      ₹{Number(plan.budget_daily_split.room_per_night_inr).toLocaleString('en-IN')} / night
+                    </p>
+                    <p className="text-[11px] text-[#57534E]">
+                      {plan.budget_daily_split.nights} night{plan.budget_daily_split.nights > 1 ? 's' : ''} estimated
+                    </p>
+                  </div>
+                )}
+
+                {plan.budget_daily_split?.round_trip_transport_inr != null && (
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                      Round-Trip Travel
+                    </p>
+                    <p className="mt-0.5 text-base font-bold text-[#0F172A]">
+                      ₹{Number(plan.budget_daily_split.round_trip_transport_inr).toLocaleString('en-IN')}
+                    </p>
+                    <p className="text-[11px] text-[#57534E]">
+                      Estimated total incl. buffer below
+                    </p>
+                  </div>
+                )}
+
+                {plan.budget_status && (
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                      vs. Your Budget
+                    </p>
+                    <p
+                      className={`mt-0.5 text-base font-bold ${
+                        plan.budget_status === 'within'
+                          ? 'text-[#0D5C54]'
+                          : plan.budget_status === 'tight'
+                          ? 'text-[#B45309]'
+                          : 'text-rose-600'
+                      }`}
+                    >
+                      {plan.budget_status === 'within'
+                        ? `₹${Math.abs(Number(plan.budget_diff_inr || 0)).toLocaleString('en-IN')} under`
+                        : `₹${Math.abs(Number(plan.budget_diff_inr || 0)).toLocaleString('en-IN')} over`}
+                    </p>
+                    <p className="text-[11px] text-[#57534E]">
+                      Est. INR — tap hotel/flight links for live fares
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {plan.ai_narrative && (
