@@ -1,4 +1,5 @@
 import asyncio
+import itertools
 import json
 import math
 import os
@@ -6,6 +7,48 @@ from typing import List, Optional
 
 import httpx
 from pydantic import BaseModel, Field
+
+BAD_PHOTO_TOKENS = (
+    "flag_of", "coat_of_arms", "locator", "location_map", "blank_map",
+    "district_map", "seal_of", "logo", "icon", ".svg", ".gif", ".pdf",
+    "diagram", "map_of",
+)
+SKIP_PHOTO_WORDS = ("arrive in", "check out", "check-out", "depart to", "airport transfer")
+
+
+def _is_usable_photo_url(url: str) -> bool:
+    if not url or not url.startswith(("https://", "http://")):
+        return False
+    low = url.lower()
+    return not any(bad in low for bad in BAD_PHOTO_TOKENS)
+
+
+def _downsample_coords(coords: List[List[float]], max_points: int = 140) -> List[List[float]]:
+    if len(coords) <= max_points:
+        return coords
+    step = (len(coords) - 1) / (max_points - 1)
+    sampled = [coords[round(i * step)] for i in range(max_points - 1)]
+    sampled.append(coords[-1])
+    return sampled
+
+
+def _extract_polyline(geometry: Optional[dict]) -> List[List[float]]:
+    """Extracts Leaflet [lat, lon] polyline coordinates from GeoJSON LineString or MultiLineString."""
+    if not isinstance(geometry, dict):
+        return []
+    gtype = geometry.get("type")
+    raw_coords = geometry.get("coordinates") or []
+    pts: List[List[float]] = []
+    if gtype == "LineString":
+        for c in raw_coords:
+            if isinstance(c, (list, tuple)) and len(c) >= 2:
+                pts.append([round(float(c[1]), 5), round(float(c[0]), 5)])
+    elif gtype == "MultiLineString":
+        for seg in raw_coords:
+            for c in seg or []:
+                if isinstance(c, (list, tuple)) and len(c) >= 2:
+                    pts.append([round(float(c[1]), 5), round(float(c[0]), 5)])
+    return _downsample_coords(pts, max_points=140)
 
 
 class ChatMessage(BaseModel):
@@ -43,6 +86,11 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 class AITravelAssistantService:
     def __init__(self, ml_service):
         self.ml_service = ml_service
+        self._photo_cache: dict[str, Optional[str]] = {}
+
+    @property
+    def pexels_key(self) -> str:
+        return os.getenv("PEXELS_API_KEY", "").strip()
 
     @property
     def provider(self) -> str:
@@ -309,13 +357,13 @@ class AITravelAssistantService:
                 },
             ))
 
-        # Sort famous/trending first, then diversify so nearby sub-gates (<0.25 km) don't dominate
+        # Sort famous/trending first, then diversify so nearby sub-gates (<0.35 km) don't dominate
         scored.sort(key=lambda x: x[0], reverse=True)
         chosen_list: List[dict] = []
         overflow_list: List[dict] = []
         for _, item in scored:
             too_close = any(
-                haversine_km(item["latitude"], item["longitude"], prev["latitude"], prev["longitude"]) < 0.25
+                haversine_km(item["latitude"], item["longitude"], prev["latitude"], prev["longitude"]) < 0.35
                 for prev in chosen_list
             )
             if not too_close:
@@ -327,6 +375,139 @@ class AITravelAssistantService:
         if len(chosen_list) < limit:
             chosen_list.extend(overflow_list[: limit - len(chosen_list)])
         return chosen_list[:limit]
+
+    async def _fetch_place_photo(self, place_name: str, city: str) -> Optional[str]:
+        """Fetches a real photo URL for an individual landmark (optional Pexels -> free Wikipedia fallback)."""
+        clean_place = str(place_name or "").strip()
+        clean_city = str(city or "").strip()
+        if len(clean_place) < 3:
+            return None
+        low_place = clean_place.lower()
+        if any(w in low_place for w in SKIP_PHOTO_WORDS) or low_place == clean_city.lower():
+            return None
+
+        cache_key = f"{low_place}|{clean_city.lower()}"
+        if cache_key in self._photo_cache:
+            return self._photo_cache[cache_key]
+
+        query_text = clean_place if clean_city.lower() in low_place else f"{clean_place} {clean_city}".strip()
+        found: Optional[str] = None
+
+        # 1. Optional Pexels API (higher consistency when configured)
+        if self.pexels_key:
+            try:
+                async with httpx.AsyncClient(timeout=6.0) as client:
+                    r = await client.get(
+                        "https://api.pexels.com/v1/search",
+                        params={"query": query_text, "per_page": "1", "orientation": "landscape"},
+                        headers={"Authorization": self.pexels_key},
+                    )
+                    if r.status_code == 200:
+                        photos = r.json().get("photos") or []
+                        if photos:
+                            src = photos[0].get("src") or {}
+                            candidate = str(src.get("medium") or src.get("large") or "")
+                            if _is_usable_photo_url(candidate):
+                                found = candidate
+            except Exception:
+                pass
+
+        # 2. Free default: Wikipedia / Wikimedia pageimages (zero API key required)
+        if not found:
+            try:
+                async with httpx.AsyncClient(timeout=6.0, headers={"User-Agent": "VoyageAI-SmartTravelPlanner/1.0"}) as client:
+                    r = await client.get(
+                        "https://en.wikipedia.org/w/api.php",
+                        params={
+                            "action": "query",
+                            "generator": "search",
+                            "gsrsearch": query_text,
+                            "gsrlimit": "4",
+                            "prop": "pageimages",
+                            "piprop": "thumbnail",
+                            "pithumbsize": "640",
+                            "format": "json",
+                        },
+                    )
+                    if r.status_code == 200:
+                        pages = (r.json().get("query") or {}).get("pages") or {}
+                        best_idx = 999
+                        for page in pages.values():
+                            idx = int(page.get("index", 999))
+                            thumb = page.get("thumbnail") or {}
+                            src = str(thumb.get("source") or "")
+                            w = int(thumb.get("width") or 0)
+                            if _is_usable_photo_url(src) and w >= 280 and idx < best_idx:
+                                best_idx = idx
+                                found = src
+            except Exception:
+                pass
+
+        self._photo_cache[cache_key] = found
+        return found
+
+    def _cluster_places_by_zone(self, places: List[dict], num_days: int) -> List[List[dict]]:
+        """Groups landmarks into contiguous geographic zones around their centroid so each day avoids zig-zagging."""
+        if not places:
+            return []
+        if num_days <= 1 or len(places) < num_days * 2:
+            return [places]
+        c_lat = sum(p["latitude"] for p in places) / len(places)
+        c_lon = sum(p["longitude"] for p in places) / len(places)
+        ordered = sorted(
+            places,
+            key=lambda p: math.atan2(p["latitude"] - c_lat, p["longitude"] - c_lon),
+        )
+        zones: List[List[dict]] = []
+        base, rem = divmod(len(ordered), num_days)
+        idx = 0
+        for d in range(num_days):
+            size = base + (1 if d < rem else 0)
+            zones.append(ordered[idx : idx + size])
+            idx += size
+        return [z for z in zones if z]
+
+    def _optimize_day_order(self, items: List[dict], is_first_day: bool, is_last_day: bool) -> List[dict]:
+        """Reorders movable stops within a day to minimize total travel distance while keeping time slots sequential."""
+        if len(items) < 3 or len(items) > 5:
+            return items
+        if any(it.get("latitude") is None or it.get("longitude") is None for it in items):
+            return items
+
+        pin_first = is_first_day and "arrive" in (items[0].get("activityTitle") or "").lower()
+        pin_last = is_last_day and any(
+            k in (items[-1].get("activityTitle") or "").lower() for k in ("depart", "check out", "check-out")
+        )
+        start_idx = 1 if pin_first else 0
+        end_idx = len(items) - 1 if pin_last else len(items)
+        movable = items[start_idx:end_idx]
+        if len(movable) < 2:
+            return items
+
+        original_slots = [it.get("timeSlot") for it in items]
+        best_order = movable
+        best_dist = float("inf")
+        prefix = items[:start_idx]
+        suffix = items[end_idx:]
+
+        for perm in itertools.permutations(movable):
+            seq = prefix + list(perm) + suffix
+            dist = sum(
+                haversine_km(
+                    seq[i]["latitude"], seq[i]["longitude"],
+                    seq[i + 1]["latitude"], seq[i + 1]["longitude"],
+                )
+                for i in range(len(seq) - 1)
+            )
+            if dist < best_dist:
+                best_dist = dist
+                best_order = list(perm)
+
+        reordered = prefix + best_order + suffix
+        for i, it in enumerate(reordered):
+            if original_slots[i]:
+                it["timeSlot"] = original_slots[i]
+        return reordered
 
     async def _fetch_real_hotels(self, lat: float, lon: float, limit: int = 6) -> List[dict]:
         """Fetches real, currently existing hotels/stays around (lat, lon) via Geoapify Places API."""
@@ -435,7 +616,9 @@ class AITravelAssistantService:
                         },
                     )
                     if r.status_code == 200:
-                        props = ((r.json().get("features") or [{}])[0]).get("properties") or {}
+                        feat = (r.json().get("features") or [{}])[0]
+                        props = feat.get("properties") or {}
+                        polyline = _extract_polyline(feat.get("geometry"))
                         dist_m = props.get("distance")
                         time_s = props.get("time")
                         raw_legs = props.get("legs") or []
@@ -454,6 +637,7 @@ class AITravelAssistantService:
                                 "total_distance_km": round(float(dist_m) / 1000.0, 1),
                                 "total_duration_min": max(1, round(float(time_s) / 60.0)),
                                 "legs": legs,
+                                "polyline": polyline or [[p["latitude"], p["longitude"]] for p in pts],
                                 "google_maps_url": gmaps_url,
                             }
             except Exception:
@@ -470,7 +654,7 @@ class AITravelAssistantService:
             total_km += d_km
             legs.append({
                 "from": pts[idx].get("locationName") or pts[idx].get("activityTitle"),
-                "to": pts[idx + 1].get("locationName") or pts[idx + 1].get("activityTitle"),
+                "to": pts[idx + 1].get("locationName") or pts[idx + 1]["activityTitle"],
                 "distance_km": round(d_km, 1),
                 "duration_min": None,
             })
@@ -480,6 +664,7 @@ class AITravelAssistantService:
             "total_distance_km": round(total_km, 1),
             "total_duration_min": None,
             "legs": legs,
+            "polyline": [[p["latitude"], p["longitude"]] for p in pts],
             "google_maps_url": gmaps_url,
         }
 
@@ -654,13 +839,26 @@ class AITravelAssistantService:
                 )
                 verified_block = ""
                 if real_places:
-                    lines = [f"- {p['name']} ({p['category']})" for p in real_places[:24]]
-                    verified_block = (
-                        "\nVERIFIED REAL PLACES CURRENTLY IN THIS CITY (from Geoapify Places API):\n"
-                        + "\n".join(lines)
-                        + "\nIMPORTANT: Combine the city's MOST FAMOUS, iconic, and trending real landmarks (must-see sights travelers actually go for) with verified real places from the list above. "
-                        "Skip minor neighborhood parks, offices, or tiny inner gates inside a fort — choose diverse headline attractions across the city.\n"
-                    )
+                    zones = self._cluster_places_by_zone(real_places[:24], req.duration_days)
+                    if len(zones) > 1:
+                        zone_lines = []
+                        for zi, zplaces in enumerate(zones, start=1):
+                            names = ", ".join(f"{p['name']} ({p['category']})" for p in zplaces[:6])
+                            zone_lines.append(f"- Day {zi} Zone: {names}")
+                        verified_block = (
+                            "\nVERIFIED REAL PLACES GROUPED BY NEIGHBORHOOD ZONE (keeps daily travel short!):\n"
+                            + "\n".join(zone_lines)
+                            + "\nIMPORTANT: Keep each day within its assigned nearby zone whenever possible, combining iconic must-see landmarks with verified real places above. "
+                            "Schedule outdoor sights in the Morning / Evening and indoor spots/museums/lunch during midday.\n"
+                        )
+                    else:
+                        lines = [f"- {p['name']} ({p['category']})" for p in real_places[:24]]
+                        verified_block = (
+                            "\nVERIFIED REAL PLACES CURRENTLY IN THIS CITY (from Geoapify Places API):\n"
+                            + "\n".join(lines)
+                            + "\nIMPORTANT: Combine the city's MOST FAMOUS, iconic, and trending real landmarks (must-see sights travelers actually go for) with verified real places from the list above. "
+                            "Schedule outdoor sights in the Morning / Evening and indoor spots/lunch during midday. Skip minor neighborhood parks, offices, or tiny inner gates.\n"
+                        )
                 prompt = (
                     f"Create a realistic day-by-day itinerary using REAL, currently existing attractions, landmarks, "
                     f"lakes, beaches, forts, viewpoints, neighborhoods, markets, and local food areas in "
@@ -806,10 +1004,35 @@ class AITravelAssistantService:
                         it["latitude"] = round(g_lat, 6)
                         it["longitude"] = round(g_lon, 6)
 
-        routes = await asyncio.gather(*(self._compute_day_route(d["items"]) for d in days))
+        # 7b. Optimize stop order per day for shortest path (no zig-zagging), keeping arrival/departure pinned
+        for idx, d in enumerate(days):
+            d["items"] = self._optimize_day_order(
+                d["items"],
+                is_first_day=(idx == 0),
+                is_last_day=(idx == len(days) - 1),
+            )
+
+        # 8. Compute real day-wise routes (+ GeoJSON road polylines) & real per-stop photos concurrently
+        route_task = asyncio.gather(*(self._compute_day_route(d["items"]) for d in days))
+        sem = asyncio.Semaphore(6)
+
+        async def _safe_photo(it_obj: dict) -> Optional[str]:
+            async with sem:
+                return await self._fetch_place_photo(
+                    it_obj.get("locationName") or it_obj.get("activityTitle") or "",
+                    dest_name,
+                )
+
+        all_items = [it for d in days for it in d["items"]]
+        photo_task = asyncio.gather(*(_safe_photo(it) for it in all_items))
+        routes, photos = await asyncio.gather(route_task, photo_task)
+
         for d, route_info in zip(days, routes):
             if route_info:
                 d["route"] = route_info
+        for it, photo_url in zip(all_items, photos):
+            if photo_url:
+                it["imageUrl"] = photo_url
 
         return {
             "source": "ml_and_constraint_engine",

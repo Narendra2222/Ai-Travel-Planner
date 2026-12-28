@@ -16,7 +16,32 @@ import {
   Star,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
+import DayRouteMap from '../components/DayRouteMap';
 import aiClient from '../api/aiClient';
+
+function StopThumbnail({ src, alt, step }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#0B3A36]/10 sm:h-24 sm:w-24">
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-[#EAF4F2] text-[#0D5C54]">
+          <MapPin className="h-5 w-5" />
+        </div>
+      )}
+      <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D5C54] text-[10px] font-bold text-white shadow">
+        {step}
+      </span>
+    </div>
+  );
+}
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { readDraft, writeDraft, removeDraft } from '../hooks/usePersistedState';
@@ -575,19 +600,19 @@ export default function ItineraryPlannerPage() {
             </span>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             {plan.days.map((d) => (
               <div key={d.day} className="card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-base font-bold text-navy-900">
-                    <CalendarDays className="h-4 w-4 text-navy-700" /> Day {d.day}
+                  <h3 className="flex items-center gap-2 text-base font-bold text-[#0F172A]">
+                    <CalendarDays className="h-4 w-4 text-[#0D5C54]" /> Day {d.day}
                   </h3>
                   {d.route && (
                     <a
                       href={d.route.google_maps_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-100 active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-95"
                     >
                       <Navigation className="h-3.5 w-3.5" />
                       <span>
@@ -598,46 +623,63 @@ export default function ItineraryPlannerPage() {
                     </a>
                   )}
                 </div>
-                <ul className="mt-3 space-y-2">
+
+                {/* Inline day-wise route map with numbered pins & road polyline */}
+                <DayRouteMap items={d.items} route={d.route} dayNumber={d.day} />
+
+                <ul className="mt-4 space-y-2.5">
                   {d.items.map((item, i) => {
                     const leg = d.route?.legs?.[i];
                     return (
                       <li key={i}>
-                        <div className="rounded-xl bg-slate-50 p-3">
-                          <div className="flex items-center justify-between text-xs font-semibold text-navy-700">
-                            <span>{item.timeSlot}</span>
-                            <span>₹{Number(item.estimatedCost).toLocaleString('en-IN')}</span>
+                        <div className="flex gap-3 rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-3">
+                          <StopThumbnail
+                            src={item.imageUrl}
+                            alt={item.locationName || item.activityTitle}
+                            step={i + 1}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#0D5C54]">
+                              <span>{item.timeSlot}</span>
+                              <span className="text-[#57534E]">
+                                ₹{Number(item.estimatedCost).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-sm font-bold leading-snug text-[#0F172A]">
+                              {item.activityTitle}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#57534E]">
+                              {item.activityDescription}
+                            </p>
+                            {item.locationName && (
+                              <a
+                                href={
+                                  item.latitude && item.longitude
+                                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                        `${item.locationName} @${item.latitude},${item.longitude}`
+                                      )}`
+                                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                        item.locationName.toLowerCase().includes(plan.destination.toLowerCase())
+                                          ? `${item.locationName}, ${plan.country}`
+                                          : `${item.locationName}, ${plan.destination}, ${plan.country}`
+                                      )}`
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-2 inline-flex min-h-[28px] max-w-full items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
+                              >
+                                <MapPin className="h-3 w-3 shrink-0" />
+                                <span className="truncate">{item.locationName}</span>
+                                <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                              </a>
+                            )}
                           </div>
-                          <p className="mt-1 text-sm font-semibold text-navy-900">{item.activityTitle}</p>
-                          <p className="text-xs text-slate-600">{item.activityDescription}</p>
-                          {item.locationName && (
-                            <a
-                              href={
-                                item.latitude && item.longitude
-                                  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                      `${item.locationName} @${item.latitude},${item.longitude}`
-                                    )}`
-                                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                      item.locationName.toLowerCase().includes(plan.destination.toLowerCase())
-                                        ? `${item.locationName}, ${plan.country}`
-                                        : `${item.locationName}, ${plan.destination}, ${plan.country}`
-                                    )}`
-                              }
-                              target="_blank"
-                              rel="noreferrer"
-                              className="mt-2 inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-teal-700 border border-teal-100 hover:bg-teal-50 active:scale-95"
-                            >
-                              <MapPin className="h-3.5 w-3.5 shrink-0" />
-                              <span className="break-words text-left">{item.locationName}</span>
-                              <ExternalLink className="h-3 w-3 shrink-0" />
-                            </a>
-                          )}
                         </div>
                         {leg && i < d.items.length - 1 && (
-                          <div className="flex items-center gap-1.5 px-3 pt-1.5 text-[11px] font-medium text-slate-500">
-                            <Navigation className="h-3 w-3 text-teal-600" />
+                          <div className="flex items-center gap-1.5 px-3 pt-1.5 text-[11px] font-medium text-[#57534E]">
+                            <Navigation className="h-3 w-3 text-[#0D5C54]" />
                             <span>
-                              Route to next stop: {leg.distance_km} km
+                              Next stop: {leg.distance_km} km
                               {leg.duration_min ? ` · ~${leg.duration_min} min drive` : ' (straight-line est.)'}
                             </span>
                           </div>

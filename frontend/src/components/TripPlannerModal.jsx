@@ -477,10 +477,27 @@ export default function TripPlannerModal({
                     <ul className="mt-3 space-y-2.5">
                       {(day.items || []).map((item, idx) => (
                         <li key={idx} className="flex items-start gap-3 text-xs">
-                          <span className="mt-0.5 shrink-0 rounded-full bg-[#FAF9F6] px-2.5 py-0.5 font-semibold text-[#0D5C54] ring-1 ring-[#E8E4DC]">
-                            {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
-                          </span>
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.locationName || item.activityTitle}
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                              className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                            />
+                          ) : (
+                            <span className="mt-0.5 shrink-0 rounded-full bg-[#FAF9F6] px-2.5 py-0.5 font-semibold text-[#0D5C54] ring-1 ring-[#E8E4DC]">
+                              {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
+                            </span>
+                          )}
                           <div className="min-w-0 flex-1">
+                            {item.imageUrl && (
+                              <span className="mb-0.5 inline-block text-[10px] font-semibold uppercase tracking-wide text-[#0D5C54]">
+                                {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
+                              </span>
+                            )}
                             <div className="flex items-start justify-between gap-2">
                               <p className="font-semibold text-[#0F172A]">
                                 {item.activityTitle || item.activity || item.title}
