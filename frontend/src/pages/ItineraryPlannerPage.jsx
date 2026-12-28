@@ -648,31 +648,43 @@ export default function ItineraryPlannerPage() {
                             <p className="mt-0.5 text-sm font-bold leading-snug text-[#0F172A]">
                               {item.activityTitle}
                             </p>
-                            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#57534E]">
+                            <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-[#57534E]">
                               {item.activityDescription}
                             </p>
-                            {item.locationName && (
-                              <a
-                                href={
-                                  item.latitude && item.longitude
-                                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                        `${item.locationName} @${item.latitude},${item.longitude}`
-                                      )}`
-                                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                        item.locationName.toLowerCase().includes(plan.destination.toLowerCase())
-                                          ? `${item.locationName}, ${plan.country}`
-                                          : `${item.locationName}, ${plan.destination}, ${plan.country}`
-                                      )}`
-                                }
-                                target="_blank"
-                                rel="noreferrer"
-                                className="mt-2 inline-flex min-h-[28px] max-w-full items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
-                              >
-                                <MapPin className="h-3 w-3 shrink-0" />
-                                <span className="truncate">{item.locationName}</span>
-                                <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                              </a>
-                            )}
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {item.locationName && (
+                                <a
+                                  href={
+                                    item.latitude && item.longitude
+                                      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                          `${item.locationName} @${item.latitude},${item.longitude}`
+                                        )}`
+                                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                          item.locationName.toLowerCase().includes(plan.destination.toLowerCase())
+                                            ? `${item.locationName}, ${plan.country}`
+                                            : `${item.locationName}, ${plan.destination}, ${plan.country}`
+                                        )}`
+                                  }
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex min-h-[28px] max-w-full items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
+                                >
+                                  <MapPin className="h-3 w-3 shrink-0" />
+                                  <span className="truncate">{item.locationName}</span>
+                                  <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                </a>
+                              )}
+                              {item.wikiUrl && (
+                                <a
+                                  href={item.wikiUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95"
+                                >
+                                  Wikipedia <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                </a>
+                              )}
+                            </div>
                           </div>
                         </div>
                         {leg && i < d.items.length - 1 && (

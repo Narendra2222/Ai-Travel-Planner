@@ -8,6 +8,11 @@ from typing import List, Optional
 import httpx
 from pydantic import BaseModel, Field
 
+try:
+    import wikipediaapi
+except ImportError:
+    wikipediaapi = None
+
 BAD_PHOTO_TOKENS = (
     "flag_of", "coat_of_arms", "locator", "location_map", "blank_map",
     "district_map", "seal_of", "logo", "icon", ".svg", ".gif", ".pdf",
@@ -87,6 +92,15 @@ class AITravelAssistantService:
     def __init__(self, ml_service):
         self.ml_service = ml_service
         self._photo_cache: dict[str, Optional[str]] = {}
+        self._wiki_cache: dict[str, Optional[dict]] = {}
+        self._wiki_client = (
+            wikipediaapi.Wikipedia(
+                user_agent="VoyageAI-SmartTravelPlanner/1.0 (https://voyageai-travel-planner-pi.vercel.app)",
+                language="en",
+            )
+            if wikipediaapi is not None
+            else None
+        )
 
     @property
     def pexels_key(self) -> str:
@@ -445,6 +459,50 @@ class AITravelAssistantService:
 
         self._photo_cache[cache_key] = found
         return found
+
+    def _fetch_wiki_info_sync(self, place_name: str, city: str) -> Optional[dict]:
+        """Fetches real concise landmark summary and Wikipedia URL via wikipedia-api."""
+        if self._wiki_client is None:
+            return None
+        clean = str(place_name or "").strip()
+        if "," in clean:
+            clean = clean.split(",", 1)[0].strip()
+        clean_city = str(city or "").strip()
+        if len(clean) < 3:
+            return None
+        low = clean.lower()
+        if any(w in low for w in SKIP_PHOTO_WORDS) or low == clean_city.lower():
+            return None
+
+        cache_key = f"{low}|{clean_city.lower()}"
+        if cache_key in self._wiki_cache:
+            return self._wiki_cache[cache_key]
+
+        result: Optional[dict] = None
+        candidates = [clean]
+        if clean_city and clean_city.lower() not in low:
+            candidates.append(f"{clean}, {clean_city}")
+
+        for title in candidates:
+            try:
+                page = self._wiki_client.page(title)
+                if not page.exists():
+                    continue
+                raw_sum = " ".join((page.summary or "").split())
+                if len(raw_sum) < 40 or "may refer to:" in raw_sum[:160].lower():
+                    continue
+                # Trim cleanly to 1-2 sentences (<= 230 chars)
+                short = raw_sum[:230]
+                if len(raw_sum) > 230:
+                    last_dot = short.rfind(". ")
+                    short = (short[: last_dot + 1] if last_dot > 80 else short.rstrip() + "...")
+                result = {"summary": short, "url": str(page.fullurl)}
+                break
+            except Exception:
+                continue
+
+        self._wiki_cache[cache_key] = result
+        return result
 
     def _cluster_places_by_zone(self, places: List[dict], num_days: int) -> List[List[dict]]:
         """Groups landmarks into contiguous geographic zones around their centroid so each day avoids zig-zagging."""
@@ -1012,27 +1070,44 @@ class AITravelAssistantService:
                 is_last_day=(idx == len(days) - 1),
             )
 
-        # 8. Compute real day-wise routes (+ GeoJSON road polylines) & real per-stop photos concurrently
+        # 8. Compute real day-wise routes (+ GeoJSON road polylines), stop photos & Wikipedia summaries concurrently
         route_task = asyncio.gather(*(self._compute_day_route(d["items"]) for d in days))
-        sem = asyncio.Semaphore(6)
+        photo_sem = asyncio.Semaphore(6)
+        wiki_sem = asyncio.Semaphore(5)
 
         async def _safe_photo(it_obj: dict) -> Optional[str]:
-            async with sem:
+            async with photo_sem:
                 return await self._fetch_place_photo(
+                    it_obj.get("locationName") or it_obj.get("activityTitle") or "",
+                    dest_name,
+                )
+
+        async def _safe_wiki(it_obj: dict) -> Optional[dict]:
+            async with wiki_sem:
+                return await asyncio.to_thread(
+                    self._fetch_wiki_info_sync,
                     it_obj.get("locationName") or it_obj.get("activityTitle") or "",
                     dest_name,
                 )
 
         all_items = [it for d in days for it in d["items"]]
         photo_task = asyncio.gather(*(_safe_photo(it) for it in all_items))
-        routes, photos = await asyncio.gather(route_task, photo_task)
+        wiki_task = asyncio.gather(*(_safe_wiki(it) for it in all_items))
+        routes, photos, wikis = await asyncio.gather(route_task, photo_task, wiki_task)
 
         for d, route_info in zip(days, routes):
             if route_info:
                 d["route"] = route_info
-        for it, photo_url in zip(all_items, photos):
+        for it, photo_url, wiki_info in zip(all_items, photos, wikis):
             if photo_url:
                 it["imageUrl"] = photo_url
+            if wiki_info:
+                it["wikiSummary"] = wiki_info["summary"]
+                it["wikiUrl"] = wiki_info["url"]
+                # Upgrade bare address/short fallback descriptions with real Wikipedia history
+                cur_desc = str(it.get("activityDescription") or "").strip()
+                if places_source == "geoapify_places" or len(cur_desc) < 35:
+                    it["activityDescription"] = wiki_info["summary"]
 
         return {
             "source": "ml_and_constraint_engine",
