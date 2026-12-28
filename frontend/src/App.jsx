@@ -22,7 +22,7 @@ const TripDetailPage = lazy(() => import('./pages/TripDetailPage'));
 
 function PageLoader() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-navy-700">
+    <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] text-[#0D5C54]">
       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
       <span className="text-sm font-medium">Loading...</span>
     </div>

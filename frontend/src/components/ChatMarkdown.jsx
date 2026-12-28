@@ -43,7 +43,7 @@ function renderInline(text, keyPrefix) {
           href={match[3]}
           target="_blank"
           rel="noreferrer"
-          className="font-medium text-teal-700 underline decoration-teal-300 underline-offset-2 hover:text-teal-800"
+          className="font-medium text-[#0D5C54] underline decoration-[#0D5C54]/30 underline-offset-2 hover:text-[#09423C]"
         >
           {match[2]}
         </a>
@@ -55,7 +55,7 @@ function renderInline(text, keyPrefix) {
           href={match[4]}
           target="_blank"
           rel="noreferrer"
-          className="break-all font-medium text-teal-700 underline decoration-teal-300 underline-offset-2 hover:text-teal-800"
+          className="break-all font-medium text-[#0D5C54] underline decoration-[#0D5C54]/30 underline-offset-2 hover:text-[#09423C]"
         >
           {match[4]}
         </a>
@@ -171,7 +171,7 @@ export default function ChatMarkdown({ content }) {
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="my-1.5 space-y-1.5 pl-4 text-sm text-slate-700 list-disc marker:text-teal-600">
+        <ul key={`ul-${i}`} className="my-1.5 space-y-1.5 pl-4 text-sm text-[#57534E] list-disc marker:text-[#0D5C54]">
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
               {renderInline(item, `ul-${i}-${idx}`)}

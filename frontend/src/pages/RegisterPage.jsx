@@ -44,28 +44,30 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12">
-      <Link to="/" className="mb-6 flex items-center gap-2 font-display text-2xl font-extrabold text-navy-900">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-4 py-12">
+      <Link to="/" className="mb-7 flex items-center gap-2.5 text-2xl font-bold text-[#0F172A]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
           <Compass className="h-5 w-5" />
         </span>
-        Voyage<span className="text-navy-500">AI</span>
+        <span>
+          Voyage<span className="font-editorial text-3xl font-normal italic text-[#0D5C54]">AI</span>
+        </span>
       </Link>
 
-      <div className="card w-full max-w-md p-8">
-        <h1 className="text-2xl font-bold text-navy-900">Create your account</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Start planning personalized trips with smart analytics.
+      <div className="card w-full max-w-md p-8 shadow-editorial">
+        <h1 className="font-editorial text-4xl font-normal text-[#0F172A]">Create your account</h1>
+        <p className="mt-1.5 text-sm text-[#57534E]">
+          Start planning thoughtful trips with clear budgets and live weather.
         </p>
 
         {error && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
         {success && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2] px-3.5 py-2.5 text-sm text-[#0D5C54]">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{success}</span>
           </div>
@@ -73,11 +75,11 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label htmlFor="name" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
               Full Name
             </label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <User className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]/60" />
               <input
                 id="name"
                 type="text"
@@ -91,11 +93,11 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label htmlFor="email" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
               Email Address
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]/60" />
               <input
                 id="email"
                 type="email"
@@ -110,11 +112,11 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label htmlFor="password" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
               Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]/60" />
               <input
                 id="password"
                 type="password"
@@ -128,11 +130,11 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-medium text-slate-700">
+            <label htmlFor="confirmPassword" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
               Confirm Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]/60" />
               <input
                 id="confirmPassword"
                 type="password"
@@ -150,13 +152,9 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-slate-400">
-          Connects to <code className="rounded bg-slate-100 px-1">POST /api/auth/register</code> in Phase 5.
-        </p>
-
-        <p className="mt-5 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-[#57534E]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-navy-900 hover:underline">
+          <Link to="/login" className="font-semibold text-[#0D5C54] hover:underline">
             Sign in
           </Link>
         </p>

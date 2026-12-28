@@ -166,7 +166,7 @@ export default function DashboardLayout({
       if (visibleLinks.length === 0) return null;
       return (
         <div key={section.heading}>
-          <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
+          <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[#57534E]">
             {section.heading}
           </p>
           <div className="space-y-0.5">
@@ -180,23 +180,23 @@ export default function DashboardLayout({
                   onClick={() => isMobile && setMobileMenuOpen(false)}
                   className={`group relative flex ${
                     isMobile ? 'min-h-[42px]' : 'min-h-[34px]'
-                  } items-center gap-2.5 rounded-lg px-3 ${
+                  } items-center gap-2.5 rounded-xl px-3 ${
                     isMobile ? 'py-2.5' : 'py-1.5'
                   } text-[13px] font-medium transition-all duration-150 ${
                     active
-                      ? 'bg-[#EFF6FF] font-semibold text-[#2563EB]'
-                      : 'text-[#475569] hover:bg-slate-50 hover:text-[#0F172A]'
+                      ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+                      : 'text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0F172A]'
                   }`}
                 >
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-[#2563EB]"
+                      className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-[#0D5C54]"
                     />
                   )}
                   <Icon
                     className={`h-[17px] w-[17px] shrink-0 transition-colors ${
-                      active ? 'text-[#2563EB]' : 'text-[#64748B] group-hover:text-[#0F172A]'
+                      active ? 'text-[#0D5C54]' : 'text-[#57534E] group-hover:text-[#0F172A]'
                     }`}
                   />
                   <span className="truncate">{link.label}</span>
@@ -210,11 +210,11 @@ export default function DashboardLayout({
                 onClick={handleLogout}
                 className={`group flex w-full ${
                   isMobile ? 'min-h-[42px]' : 'min-h-[34px]'
-                } items-center gap-2.5 rounded-lg px-3 ${
+                } items-center gap-2.5 rounded-xl px-3 ${
                   isMobile ? 'py-2.5' : 'py-1.5'
-                } text-[13px] font-medium text-[#475569] transition-all duration-150 hover:bg-rose-50 hover:text-rose-600`}
+                } text-[13px] font-medium text-[#57534E] transition-all duration-150 hover:bg-rose-50 hover:text-rose-600`}
               >
-                <LogOut className="h-[17px] w-[17px] shrink-0 text-[#64748B] transition-colors group-hover:text-rose-600" />
+                <LogOut className="h-[17px] w-[17px] shrink-0 text-[#57534E] transition-colors group-hover:text-rose-600" />
                 <span>Logout</span>
               </button>
             )}
@@ -224,10 +224,10 @@ export default function DashboardLayout({
     });
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F8FAFC] text-[#1E293B]">
+    <div className="flex h-screen overflow-hidden bg-[#FAF9F6] text-[#0F172A]">
       {/* Fixed collapsible desktop sidebar */}
       <aside
-        className={`hidden h-screen shrink-0 overflow-hidden border-[#E2E8F0] bg-white transition-[width,opacity] duration-200 ease-out lg:block ${
+        className={`hidden h-screen shrink-0 overflow-hidden border-[#E8E4DC] bg-white transition-[width,opacity] duration-200 ease-out lg:block ${
           sidebarOpen ? 'w-[252px] border-r opacity-100' : 'w-0 border-r-0 opacity-0'
         }`}
       >
@@ -237,13 +237,13 @@ export default function DashboardLayout({
           }`}
         >
           {/* Brand */}
-          <div className="flex h-16 shrink-0 items-center border-b border-[#E2E8F0] px-5">
-            <Link to="/" className="flex items-center gap-2.5 font-display text-lg font-extrabold text-[#0F172A]">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] text-white shadow-sm">
-                <Compass className="h-4 w-4 text-[#2DD4BF]" />
+          <div className="flex h-16 shrink-0 items-center border-b border-[#E8E4DC] px-5">
+            <Link to="/" className="flex items-center gap-2.5 text-lg font-bold text-[#0F172A]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
+                <Compass className="h-4 w-4" />
               </span>
               <span className="tracking-tight">
-                Voyage<span className="text-[#2563EB]">AI</span>
+                Voyage<span className="font-editorial text-[22px] font-normal italic text-[#0D5C54]">AI</span>
               </span>
             </Link>
           </div>
@@ -254,24 +254,24 @@ export default function DashboardLayout({
           </nav>
 
           {/* Bottom user card */}
-          <div className="shrink-0 border-t border-[#E2E8F0] p-3">
+          <div className="shrink-0 border-t border-[#E8E4DC] p-3">
             {isAuthenticated ? (
               <Link
                 to="/profile"
-                className="flex items-center gap-2.5 rounded-xl bg-[#F8FAFC] p-2.5 ring-1 ring-[#E2E8F0] transition hover:bg-slate-100"
+                className="flex items-center gap-2.5 rounded-2xl bg-[#FAF9F6] p-2.5 ring-1 ring-[#E8E4DC] transition hover:bg-[#EAF4F2]/60"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-xs font-bold text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-bold text-white">
                   {initials}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-[#0F172A]">{user?.name || 'Traveler'}</p>
-                  <p className="truncate text-[11px] text-[#64748B]">
+                  <p className="truncate text-[11px] text-[#57534E]">
                     {isAdmin ? 'Administrator' : user?.email || 'Traveler'}
                   </p>
                 </div>
               </Link>
             ) : (
-              <Link to="/login" className="btn-blue w-full justify-center">
+              <Link to="/login" className="btn-primary w-full justify-center">
                 <LogIn className="h-4 w-4" /> Sign In
               </Link>
             )}
@@ -282,14 +282,17 @@ export default function DashboardLayout({
       {/* Main Column */}
       <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
         {/* Modern Top Header */}
-        <header className="sticky top-0 z-30 h-16 w-full shrink-0 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
+        <header
+          className="sticky top-0 z-30 h-16 w-full shrink-0 border-b border-[#E8E4DC] backdrop-blur-md"
+          style={{ backgroundColor: 'rgba(250, 249, 246, 0.88)' }}
+        >
           <div className="flex h-full items-center justify-between gap-3 px-3.5 sm:px-6 lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               {/* Desktop sidebar toggle */}
               <button
                 type="button"
                 onClick={() => setSidebarOpen((prev) => !prev)}
-                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A] active:scale-95 lg:inline-flex"
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E8E4DC] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A] active:scale-95 lg:inline-flex"
                 title={sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar'}
                 aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
               >
@@ -304,7 +307,7 @@ export default function DashboardLayout({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] transition hover:bg-slate-50 active:scale-95 lg:hidden"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E8E4DC] bg-white text-[#0F172A] transition hover:bg-slate-50 active:scale-95 lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu className="h-4 w-4" />
@@ -318,11 +321,11 @@ export default function DashboardLayout({
               </Link>
 
               <div className="min-w-0">
-                <h1 className="truncate font-display text-[15px] font-bold text-[#0F172A] sm:text-[17px]">
+                <h1 className="truncate font-editorial text-2xl font-normal leading-tight text-[#0F172A] sm:text-[26px]">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="hidden truncate text-xs text-[#64748B] md:block">{subtitle}</p>
+                  <p className="hidden truncate text-xs text-[#57534E] md:block">{subtitle}</p>
                 )}
               </div>
             </div>
@@ -333,7 +336,7 @@ export default function DashboardLayout({
 
               <Link
                 to="/"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-[#1E293B] transition hover:bg-slate-50 active:scale-95 sm:px-3"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E8E4DC] bg-white px-2.5 text-xs font-semibold text-[#1E293B] transition hover:bg-slate-50 active:scale-95 sm:px-3"
                 title="Home"
               >
                 <Home className="h-4 w-4 text-[#475569]" />
@@ -346,27 +349,27 @@ export default function DashboardLayout({
                   <button
                     type="button"
                     onClick={handleToggleNotif}
-                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A] active:scale-95"
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E8E4DC] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A] active:scale-95"
                     aria-label="Notifications"
                     title="Notifications"
                   >
                     <Bell className="h-4 w-4" />
                     {notifCount > 0 && (
-                      <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#2563EB] ring-2 ring-white" />
+                      <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#0D5C54] ring-2 ring-white" />
                     )}
                   </button>
 
                   {notifOpen && (
-                    <div className="absolute right-0 top-11 z-50 w-72 rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-lg">
+                    <div className="absolute right-0 top-11 z-50 w-72 rounded-xl border border-[#E8E4DC] bg-white p-2 shadow-lg">
                       <div className="flex items-center justify-between px-2.5 py-1.5">
                         <span className="text-xs font-bold text-[#0F172A]">Notifications</span>
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-[#57534E]">
                           {notifCount > 0 ? `${notifCount} active` : 'Up to date'}
                         </span>
                       </div>
                       <div className="mt-1 border-t border-slate-100 pt-1">
                         {notifList.length === 0 ? (
-                          <p className="px-2.5 py-4 text-center text-xs text-[#64748B]">
+                          <p className="px-2.5 py-4 text-center text-xs text-[#57534E]">
                             No upcoming trip reminders right now.
                           </p>
                         ) : (
@@ -375,10 +378,10 @@ export default function DashboardLayout({
                               key={item.id}
                               to={item.to}
                               onClick={() => setNotifOpen(false)}
-                              className="block rounded-lg px-2.5 py-2 transition hover:bg-[#F8FAFC]"
+                              className="block rounded-lg px-2.5 py-2 transition hover:bg-[#FAF9F6]"
                             >
                               <p className="text-xs font-semibold text-[#0F172A]">{item.title}</p>
-                              <p className="mt-0.5 text-[11px] text-[#64748B]">{item.detail}</p>
+                              <p className="mt-0.5 text-[11px] text-[#57534E]">{item.detail}</p>
                             </Link>
                           ))
                         )}
@@ -409,9 +412,9 @@ export default function DashboardLayout({
               <div className="mb-3 flex flex-wrap items-center gap-2 md:hidden">{actions}</div>
             )}
             {children}
-            <footer className="mt-10 border-t border-[#E2E8F0] pt-4 text-center text-xs text-[#64748B]">
+            <footer className="mt-10 border-t border-[#E8E4DC] pt-4 text-center text-xs text-[#57534E]">
               © {new Date().getFullYear()}{' '}
-              <span className="font-semibold text-[#1E293B]">Narendra Gopavarapu</span> — VoyageAI. All rights reserved.
+              <span className="font-semibold text-[#0F172A]">Narendra Gopavarapu</span> — VoyageAI. All rights reserved.
             </footer>
           </div>
         </main>
@@ -425,7 +428,7 @@ export default function DashboardLayout({
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E2E8F0] px-4">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E8E4DC] px-4">
               <Link
                 to="/"
                 onClick={() => setMobileMenuOpen(false)}
@@ -435,13 +438,13 @@ export default function DashboardLayout({
                   <Compass className="h-4 w-4 text-[#2DD4BF]" />
                 </span>
                 <span>
-                  Voyage<span className="text-[#2563EB]">AI</span>
+                  Voyage<span className="text-[#0D5C54]">AI</span>
                 </span>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:bg-slate-50 active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E8E4DC] text-[#475569] hover:bg-slate-50 active:scale-95"
                 aria-label="Close menu"
               >
                 <X className="h-4 w-4" />
@@ -452,19 +455,19 @@ export default function DashboardLayout({
               {renderNavLinks(true)}
             </nav>
 
-            <div className="border-t border-[#E2E8F0] p-3 pb-safe">
+            <div className="border-t border-[#E8E4DC] p-3 pb-safe">
               {isAuthenticated ? (
                 <Link
                   to="/profile"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl bg-[#F8FAFC] p-2.5 ring-1 ring-[#E2E8F0]"
+                  className="flex items-center gap-2.5 rounded-xl bg-[#FAF9F6] p-2.5 ring-1 ring-[#E8E4DC]"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-xs font-bold text-white">
                     {initials}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-[#0F172A]">{user?.name || 'Traveler'}</p>
-                    <p className="truncate text-[11px] text-[#64748B]">
+                    <p className="truncate text-[11px] text-[#57534E]">
                       {isAdmin ? 'Administrator' : user?.email || 'Traveler'}
                     </p>
                   </div>

@@ -33,66 +33,66 @@ const TRAVEL_TOOLS = [
     label: 'Explore Places',
     desc: 'Browse curated & worldwide spots',
     icon: Compass,
-    iconWrap: 'bg-blue-50 text-[#2563EB]',
+    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
   },
   {
     to: '/itinerary',
     label: 'AI Trip Planner',
     desc: 'Day-wise plans with real routes',
     icon: CalendarDays,
-    iconWrap: 'bg-teal-50 text-[#0D9488]',
+    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
   },
   {
     to: '/recommendations',
     label: 'Smart Picks',
     desc: 'Matches tailored to your style',
     icon: Sparkles,
-    iconWrap: 'bg-indigo-50 text-indigo-600',
+    iconWrap: 'bg-[#FAF9F6] text-[#0F172A] ring-1 ring-[#E8E4DC]',
   },
   {
     to: '/chatbot',
     label: 'Ask AI',
     desc: 'Instant guides, food & packing tips',
     icon: MessageSquare,
-    iconWrap: 'bg-slate-100 text-[#0F172A]',
+    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
   },
   {
     to: '/budget',
     label: 'Budget & Expenses',
     desc: 'Estimate costs & log spending',
     icon: Wallet,
-    iconWrap: 'bg-amber-50 text-amber-600',
+    iconWrap: 'bg-[#FEF3C7]/70 text-[#B45309]',
   },
   {
     to: '/maps-weather',
     label: 'Maps & Weather',
     desc: 'Live forecasts & distance checks',
     icon: MapPin,
-    iconWrap: 'bg-sky-50 text-sky-600',
+    iconWrap: 'bg-[#FAF9F6] text-[#0F172A] ring-1 ring-[#E8E4DC]',
   },
   {
     to: '/analytics',
     label: 'Travel Insights',
     desc: 'Seasons, ratings & price trends',
     icon: BarChart3,
-    iconWrap: 'bg-emerald-50 text-emerald-600',
+    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
   },
   {
     to: '/image-recognition',
     label: 'Photo Finder',
     desc: 'Identify any place from a photo',
     icon: Camera,
-    iconWrap: 'bg-rose-50 text-rose-600',
+    iconWrap: 'bg-[#FAF9F6] text-[#0F172A] ring-1 ring-[#E8E4DC]',
   },
 ];
 
-const EXPENSE_COLORS = ['#2563EB', '#0D9488', '#0F172A', '#F59E0B', '#64748B', '#E11D48'];
+const EXPENSE_COLORS = ['#0D5C54', '#0F172A', '#64748B', '#D97706', '#16766C', '#E11D48'];
 
 const STATUS_BADGES = {
-  PLANNED: 'bg-blue-50 text-[#2563EB] border-blue-200/70',
-  ONGOING: 'bg-teal-50 text-[#0D9488] border-teal-200/70',
+  PLANNED: 'bg-[#EAF4F2] text-[#0D5C54] border-[#D2E7E3]',
+  ONGOING: 'bg-[#EAF4F2] text-[#09423C] border-[#D2E7E3]',
   COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
-  CANCELLED: 'bg-slate-100 text-[#64748B] border-slate-200',
+  CANCELLED: 'bg-[#FAF9F6] text-[#57534E] border-[#E8E4DC]',
 };
 
 function formatCurrency(val) {
@@ -142,25 +142,25 @@ function EmptyTripsIllustration() {
       fill="none"
       aria-hidden="true"
     >
-      <circle cx="90" cy="62" r="46" fill="#EFF6FF" />
+      <circle cx="90" cy="62" r="46" fill="#EAF4F2" />
       <circle cx="90" cy="62" r="34" stroke="#BFDBFE" strokeDasharray="5 5" strokeWidth="1.5" />
       <path
         d="M42 78 C66 44, 114 44, 138 78"
-        stroke="#0D9488"
+        stroke="#0D5C54"
         strokeWidth="2"
         strokeDasharray="4 4"
         strokeLinecap="round"
       />
       <rect x="64" y="64" width="52" height="32" rx="7" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
       <rect x="78" y="58" width="24" height="8" rx="3" fill="#0F172A" />
-      <line x1="78" y1="64" x2="78" y2="96" stroke="#E2E8F0" strokeWidth="2" />
-      <line x1="102" y1="64" x2="102" y2="96" stroke="#E2E8F0" strokeWidth="2" />
-      <circle cx="90" cy="80" r="6" fill="#EFF6FF" stroke="#2563EB" strokeWidth="1.5" />
+      <line x1="78" y1="64" x2="78" y2="96" stroke="#E8E4DC" strokeWidth="2" />
+      <line x1="102" y1="64" x2="102" y2="96" stroke="#E8E4DC" strokeWidth="2" />
+      <circle cx="90" cy="80" r="6" fill="#EAF4F2" stroke="#0D5C54" strokeWidth="1.5" />
       <path
         d="M126 36 L142 32 L134 45 L132 39 L126 36 Z"
-        fill="#2563EB"
+        fill="#0D5C54"
       />
-      <circle cx="50" cy="40" r="4" fill="#0D9488" />
+      <circle cx="50" cy="40" r="4" fill="#0D5C54" />
     </svg>
   );
 }
@@ -436,13 +436,13 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <Link to="/admin" className="btn-secondary h-9 px-3 py-0 text-xs">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#2563EB]" /> Admin
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0D5C54]" /> Admin
             </Link>
           )}
-          <Link to="/chatbot" className="btn-secondary h-9 px-3 py-0 text-xs">
-            <MessageSquare className="h-3.5 w-3.5 text-[#0D9488]" /> Ask AI
+          <Link to="/chatbot" className="btn-soft-teal h-9 px-3 py-0 text-xs">
+            <MessageSquare className="h-3.5 w-3.5 text-[#0D5C54]" /> Ask AI
           </Link>
-          <Link to="/itinerary" className="btn-blue h-9 px-3.5 py-0 text-xs">
+          <Link to="/itinerary" className="btn-primary h-9 px-3.5 py-0 text-xs">
             <CalendarPlus className="h-3.5 w-3.5" /> Plan Trip
           </Link>
         </div>
@@ -466,7 +466,7 @@ export default function DashboardPage() {
       )}
 
       {actionMsg && !error && (
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-teal-800">
+        <div className="mb-4 flex items-center justify-between rounded-xl border border-teal-200 bg-[#EAF4F2] px-4 py-2.5 text-xs font-medium text-teal-800">
           <span>{actionMsg}</span>
           <button
             type="button"
@@ -483,7 +483,7 @@ export default function DashboardPage() {
       ) : (
         <div className="space-y-6">
           {/* 1. Compact Scenic Personalized Hero Card */}
-          <section className="relative overflow-hidden rounded-2xl border border-[#0F172A]/10 bg-[#0F172A] shadow-sm">
+          <section className="relative overflow-hidden rounded-3xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
             {/* Scenic photo on the right with crisp edge fade */}
             {heroDestination?.imageUrl && !heroImgFailed && (
               <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 md:block lg:w-[52%]">
@@ -493,31 +493,34 @@ export default function DashboardPage() {
                   onError={() => setHeroImgFailed(true)}
                   className="h-full w-full object-cover object-center opacity-90"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A] via-[#0F172A]/70 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0B3A36] via-[#0B3A36]/70 to-transparent" />
               </div>
             )}
 
-            <div className="relative z-10 flex flex-col justify-between gap-4 px-5 py-6 sm:px-7 sm:py-7 md:max-w-[60%] lg:max-w-[56%]">
+            <div className="relative z-10 flex flex-col justify-between gap-4 px-6 py-7 sm:px-8 sm:py-8 md:max-w-[60%] lg:max-w-[56%]">
               <div>
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-teal-300 backdrop-blur-sm">
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#BFE2DC] backdrop-blur-sm">
                   <Sparkles className="h-3 w-3" />
                   Welcome Back, {firstName}
                 </p>
-                <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-[28px]">
+                <h2 className="mt-3 font-editorial text-3xl font-normal leading-tight text-white sm:text-4xl">
                   Where will your next journey take you?
                 </h2>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#E0EFEA]">
                   Let VoyageAI plan your perfect trip with personalized recommendations and intelligent itineraries.
                 </p>
               </div>
 
               <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap">
-                <Link to="/itinerary" className="btn-blue h-10 px-5 text-sm">
+                <Link
+                  to="/itinerary"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-[#0B3A36] shadow-sm transition hover:bg-[#FAF9F6] active:scale-[0.98]"
+                >
                   <CalendarPlus className="h-4 w-4" /> Plan a New Trip
                 </Link>
                 <Link
                   to="/destinations"
-                  className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-2 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-[0.98]"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-[0.98]"
                 >
                   <Compass className="h-4 w-4" /> Explore Destinations
                 </Link>
@@ -525,8 +528,8 @@ export default function DashboardPage() {
             </div>
 
             {heroDestination?.name && (
-              <div className="pointer-events-none absolute bottom-3 right-4 z-10 hidden items-center gap-1.5 rounded-full bg-[#0F172A]/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm md:inline-flex">
-                <MapPin className="h-3 w-3 text-[#2DD4BF]" />
+              <div className="pointer-events-none absolute bottom-3.5 right-4 z-10 hidden items-center gap-1.5 rounded-full bg-[#0F172A]/60 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm md:inline-flex">
+                <MapPin className="h-3 w-3 text-[#BFE2DC]" />
                 {heroDestination.name}, {heroDestination.country}
               </div>
             )}
@@ -536,28 +539,28 @@ export default function DashboardPage() {
           <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4 lg:gap-4">
             <Link to="/profile" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#64748B]">Total Trips</p>
+                <p className="text-xs font-medium text-[#57534E]">Total Trips</p>
                 <p className="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A] sm:text-[26px]">
                   {stats.totalTrips}
                 </p>
-                <p className="mt-1 truncate text-[11px] text-[#64748B]">
+                <p className="mt-1 truncate text-[11px] text-[#57534E]">
                   {stats.totalTrips === 0
                     ? 'Ready for your first trip'
                     : `${stats.completedCount} completed`}
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF4F2] text-[#0D5C54]">
                 <CalendarDays className="h-5 w-5" />
               </span>
             </Link>
 
             <Link to="/profile" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#64748B]">Saved Destinations</p>
+                <p className="text-xs font-medium text-[#57534E]">Saved Destinations</p>
                 <p className="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A] sm:text-[26px]">
                   {stats.savedCount}
                 </p>
-                <p className="mt-1 truncate text-[11px] text-[#64748B]">
+                <p className="mt-1 truncate text-[11px] text-[#57534E]">
                   {stats.savedCount === 0
                     ? 'Bookmark places you love'
                     : `Across ${stats.savedCountries} countr${stats.savedCountries === 1 ? 'y' : 'ies'}`}
@@ -570,28 +573,28 @@ export default function DashboardPage() {
 
             <Link to="/itinerary" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#64748B]">Upcoming Trips</p>
+                <p className="text-xs font-medium text-[#57534E]">Upcoming Trips</p>
                 <p className="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A] sm:text-[26px]">
                   {stats.upcomingCount}
                 </p>
-                <p className="mt-1 truncate text-[11px] text-[#64748B]">
+                <p className="mt-1 truncate text-[11px] text-[#57534E]">
                   {stats.nextTripDate
                     ? `Next: ${formatDayMonth(stats.nextTripDate)}`
                     : 'None scheduled yet'}
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0D9488]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF4F2] text-[#0D5C54]">
                 <PlaneTakeoff className="h-5 w-5" />
               </span>
             </Link>
 
             <Link to="/budget" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#64748B]">Total Travel Expenses</p>
+                <p className="text-xs font-medium text-[#57534E]">Total Travel Expenses</p>
                 <p className="mt-1.5 truncate font-display text-xl font-extrabold text-[#0F172A] sm:text-[26px]">
                   {formatCurrency(stats.totalExpenses)}
                 </p>
-                <p className="mt-1 truncate text-[11px] text-[#64748B]">
+                <p className="mt-1 truncate text-[11px] text-[#57534E]">
                   {stats.expenseCount === 0
                     ? 'No expenses logged yet'
                     : `${stats.expenseCount} recorded entr${stats.expenseCount === 1 ? 'y' : 'ies'}`}
@@ -612,7 +615,7 @@ export default function DashboardPage() {
                   <h2 className="font-display text-base font-bold text-[#0F172A] sm:text-[17px]">
                     Your Upcoming Trips
                   </h2>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#57534E]">
                     {stats.upcomingCount > 0
                       ? `${stats.upcomingCount} upcoming · ${stats.totalTrips} total saved`
                       : 'Manage and revisit your planned itineraries'}
@@ -620,7 +623,7 @@ export default function DashboardPage() {
                 </div>
                 <Link
                   to="/profile"
-                  className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#0D5C54] hover:underline"
                 >
                   View all <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
@@ -632,7 +635,7 @@ export default function DashboardPage() {
                   <h3 className="mt-2 font-display text-base font-bold text-[#0F172A]">
                     No trips planned yet
                   </h3>
-                  <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#64748B]">
+                  <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#57534E]">
                     Tell VoyageAI your destination, dates, and budget to generate a day-by-day itinerary with real routes and stays.
                   </p>
                   <Link to="/itinerary" className="btn-blue mt-4 h-9 px-4 text-xs">
@@ -649,7 +652,7 @@ export default function DashboardPage() {
                     return (
                       <article
                         key={trip.id}
-                        className="group flex flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-3 transition hover:border-slate-300 hover:bg-white sm:flex-row sm:items-center"
+                        className="group flex flex-col gap-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6]/60 p-3 transition hover:border-slate-300 hover:bg-white sm:flex-row sm:items-center"
                       >
                         <Link
                           to={`/trips/${trip.id}`}
@@ -669,28 +672,28 @@ export default function DashboardPage() {
 
                         <div className="min-w-0 flex-1">
                           <Link to={`/trips/${trip.id}`} className="block">
-                            <h3 className="truncate font-display text-sm font-bold text-[#0F172A] group-hover:text-[#2563EB] sm:text-[15px]">
+                            <h3 className="truncate font-display text-sm font-bold text-[#0F172A] group-hover:text-[#0D5C54] sm:text-[15px]">
                               {trip.destinationName}
                               {trip.country && (
-                                <span className="ml-1.5 font-sans text-xs font-normal text-[#64748B]">
+                                <span className="ml-1.5 font-sans text-xs font-normal text-[#57534E]">
                                   {trip.country}
                                 </span>
                               )}
                             </h3>
-                            <p className="truncate text-xs text-[#64748B]">{trip.title}</p>
+                            <p className="truncate text-xs text-[#57534E]">{trip.title}</p>
                           </Link>
 
                           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#475569]">
                             <span className="inline-flex items-center gap-1">
-                              <CalendarDays className="h-3.5 w-3.5 text-[#64748B]" />
+                              <CalendarDays className="h-3.5 w-3.5 text-[#57534E]" />
                               {formatShortDate(trip.startDate)} → {formatShortDate(trip.endDate)}
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <Users className="h-3.5 w-3.5 text-[#64748B]" />
+                              <Users className="h-3.5 w-3.5 text-[#57534E]" />
                               {trip.numTravelers} traveler{trip.numTravelers > 1 ? 's' : ''}
                             </span>
                             <span className="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
-                              <Wallet className="h-3.5 w-3.5 text-[#0D9488]" />
+                              <Wallet className="h-3.5 w-3.5 text-[#0D5C54]" />
                               {formatCurrency(trip.plannedBudget)}
                             </span>
                           </div>
@@ -707,7 +710,7 @@ export default function DashboardPage() {
                             <button
                               type="button"
                               onClick={() => navigate(`/trips/${trip.id}?edit=1`)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A]"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E4DC] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A]"
                               title="Edit trip"
                               aria-label={`Edit ${trip.title}`}
                             >
@@ -716,7 +719,7 @@ export default function DashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteTrip(trip.id, trip.title)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E4DC] bg-white text-[#57534E] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                               title="Delete trip"
                               aria-label={`Delete ${trip.title}`}
                             >
@@ -739,7 +742,7 @@ export default function DashboardPage() {
                   <h2 className="font-display text-base font-bold text-[#0F172A]">Budget Overview</h2>
                   <Link
                     to="/budget"
-                    className="text-xs font-semibold text-[#2563EB] hover:underline"
+                    className="text-xs font-semibold text-[#0D5C54] hover:underline"
                   >
                     Open tool
                   </Link>
@@ -747,14 +750,14 @@ export default function DashboardPage() {
 
                 <div className="mt-3.5 space-y-2.5 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#64748B]">Estimated Trip Budget</span>
+                    <span className="text-xs text-[#57534E]">Estimated Trip Budget</span>
                     <span className="font-semibold text-[#0F172A]">
                       {formatCurrency(stats.totalPlannedBudget)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#64748B]">Actual Recorded Expenses</span>
-                    <span className="font-semibold text-[#0D9488]">
+                    <span className="text-xs text-[#57534E]">Actual Recorded Expenses</span>
+                    <span className="font-semibold text-[#0D5C54]">
                       {formatCurrency(stats.totalExpenses)}
                     </span>
                   </div>
@@ -774,14 +777,14 @@ export default function DashboardPage() {
                 {/* Progress bar */}
                 {stats.totalPlannedBudget > 0 && (
                   <div className="mt-3">
-                    <div className="flex justify-between text-[11px] font-medium text-[#64748B]">
+                    <div className="flex justify-between text-[11px] font-medium text-[#57534E]">
                       <span>Budget used</span>
                       <span>{budgetUsedPct}%</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          stats.remainingBudget < 0 ? 'bg-rose-500' : 'bg-[#2563EB]'
+                          stats.remainingBudget < 0 ? 'bg-rose-500' : 'bg-[#0D5C54]'
                         }`}
                         style={{ width: `${budgetUsedPct}%` }}
                       />
@@ -792,7 +795,7 @@ export default function DashboardPage() {
                 {/* Chart ONLY when real recorded expense breakdown exists */}
                 {stats.expenseBreakdown.length > 0 ? (
                   <div className="mt-4">
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[#57534E]">
                       Expense Breakdown
                     </p>
                     <div className="flex items-center gap-3">
@@ -818,7 +821,7 @@ export default function DashboardPage() {
                               formatter={(val) => formatCurrency(val)}
                               contentStyle={{
                                 borderRadius: '10px',
-                                border: '1px solid #E2E8F0',
+                                border: '1px solid #E8E4DC',
                                 fontSize: '12px',
                               }}
                             />
@@ -844,9 +847,9 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-4 rounded-lg bg-[#F8FAFC] px-3 py-2.5 text-xs text-[#64748B]">
+                  <p className="mt-4 rounded-lg bg-[#FAF9F6] px-3 py-2.5 text-xs text-[#57534E]">
                     Log trip expenses inside{' '}
-                    <Link to="/budget" className="font-semibold text-[#2563EB] hover:underline">
+                    <Link to="/budget" className="font-semibold text-[#0D5C54] hover:underline">
                       Budget &amp; Expenses
                     </Link>{' '}
                     to view your live category chart.
@@ -855,19 +858,19 @@ export default function DashboardPage() {
               </div>
 
               {/* AI Travel Assistant Quick Access */}
-              <div className="rounded-xl border border-[#0F172A] bg-[#0F172A] p-5 text-white shadow-card">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#0D9488]/20 text-[#2DD4BF]">
+              <div className="rounded-3xl border border-[#D2E7E3] bg-[#EAF4F2] p-5 text-[#0F172A] shadow-card">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0D5C54] text-white">
                   <Sparkles className="h-5 w-5" />
                 </span>
-                <h2 className="mt-3 font-display text-base font-bold leading-snug">
+                <h2 className="mt-3 font-editorial text-2xl leading-snug text-[#0F172A]">
                   Need help planning your next adventure?
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
                   Ask VoyageAI for destinations, itineraries, budget ideas and travel suggestions.
                 </p>
                 <Link
                   to="/chatbot"
-                  className="mt-4 inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0F766E] active:scale-[0.98]"
+                  className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#0D5C54] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#09423C] active:scale-[0.98]"
                 >
                   <MessageSquare className="h-4 w-4" /> Chat with AI
                 </Link>
@@ -883,7 +886,7 @@ export default function DashboardPage() {
                   <h2 className="font-display text-lg font-bold text-[#0F172A]">
                     Recommended for You
                   </h2>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#57534E]">
                     {preferences?.travelInterests
                       ? `Tailored using your saved interests (${preferences.travelInterests})`
                       : 'Top-rated destinations — set your travel preferences for tighter matches'}
@@ -891,7 +894,7 @@ export default function DashboardPage() {
                 </div>
                 <Link
                   to="/recommendations"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C54] hover:underline"
                 >
                   See Smart Picks <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
@@ -903,7 +906,7 @@ export default function DashboardPage() {
                   return (
                     <article
                       key={dest.id}
-                      className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover"
+                      className="group flex flex-col overflow-hidden rounded-xl border border-[#E8E4DC] bg-white shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover"
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F172A]">
                         <SafeImage
@@ -932,7 +935,7 @@ export default function DashboardPage() {
                           <h3 className="truncate font-display text-[15px] font-bold text-[#0F172A]">
                             {dest.name}
                           </h3>
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-[#64748B]">
+                          <p className="mt-0.5 flex items-center gap-1 text-xs text-[#57534E]">
                             <MapPin className="h-3 w-3 shrink-0" />
                             <span className="truncate">{dest.country}</span>
                           </p>
@@ -950,7 +953,7 @@ export default function DashboardPage() {
                                 : 'Flexible'}
                             </p>
                             {dest.bestSeason && (
-                              <p className="inline-flex items-center gap-1 truncate text-[11px] text-[#64748B]">
+                              <p className="inline-flex items-center gap-1 truncate text-[11px] text-[#57534E]">
                                 <Sun className="h-3 w-3 text-amber-500" />
                                 {dest.bestSeason}
                               </p>
@@ -958,7 +961,7 @@ export default function DashboardPage() {
                           </div>
                           <Link
                             to={`/destinations?q=${encodeURIComponent(dest.name)}`}
-                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#E8E4DC] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54] hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
                           >
                             Explore <ArrowRight className="h-3 w-3" />
                           </Link>
@@ -978,27 +981,27 @@ export default function DashboardPage() {
                 <h2 className="font-display text-base font-bold text-[#0F172A]">
                   Saved Destinations
                 </h2>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#57534E]">
                   Places you&apos;ve bookmarked for future itineraries
                 </p>
               </div>
               <Link
                 to="/destinations"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C54] hover:underline"
               >
                 Explore more <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
             {savedPlaces.length === 0 ? (
-              <div className="flex flex-col items-center justify-between gap-3 rounded-xl bg-[#F8FAFC] px-4 py-5 text-center sm:flex-row sm:text-left">
+              <div className="flex flex-col items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] px-4 py-5 text-center sm:flex-row sm:text-left">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
                     <Heart className="h-5 w-5" />
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-[#0F172A]">No saved destinations yet</p>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#57534E]">
                       Tap the heart icon on any place to keep your wishlist handy here.
                     </p>
                   </div>
@@ -1015,7 +1018,7 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-2.5 transition hover:border-slate-300 hover:bg-white"
+                      className="flex items-center gap-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6]/60 p-2.5 transition hover:border-slate-300 hover:bg-white"
                     >
                       <Link
                         to={`/destinations?q=${encodeURIComponent(d.name)}`}
@@ -1031,13 +1034,13 @@ export default function DashboardPage() {
                       <div className="min-w-0 flex-1">
                         <Link
                           to={`/destinations?q=${encodeURIComponent(d.name)}`}
-                          className="block truncate text-xs font-bold text-[#0F172A] hover:text-[#2563EB]"
+                          className="block truncate text-xs font-bold text-[#0F172A] hover:text-[#0D5C54]"
                         >
                           {d.name}
                         </Link>
-                        <p className="truncate text-[11px] text-[#64748B]">{d.country}</p>
+                        <p className="truncate text-[11px] text-[#57534E]">{d.country}</p>
                         {d.avgDailyCost != null && (
-                          <p className="mt-0.5 text-[11px] font-semibold text-[#0D9488]">
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#0D5C54]">
                             {formatCurrency(d.avgDailyCost)}/day
                           </p>
                         )}
@@ -1062,7 +1065,7 @@ export default function DashboardPage() {
           <section>
             <div className="mb-3.5">
               <h2 className="font-display text-lg font-bold text-[#0F172A]">Your Travel Tools</h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#57534E]">
                 Jump directly into any planning, weather, analytics, or AI tool
               </p>
             </div>
@@ -1071,7 +1074,7 @@ export default function DashboardPage() {
                 <Link
                   key={to}
                   to={to}
-                  className="group flex flex-col gap-2.5 rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover sm:flex-row sm:items-start sm:gap-3 sm:p-4"
+                  className="group flex flex-col gap-2.5 rounded-xl border border-[#E8E4DC] bg-white p-3.5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover sm:flex-row sm:items-start sm:gap-3 sm:p-4"
                 >
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconWrap}`}
@@ -1080,12 +1083,12 @@ export default function DashboardPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <h3 className="truncate text-xs font-bold text-[#0F172A] group-hover:text-[#2563EB] sm:text-[13px]">
+                      <h3 className="truncate text-xs font-bold text-[#0F172A] group-hover:text-[#0D5C54] sm:text-[13px]">
                         {label}
                       </h3>
-                      <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#2563EB] sm:block" />
+                      <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#0D5C54] sm:block" />
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[#64748B]">{desc}</p>
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[#57534E]">{desc}</p>
                   </div>
                 </Link>
               ))}
