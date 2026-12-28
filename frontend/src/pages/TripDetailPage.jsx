@@ -33,6 +33,8 @@ export default function TripDetailPage() {
 
   // Trip Edit Mode
   const [editing, setEditing] = useState(searchParams.get('edit') === '1');
+  const [confirmDeleteTrip, setConfirmDeleteTrip] = useState(false);
+  const [confirmDeleteExpId, setConfirmDeleteExpId] = useState(null);
   const [tripForm, setTripForm] = useState(null);
   const [savingTrip, setSavingTrip] = useState(false);
 
@@ -81,7 +83,7 @@ export default function TripDetailPage() {
       });
       setTrip(data);
       setEditing(false);
-      setSuccess('Trip updated successfully in MySQL!');
+      setSuccess('Trip updated successfully.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -90,7 +92,6 @@ export default function TripDetailPage() {
   };
 
   const handleDeleteTrip = async () => {
-    if (!window.confirm(`Delete "${trip?.title}" and all its itinerary items & expenses?`)) return;
     try {
       await apiClient.delete(`/trips/${tripId}`);
       navigate('/profile');
@@ -147,7 +148,6 @@ export default function TripDetailPage() {
   };
 
   const handleDeleteExpense = async (id) => {
-    if (!window.confirm('Delete this expense?')) return;
     try {
       await apiClient.delete(`/trips/${tripId}/expenses/${id}`);
       setExpenses((prev) => prev.filter((x) => x.id !== id));
@@ -181,12 +181,32 @@ export default function TripDetailPage() {
                 {editing ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                 {editing ? 'Cancel Edit' : 'Edit Trip'}
               </button>
-              <button
-                onClick={handleDeleteTrip}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700"
-              >
-                <Trash2 className="h-4 w-4" /> Delete Trip
-              </button>
+              {confirmDeleteTrip ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleDeleteTrip}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700"
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteTrip(false)}
+                    className="btn-secondary h-10 py-0 text-xs"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteTrip(true)}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="h-4 w-4" /> Delete Trip
+                </button>
+              )}
             </>
           )}
         </div>
@@ -416,9 +436,31 @@ export default function TripDetailPage() {
                       <button onClick={() => startEditExpense(x)} className="rounded-lg p-1.5 text-slate-500 hover:bg-navy-50 hover:text-navy-900" title="Edit expense">
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button onClick={() => handleDeleteExpense(x.id)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete expense">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {confirmDeleteExpId === x.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteExpId(null);
+                              handleDeleteExpense(x.id);
+                            }}
+                            className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteExpId(null)}
+                            className="rounded-full border border-[#E8E4DC] px-2.5 py-1 text-[11px] font-semibold text-[#57534E]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button onClick={() => setConfirmDeleteExpId(x.id)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete expense">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </span>
                   </li>
                 ))}

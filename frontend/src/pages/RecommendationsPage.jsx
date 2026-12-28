@@ -1,26 +1,56 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
-  Layers,
-  GitBranch,
-  Users,
-  TrendingUp,
   AlertCircle,
   Loader2,
   MapPin,
+  CalendarPlus,
+  MessageSquare,
+  Sun,
+  Wallet,
+  Compass,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
-import StatusBanner from '../components/StatusBanner';
 import aiClient from '../api/aiClient';
 import apiClient from '../api/apiClient';
 
 const INTERESTS = ['Heritage', 'Beach', 'Mountain', 'Nature', 'Adventure', 'Culture'];
 
+function friendlyMatchLabel(rec, budgetInr) {
+  const pct = Math.round(Number(rec.suitability_percent) || 0);
+  const est = Number(rec.estimated_total_cost_inr) || 0;
+  if (budgetInr > 0 && est > 0 && est <= budgetInr) {
+    return `${pct}% match · Great for your budget`;
+  }
+  if (pct >= 88) {
+    return `${pct}% match · Top fit for your style`;
+  }
+  if (rec.best_season) {
+    return `${pct}% match · Best in ${rec.best_season}`;
+  }
+  return `${pct}% match · Worth exploring`;
+}
+
+function formatFriendlyReason(rec) {
+  const raw = String(rec.explanation || '').trim();
+  const hasJargon = /\b(k-?means|random\s*forest|xgboost|xgb|rf\b|rmse|mae|r²|svd|collab|cluster|model)/i.test(raw);
+  if (raw && !hasJargon) return raw;
+  const parts = [];
+  if (rec.category) parts.push(`Ideal for ${rec.category.toLowerCase()} lovers`);
+  if (rec.best_season) parts.push(`most enjoyable during ${rec.best_season}`);
+  if (rec.estimated_total_cost_inr) {
+    parts.push(`around ₹${Number(rec.estimated_total_cost_inr).toLocaleString('en-IN')} total`);
+  }
+  return parts.length > 0 ? `${parts.join(', ')}.` : 'A well-rated getaway matched to your preferences.';
+}
+
 export default function RecommendationsPage() {
-  const [metrics, setMetrics] = useState(null);
+  const navigate = useNavigate();
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [validationMsg, setValidationMsg] = useState('');
 
   const [form, setForm] = useState({
     budget_inr: 50000,
@@ -34,18 +64,19 @@ export default function RecommendationsPage() {
     top_n: 6,
   });
 
-  // Load model metrics + prefill user preferences from MySQL if saved
+  // Prefill user preferences quietly if saved
   useEffect(() => {
-    aiClient
-      .get('/api/ml/metrics')
-      .then(({ data }) => setMetrics(data))
-      .catch((err) => setError(err.message));
-
     apiClient
       .get('/preferences')
       .then((res) => {
         if (res.status === 200 && res.data) {
           const p = res.data;
+          const matchedInterests = p.travelInterests
+            ? p.travelInterests
+                .split(',')
+                .map((s) => s.trim())
+                .filter((x) => INTERESTS.includes(x))
+            : [];
           setForm((prev) => ({
             ...prev,
             budget_inr: Number(p.budgetAmount) || prev.budget_inr,
@@ -54,9 +85,7 @@ export default function RecommendationsPage() {
             region_preference: p.regionPreference || prev.region_preference,
             transport_mode: p.transportPreference || prev.transport_mode,
             accommodation_tier: p.accommodationPreference || prev.accommodation_tier,
-            interests: p.travelInterests
-              ? p.travelInterests.split(',').map((s) => s.trim()).filter((x) => INTERESTS.includes(x))
-              : prev.interests,
+            interests: matchedInterests.length > 0 ? matchedInterests : prev.interests,
           }));
         }
       })
@@ -64,6 +93,7 @@ export default function RecommendationsPage() {
   }, []);
 
   const toggleInterest = (interest) => {
+    setValidationMsg('');
     setForm((prev) => ({
       ...prev,
       interests: prev.interests.includes(interest)
@@ -74,229 +104,273 @@ export default function RecommendationsPage() {
 
   const handlePredict = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
+    setValidationMsg('');
+
+    if (!Number.isFinite(form.budget_inr) || form.budget_inr < 5000) {
+      setValidationMsg('Please enter a total budget of at least ₹5,000.');
+      return;
+    }
+    if (form.num_travelers < 1 || form.num_travelers > 20) {
+      setValidationMsg('Travelers should be between 1 and 20.');
+      return;
+    }
+    if (form.duration_days < 1 || form.duration_days > 30) {
+      setValidationMsg('Trip duration should be between 1 and 30 days.');
+      return;
+    }
+    if (form.interests.length === 0) {
+      setValidationMsg('Choose at least one travel style so we can match destinations to you.');
+      return;
+    }
+
+    setLoading(true);
     try {
       const { data } = await aiClient.post('/api/ml/recommend', form);
       setResults(data);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Unable to find recommendations right now. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const recs = results?.recommendations || [];
+
   return (
     <DashboardLayout
       title="Smart Picks"
-      subtitle="Personalized destinations ranked for your budget, interests, and travel style"
+      subtitle="Tell us your budget, dates, and travel style to discover destinations picked for you."
     >
-      <StatusBanner
-        phase="Smart Matching"
-        message="Recommendations adapt to your budget, travelers, duration, and interests — with transparent match scores and explanations."
-      />
-
       {error && (
-        <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Real Model Evaluation Metrics */}
-      {metrics && (
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="card">
-            <div className="flex items-center gap-2 text-navy-900">
-              <Layers className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">K-Means</span>
-            </div>
-            <p className="mt-2 font-display text-2xl font-extrabold text-navy-900">
-              k = {metrics.kmeans.optimal_k}
-            </p>
-            <p className="text-xs text-slate-500">
-              Silhouette: <strong>{metrics.kmeans.silhouette_score}</strong>
-            </p>
-          </div>
-
-          <div className="card">
-            <div className="flex items-center gap-2 text-navy-900">
-              <GitBranch className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">Random Forest</span>
-            </div>
-            <p className="mt-2 font-display text-2xl font-extrabold text-navy-900">
-              RMSE {metrics.random_forest.rmse}
-            </p>
-            <p className="text-xs text-slate-500">
-              MAE: <strong>{metrics.random_forest.mae}</strong> · R²: <strong>{metrics.random_forest.r2}</strong>
-            </p>
-          </div>
-
-          {metrics.xgboost && (
-            <div className="card">
-              <div className="flex items-center gap-2 text-navy-900">
-                <TrendingUp className="h-4 w-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">XGBoost</span>
-              </div>
-              <p className="mt-2 font-display text-2xl font-extrabold text-navy-900">
-                RMSE {metrics.xgboost.rmse}
-              </p>
-              <p className="text-xs text-slate-500">
-                MAE: <strong>{metrics.xgboost.mae}</strong> · R²: <strong>{metrics.xgboost.r2}</strong>
-              </p>
-            </div>
-          )}
-
-          <div className="card">
-            <div className="flex items-center gap-2 text-navy-900">
-              <Users className="h-4 w-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">Collab. Filtering</span>
-            </div>
-            <p className="mt-2 font-display text-2xl font-extrabold text-navy-900">
-              RMSE {metrics.collaborative_filtering.test_rmse}
-            </p>
-            <p className="text-xs text-slate-500">
-              {metrics.collaborative_filtering.users} users · Sparsity{' '}
-              <strong>{(metrics.collaborative_filtering.matrix_sparsity * 100).toFixed(1)}%</strong>
-            </p>
-          </div>
+      {validationMsg && (
+        <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{validationMsg}</span>
         </div>
       )}
 
-      {/* Input form */}
-      <form onSubmit={handlePredict} className="card mb-6 space-y-4">
-        <h2 className="text-base font-bold text-navy-900">Generate Personalized Rankings</h2>
+      {/* Clean, friendly preferences form */}
+      <form onSubmit={handlePredict} className="card mb-8 space-y-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Budget (₹)</label>
+            <label htmlFor="sp-budget" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+              Total Budget (₹)
+            </label>
             <input
+              id="sp-budget"
               type="number"
               min="5000"
-              step="5000"
+              step="1000"
               value={form.budget_inr}
               onChange={(e) => setForm({ ...form, budget_inr: Number(e.target.value) })}
-              className="input-field"
+              className="input-field font-medium"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Travelers</label>
+            <label htmlFor="sp-travelers" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+              Travelers
+            </label>
             <input
+              id="sp-travelers"
               type="number"
               min="1"
               max="20"
               value={form.num_travelers}
               onChange={(e) => setForm({ ...form, num_travelers: Number(e.target.value) })}
-              className="input-field"
+              className="input-field font-medium"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Days</label>
+            <label htmlFor="sp-days" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+              Days
+            </label>
             <input
+              id="sp-days"
               type="number"
               min="1"
               max="30"
               value={form.duration_days}
               onChange={(e) => setForm({ ...form, duration_days: Number(e.target.value) })}
-              className="input-field"
+              className="input-field font-medium"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Region</label>
+            <label htmlFor="sp-region" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+              Region
+            </label>
             <select
+              id="sp-region"
               value={form.region_preference}
               onChange={(e) => setForm({ ...form, region_preference: e.target.value })}
-              className="input-field"
+              className="input-field font-medium"
             >
-              <option value="BOTH">India & International</option>
-              <option value="DOMESTIC">Domestic (India)</option>
+              <option value="BOTH">India &amp; International</option>
+              <option value="DOMESTIC">Within India</option>
               <option value="INTERNATIONAL">International</option>
             </select>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {INTERESTS.map((cat) => {
-              const active = form.interests.includes(cat);
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => toggleInterest(cat)}
-                  className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
-                    active
-                      ? 'bg-navy-900 text-white'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:border-navy-200'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E8E4DC]/80 pt-5">
+          <div>
+            <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+              Pick your styles
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {INTERESTS.map((cat) => {
+                const active = form.interests.includes(cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => toggleInterest(cat)}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                      active
+                        ? 'bg-[#0F172A] text-white shadow-sm'
+                        : 'border border-[#E8E4DC] bg-[#FAF9F6] text-[#57534E] hover:border-[#0D5C54]/40 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <button type="submit" disabled={loading} className="btn-primary px-6">
+          <button type="submit" disabled={loading} className="btn-primary px-6 py-3">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {loading ? 'Scoring...' : 'Get ML Recommendations'}
+            {loading ? 'Finding matches...' : 'Find My Matches'}
           </button>
         </div>
       </form>
 
-      {/* Ranked output */}
-      {results && (
-        <div className="space-y-4">
-          <p className="text-xs text-slate-500">
-            Ranked by: <strong>{results.models_used.join(' · ')}</strong>
+      {/* Loading / Empty / Results */}
+      {loading ? (
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div key={n} className="h-60 animate-pulse rounded-3xl border border-[#E8E4DC] bg-white/70" />
+          ))}
+        </div>
+      ) : !results ? (
+        <div className="card flex flex-col items-center justify-center py-14 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF4F2] text-[#0D5C54]">
+            <Compass className="h-6 w-6" />
+          </span>
+          <h2 className="mt-4 text-lg font-bold text-[#0F172A]">Ready to find your next getaway?</h2>
+          <p className="mt-1.5 max-w-md text-sm text-[#57534E]">
+            Adjust your budget, travelers, days, and favorite styles above, then tap{' '}
+            <strong className="text-[#0F172A]">Find My Matches</strong> for tailored suggestions.
           </p>
+        </div>
+      ) : recs.length === 0 ? (
+        <div className="card py-12 text-center">
+          <p className="text-base font-bold text-[#0F172A]">No matches found for those filters</p>
+          <p className="mt-1 text-sm text-[#57534E]">
+            Try increasing your budget slightly or switching region to India &amp; International.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-[#0F172A]">
+              Top {recs.length} picks for you
+            </h2>
+            <p className="text-xs text-[#57534E]">
+              Sorted by budget fit, season, and your selected travel styles
+            </p>
+          </div>
+
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {results.recommendations.map((rec) => (
-              <div key={rec.destination} className="card-interactive flex flex-col">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-teal-600">
-                      Rank #{rec.rank} · {rec.category}
+            {recs.map((rec) => {
+              const estTotal = Number(rec.estimated_total_cost_inr) || 0;
+              const matchTag = friendlyMatchLabel(rec, form.budget_inr);
+              return (
+                <article
+                  key={rec.destination}
+                  className="flex flex-col rounded-3xl border border-[#E8E4DC] bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-[#D3CDC2] hover:shadow-card-hover"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-3 py-1 text-[11px] font-semibold text-[#0D5C54]">
+                      <Sparkles className="h-3 w-3" />
+                      {matchTag}
                     </span>
-                    <h3 className="mt-0.5 text-lg font-bold text-navy-900">{rec.destination}</h3>
-                    <p className="flex items-center gap-1 text-xs text-slate-500">
-                      <MapPin className="h-3 w-3" /> {rec.country} · {rec.best_season}
+                    <span className="text-xs font-semibold text-[#57534E]">#{rec.rank}</span>
+                  </div>
+
+                  <div className="mt-3.5">
+                    <h3 className="text-xl font-bold text-[#0F172A]">{rec.destination}</h3>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-[#57534E]">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span>{rec.country}</span>
+                      {rec.category && <span>· {rec.category}</span>}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-navy-900 px-3 py-1.5 text-center text-white">
-                    <span className="block font-display text-lg font-extrabold leading-none">
-                      {rec.suitability_percent}%
+
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-[#57534E]">
+                    {formatFriendlyReason(rec)}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF9F6] px-3.5 py-2.5 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                      <Wallet className="h-3.5 w-3.5 text-[#0D5C54]" />
+                      {estTotal > 0 ? `Est. ₹${estTotal.toLocaleString('en-IN')}` : 'Flexible budget'}
                     </span>
-                    <span className="text-[10px] uppercase text-navy-200">Match</span>
+                    {rec.best_season && (
+                      <span className="inline-flex items-center gap-1 text-[#57534E]">
+                        <Sun className="h-3.5 w-3.5 text-[#D97706]" />
+                        {rec.best_season}
+                      </span>
+                    )}
                   </div>
-                </div>
 
-                <span className="mt-3 inline-block w-fit rounded-full bg-navy-50 px-2.5 py-0.5 text-[11px] font-semibold text-navy-800">
-                  Cluster: {rec.cluster_label}
-                </span>
-
-                <p className="mt-3 flex-1 text-xs leading-relaxed text-slate-600">
-                  {rec.explanation}
-                </p>
-
-                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center text-[11px]">
-                  <div>
-                    <span className="block text-slate-400">RF Rating</span>
-                    <strong className="text-navy-900">{rec.rf_predicted_rating}/5</strong>
+                  <div className="mt-4 flex items-center gap-2 border-t border-[#E8E4DC]/80 pt-3.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/chatbot?dest=${encodeURIComponent(rec.destination)}&country=${encodeURIComponent(
+                            rec.country || ''
+                          )}&category=${encodeURIComponent(rec.category || '')}&auto=1`
+                        )
+                      }
+                      className="btn-secondary h-9 flex-1 px-3 py-0 text-xs"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5 text-[#0D5C54]" />
+                      Ask AI
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const daily =
+                          form.duration_days > 0 && form.num_travelers > 0 && estTotal > 0
+                            ? Math.round(estTotal / (form.duration_days * form.num_travelers))
+                            : 3500;
+                        const params = new URLSearchParams({
+                          dest: rec.destination,
+                          category: rec.category || '',
+                          days: String(form.duration_days),
+                          cost: String(daily),
+                          season: rec.best_season || '',
+                          auto: '1',
+                        });
+                        navigate(`/itinerary?${params.toString()}`);
+                      }}
+                      className="btn-dark h-9 flex-1 px-3 py-0 text-xs"
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5" />
+                      Plan Trip
+                    </button>
                   </div>
-                  <div>
-                    <span className="block text-slate-400">XGB Rating</span>
-                    <strong className="text-navy-900">
-                      {rec.xgb_predicted_rating != null ? `${rec.xgb_predicted_rating}/5` : '—'}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="block text-slate-400">Est. Total</span>
-                    <strong className="text-navy-900">
-                      ₹{Number(rec.estimated_total_cost_inr).toLocaleString('en-IN')}
-                    </strong>
-                  </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       )}

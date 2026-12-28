@@ -11,13 +11,22 @@ import {
   Plus,
   ChevronDown,
   Bookmark,
+  Camera,
+  BarChart3,
+  Settings,
   ShieldCheck,
-  Wallet,
-  LayoutDashboard,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) {
+const CENTER_LINKS = [
+  { to: '/destinations', label: 'Explore', aliases: ['/explore'] },
+  { to: '/itinerary', label: 'Trip Planner', aliases: ['/planner'] },
+  { to: '/budget', label: 'Budget', aliases: [] },
+  { to: '/maps-weather', label: 'Maps & Weather', aliases: [] },
+  { to: '/recommendations', label: 'Smart Picks', aliases: [] },
+];
+
+export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -27,9 +36,8 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) 
 
   const role = String(user?.role || '').toUpperCase();
   const isAdmin = isAuthenticated && (role === 'ADMIN' || role === 'ROLE_ADMIN');
-  const firstName = (user?.name || 'Traveler').trim().split(/\s+/)[0];
+  const firstName = (user?.name || 'Account').trim().split(/\s+/)[0];
   const initial = (user?.name || 'V').trim().charAt(0).toUpperCase();
-  const onHome = location.pathname === '/';
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -61,18 +69,6 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) 
     navigate('/');
   };
 
-  const scrollToSection = (id) => {
-    setMobileOpen(false);
-    if (onHome) {
-      const el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
-    }
-    navigate(`/#${id}`);
-  };
-
   const handleAskAi = () => {
     setMobileOpen(false);
     if (onOpenAskAi) {
@@ -91,97 +87,64 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) 
     }
   };
 
-  const handleOpenTrips = () => {
-    setMenuOpen(false);
-    setMobileOpen(false);
-    if (onOpenWorkspace) {
-      onOpenWorkspace('trips');
-    } else {
-      navigate('/dashboard');
-    }
-  };
-
-  const handleOpenAdmin = () => {
-    setMenuOpen(false);
-    setMobileOpen(false);
-    if (onOpenWorkspace) {
-      onOpenWorkspace('admin');
-    } else {
-      navigate('/admin');
-    }
-  };
+  const isLinkActive = (link) =>
+    location.pathname === link.to || (link.aliases || []).includes(location.pathname);
 
   const pillClass = (active) =>
-    `inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] transition-all duration-150 ${
+    `inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] transition-all duration-150 xl:px-3.5 xl:text-[13px] ${
       active
-        ? 'bg-[#0F172A] font-semibold text-white'
+        ? 'bg-[#0F172A] font-semibold text-white shadow-sm'
         : 'font-medium text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0F172A]'
     }`;
 
   return (
     <header
-      className="sticky top-0 z-50 h-[72px] w-full border-b border-[#E8E4DC] backdrop-blur-md"
-      style={{ backgroundColor: 'rgba(250, 249, 246, 0.85)' }}
+      className="sticky top-0 z-50 h-[72px] w-full shrink-0 border-b border-[#E8E4DC] backdrop-blur-md"
+      style={{ backgroundColor: 'rgba(250, 249, 246, 0.88)' }}
     >
-      <nav className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Left: Clean VoyageAI compass logo mark */}
+      <nav className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {/* Left: VoyageAI compass logo mark */}
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap transition-opacity hover:opacity-85"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap transition-opacity hover:opacity-85"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
             <Compass className="h-[18px] w-[18px]" strokeWidth={2.1} />
           </span>
-          <span className="text-[19px] font-bold tracking-tight text-[#0F172A]">
-            Voyage<span className="font-editorial text-[23px] font-normal italic text-[#0D5C54]">AI</span>
+          <span className="text-[18px] font-bold tracking-tight text-[#0F172A] xl:text-[19px]">
+            Voyage
+            <span className="font-editorial ml-0.5 text-[22px] font-normal italic tracking-normal text-[#0D5C54]">
+              AI
+            </span>
           </span>
         </Link>
 
-        {/* Center: Compact white pill nav container with ONLY 4 links */}
-        <div className="hidden items-center gap-1 rounded-full border border-[#E8E4DC] bg-white p-1 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] lg:flex">
-          {onHome ? (
-            <button type="button" onClick={() => scrollToSection('explore')} className={pillClass(false)}>
-              Explore
-            </button>
-          ) : (
-            <Link to="/destinations" className={pillClass(location.pathname === '/destinations')}>
-              Explore
+        {/* Center: Compact white pill nav container with ONLY 5 core user-friendly pages */}
+        <div className="hidden items-center gap-0.5 rounded-full border border-[#E8E4DC] bg-white p-1 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] lg:flex xl:gap-1">
+          {CENTER_LINKS.map((link) => (
+            <Link key={link.to} to={link.to} className={pillClass(isLinkActive(link))}>
+              {link.label}
             </Link>
-          )}
-          <Link to="/itinerary" className={pillClass(location.pathname === '/itinerary')}>
-            Plan Trip
-          </Link>
-          {onHome ? (
-            <button type="button" onClick={() => scrollToSection('budget')} className={pillClass(false)}>
-              Budget
-            </button>
-          ) : (
-            <Link to="/budget" className={pillClass(location.pathname === '/budget')}>
-              Budget
-            </Link>
-          )}
-          <button type="button" onClick={() => scrollToSection('features')} className={pillClass(false)}>
-            Features
-          </button>
+          ))}
         </div>
 
-        {/* Right: Subtle Ask AI soft-teal pill + primary New Trip + ONE user dropdown */}
-        <div className="hidden shrink-0 items-center gap-2.5 whitespace-nowrap lg:flex">
+        {/* Right: Ask AI soft-teal pill + New Trip + ONE profile dropdown */}
+        <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap lg:flex xl:gap-2.5">
           <button
             type="button"
             onClick={handleAskAi}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-4 text-[13px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-[0.98]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3.5 text-[13px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-[0.98]"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
             <span>Ask AI</span>
           </button>
 
           <button
             type="button"
             onClick={handleNewTrip}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0D5C54] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
+            className="inline-flex h-10 items-center gap-1 rounded-full bg-[#0D5C54] px-3.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98] xl:px-4"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 shrink-0" />
             <span>New Trip</span>
           </button>
 
@@ -192,14 +155,16 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) 
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E8E4DC] bg-white pl-1.5 pr-3 text-[13px] font-semibold text-[#0F172A] transition hover:border-[#D3CDC2] hover:bg-white active:scale-[0.98]"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E8E4DC] bg-white pl-1.5 pr-3 text-[13px] font-semibold text-[#0F172A] transition hover:border-[#D3CDC2] active:scale-[0.98]"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0F172A] text-xs font-bold text-white">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-bold text-white">
                   {initial}
                 </span>
-                <span className="max-w-[100px] truncate">{firstName}</span>
+                <span className="max-w-[92px] truncate">{firstName}</span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-[#57534E] transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+                  className={`h-3.5 w-3.5 shrink-0 text-[#57534E] transition-transform ${
+                    menuOpen ? 'rotate-180' : ''
+                  }`}
                 />
               </button>
 
@@ -209,52 +174,66 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) 
                   className="absolute right-0 top-12 z-50 w-60 rounded-2xl border border-[#E8E4DC] bg-white p-1.5 shadow-editorial"
                 >
                   <div className="border-b border-[#E8E4DC]/70 px-3 py-2.5">
-                    <p className="truncate text-sm font-semibold text-[#0F172A]">{user?.name || 'Traveler'}</p>
-                    <p className="truncate text-xs text-[#57534E]">{user?.email || (isAdmin ? 'Admin' : 'Member')}</p>
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
+                      {user?.name || 'Traveler'}
+                    </p>
+                    <p className="truncate text-xs text-[#57534E]">
+                      {user?.email || (isAdmin ? 'Admin' : 'Member')}
+                    </p>
                   </div>
 
                   <div className="py-1">
-                    <button
-                      type="button"
+                    <Link
+                      to="/profile"
                       role="menuitem"
-                      onClick={handleOpenTrips}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
                     >
                       <Bookmark className="h-4 w-4 text-[#0D5C54]" />
                       My Trips &amp; Saved
-                    </button>
+                    </Link>
 
                     <Link
-                      to="/dashboard"
+                      to="/image-recognition"
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
                     >
-                      <LayoutDashboard className="h-4 w-4 text-[#57534E]" />
-                      Dashboard
+                      <Camera className="h-4 w-4 text-[#57534E]" />
+                      Photo Finder
+                    </Link>
+
+                    <Link
+                      to="/analytics"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
+                    >
+                      <BarChart3 className="h-4 w-4 text-[#57534E]" />
+                      Travel Insights
+                    </Link>
+
+                    <Link
+                      to="/preferences"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
+                    >
+                      <Settings className="h-4 w-4 text-[#57534E]" />
+                      Settings
                     </Link>
 
                     {isAdmin && (
-                      <button
-                        type="button"
+                      <Link
+                        to="/admin"
                         role="menuitem"
-                        onClick={handleOpenAdmin}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#0D5C54] transition hover:bg-[#EAF4F2]"
                       >
                         <ShieldCheck className="h-4 w-4 text-[#0D5C54]" />
-                        Admin Panel
-                      </button>
+                        Admin
+                      </Link>
                     )}
-
-                    <Link
-                      to="/budget"
-                      role="menuitem"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
-                    >
-                      <Wallet className="h-4 w-4 text-[#57534E]" />
-                      Budget Calculator
-                    </Link>
                   </div>
 
                   <div className="border-t border-[#E8E4DC]/70 pt-1">
@@ -265,7 +244,7 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) 
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-rose-600 transition hover:bg-rose-50"
                     >
                       <LogOut className="h-4 w-4" />
-                      Sign Out
+                      Logout
                     </button>
                   </div>
                 </div>
@@ -297,101 +276,91 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner, onOpenWorkspace }) 
             onClick={() => setMobileOpen((prev) => !prev)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] transition active:scale-95"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </nav>
 
-      {/* Mobile collapsible menu */}
+      {/* Mobile collapsible drawer */}
       <div
-        className={`overflow-hidden border-b border-[#E8E4DC] bg-[#FAF9F6] shadow-lg transition-all duration-250 ease-out lg:hidden ${
-          mobileOpen ? 'max-h-[540px] opacity-100' : 'max-h-0 border-b-0 opacity-0'
+        className={`overflow-hidden border-b border-[#E8E4DC] bg-[#FAF9F6] shadow-lg transition-all duration-200 ease-out lg:hidden ${
+          mobileOpen ? 'max-h-[680px] opacity-100' : 'max-h-0 border-b-0 opacity-0'
         }`}
       >
         <div className="space-y-1 px-4 pb-5 pt-3">
-          {onHome ? (
-            <button
-              type="button"
-              onClick={() => scrollToSection('explore')}
-              className="flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-            >
-              Explore
-            </button>
-          ) : (
-            <Link
-              to="/destinations"
-              onClick={() => setMobileOpen(false)}
-              className="flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-            >
-              Explore
-            </Link>
-          )}
-          <Link
-            to="/itinerary"
-            onClick={() => setMobileOpen(false)}
-            className="flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-          >
-            Plan Trip
-          </Link>
-          {onHome ? (
-            <button
-              type="button"
-              onClick={() => scrollToSection('budget')}
-              className="flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-            >
-              Budget
-            </button>
-          ) : (
-            <Link
-              to="/budget"
-              onClick={() => setMobileOpen(false)}
-              className="flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-            >
-              Budget
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={() => scrollToSection('features')}
-            className="flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-          >
-            Features
-          </button>
+          {CENTER_LINKS.map((link) => {
+            const active = isLinkActive(link);
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setMobileOpen(false)}
+                className={`flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
+                  active ? 'bg-[#0F172A] text-white' : 'text-[#0F172A] hover:bg-white'
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
 
-          <div className="my-2 border-t border-[#E8E4DC] pt-3 space-y-2">
-            <button type="button" onClick={handleNewTrip} className="btn-primary w-full">
+          <div className="my-2 border-t border-[#E8E4DC] pt-3 space-y-1">
+            <button type="button" onClick={handleNewTrip} className="btn-primary mb-2 w-full">
               <Plus className="h-4 w-4" /> New Trip
             </button>
 
+            <Link
+              to="/image-recognition"
+              onClick={() => setMobileOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
+            >
+              <Camera className="h-4 w-4 text-[#57534E]" /> Photo Finder
+            </Link>
+            <Link
+              to="/analytics"
+              onClick={() => setMobileOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
+            >
+              <BarChart3 className="h-4 w-4 text-[#57534E]" /> Travel Insights
+            </Link>
+
             {isAuthenticated ? (
-              <div className="space-y-1 pt-1">
-                <button
-                  type="button"
-                  onClick={handleOpenTrips}
+              <>
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileOpen(false)}
                   className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
                 >
                   <Bookmark className="h-4 w-4 text-[#0D5C54]" /> My Trips &amp; Saved
-                </button>
+                </Link>
+                <Link
+                  to="/preferences"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
+                >
+                  <Settings className="h-4 w-4 text-[#57534E]" /> Settings
+                </Link>
                 {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={handleOpenAdmin}
-                    className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
+                  <Link
+                    to="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
                   >
-                    <ShieldCheck className="h-4 w-4 text-[#0D5C54]" /> Admin Panel
-                  </button>
+                    <ShieldCheck className="h-4 w-4 text-[#0D5C54]" /> Admin
+                  </Link>
                 )}
                 <button
                   type="button"
                   onClick={handleLogout}
                   className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50"
                 >
-                  <LogOut className="h-4 w-4" /> Sign Out
+                  <LogOut className="h-4 w-4" /> Logout
                 </button>
-              </div>
+              </>
             ) : (
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2 pt-2">
                 <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary w-full">
                   <LogIn className="h-4 w-4" /> Sign In
                 </Link>

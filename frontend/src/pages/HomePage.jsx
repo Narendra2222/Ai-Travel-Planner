@@ -27,7 +27,6 @@ import MobileBottomNav from '../components/MobileBottomNav';
 import DestinationCard from '../components/DestinationCard';
 import TripPlannerModal from '../components/TripPlannerModal';
 import AskAiDrawer from '../components/AskAiDrawer';
-import WorkspaceDrawer from '../components/WorkspaceDrawer';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 
@@ -106,9 +105,6 @@ export default function HomePage() {
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiContextDest, setAiContextDest] = useState(null);
 
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
-  const [workspaceTab, setWorkspaceTab] = useState('trips');
-
   const loadCatalog = useCallback(() => {
     setLoading(true);
     apiClient
@@ -155,11 +151,6 @@ export default function HomePage() {
 
   const savedIds = useMemo(
     () => new Set(savedItems.map((s) => s.destination?.id).filter(Boolean)),
-    [savedItems]
-  );
-
-  const savedDestinations = useMemo(
-    () => savedItems.map((s) => s.destination).filter(Boolean),
     [savedItems]
   );
 
@@ -291,17 +282,11 @@ export default function HomePage() {
     openAskAi(prompt, dest);
   };
 
-  const openWorkspace = (tab = 'trips') => {
-    setWorkspaceTab(tab);
-    setWorkspaceOpen(true);
-  };
-
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#0F172A]">
       <Navbar
         onOpenAskAi={() => openAskAi('', null)}
         onOpenPlanner={() => openPlanner(null, 5)}
-        onOpenWorkspace={openWorkspace}
       />
 
       {/* ================================================================
@@ -327,7 +312,7 @@ export default function HomePage() {
                 Your personal travel companion
               </span>
 
-              <h1 className="mt-6 font-editorial text-[52px] font-normal leading-[0.98] tracking-[-0.015em] text-[#0F172A] sm:text-[66px] lg:text-[76px]">
+              <h1 className="mt-6 font-editorial text-[52px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:text-[66px] lg:text-[74px]">
                 Plan every trip{' '}
                 <span className="block italic text-[#0D5C54]">without the stress.</span>
               </h1>
@@ -412,21 +397,29 @@ export default function HomePage() {
                   )}
 
                   <div className="absolute bottom-4 left-4 right-4 text-white">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/80">
-                      {heroPrimary?.bestSeason || 'Top Pick'}
-                    </p>
-                    <p className="mt-0.5 font-editorial text-3xl leading-tight sm:text-4xl">
-                      {heroPrimary?.name || 'Kyoto'}
-                    </p>
-                    <p className="flex items-center gap-1 text-xs text-white/85">
-                      <MapPin className="h-3 w-3" />
-                      {heroPrimary?.country || 'Japan'}
-                      {heroPrimary?.avgDailyCost != null && (
-                        <span className="ml-auto font-semibold">
-                          {formatINR(heroPrimary.avgDailyCost)}/day
-                        </span>
-                      )}
-                    </p>
+                    {heroPrimary ? (
+                      <>
+                        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/80">
+                          {heroPrimary.bestSeason || 'Top Pick'}
+                        </p>
+                        <p className="mt-0.5 font-editorial text-3xl leading-tight sm:text-4xl">
+                          {heroPrimary.name}
+                        </p>
+                        <p className="flex items-center gap-1 text-xs text-white/85">
+                          <MapPin className="h-3 w-3" />
+                          {heroPrimary.country}
+                          {heroPrimary.avgDailyCost != null && (
+                            <span className="ml-auto font-semibold">
+                              {formatINR(heroPrimary.avgDailyCost)}/day
+                            </span>
+                          )}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-xs font-medium text-white/80">
+                        {loading ? 'Loading featured destination...' : 'Explore curated getaways'}
+                      </p>
+                    )}
                   </div>
                 </button>
 
@@ -440,12 +433,16 @@ export default function HomePage() {
                     <HeroPhoto dest={heroSecondary} />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0F172A]/80 to-transparent" />
                     <div className="absolute bottom-3 left-3 right-3 text-white">
-                      <p className="font-editorial text-2xl leading-none">
-                        {heroSecondary?.name || 'Agra'}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-white/80">
-                        {heroSecondary?.country || 'India'}
-                      </p>
+                      {heroSecondary ? (
+                        <>
+                          <p className="font-editorial text-2xl leading-none">{heroSecondary.name}</p>
+                          <p className="mt-0.5 text-[11px] text-white/80">{heroSecondary.country}</p>
+                        </>
+                      ) : (
+                        <p className="text-[11px] text-white/80">
+                          {loading ? 'Loading...' : 'More destinations'}
+                        </p>
+                      )}
                     </div>
                   </button>
 
@@ -1021,17 +1018,6 @@ export default function HomePage() {
         onClose={() => setAiOpen(false)}
         initialPrompt={aiPrompt}
         contextDestination={aiContextDest}
-      />
-
-      <WorkspaceDrawer
-        open={workspaceOpen}
-        onClose={() => setWorkspaceOpen(false)}
-        initialTab={workspaceTab}
-        savedDestinations={savedDestinations}
-        catalogCount={catalog.length}
-        onToggleSave={handleToggleSave}
-        onPlanDestination={(d) => openPlanner(d, d.idealDurationDays || 5)}
-        onCatalogUpdated={loadCatalog}
       />
     </div>
   );

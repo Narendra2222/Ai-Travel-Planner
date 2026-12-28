@@ -7,13 +7,10 @@ import {
   Sparkles,
   Wallet,
   MessageSquare,
-  Camera,
   MapPin,
-  BarChart3,
   ArrowRight,
   Pencil,
   Trash2,
-  ShieldCheck,
   Compass,
   Users,
   PlaneTakeoff,
@@ -27,66 +24,7 @@ import DashboardLayout from '../components/DashboardLayout';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 
-const TRAVEL_TOOLS = [
-  {
-    to: '/destinations',
-    label: 'Explore Places',
-    desc: 'Browse curated & worldwide spots',
-    icon: Compass,
-    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
-  },
-  {
-    to: '/itinerary',
-    label: 'AI Trip Planner',
-    desc: 'Day-wise plans with real routes',
-    icon: CalendarDays,
-    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
-  },
-  {
-    to: '/recommendations',
-    label: 'Smart Picks',
-    desc: 'Matches tailored to your style',
-    icon: Sparkles,
-    iconWrap: 'bg-[#FAF9F6] text-[#0F172A] ring-1 ring-[#E8E4DC]',
-  },
-  {
-    to: '/chatbot',
-    label: 'Ask AI',
-    desc: 'Instant guides, food & packing tips',
-    icon: MessageSquare,
-    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
-  },
-  {
-    to: '/budget',
-    label: 'Budget & Expenses',
-    desc: 'Estimate costs & log spending',
-    icon: Wallet,
-    iconWrap: 'bg-[#FEF3C7]/70 text-[#B45309]',
-  },
-  {
-    to: '/maps-weather',
-    label: 'Maps & Weather',
-    desc: 'Live forecasts & distance checks',
-    icon: MapPin,
-    iconWrap: 'bg-[#FAF9F6] text-[#0F172A] ring-1 ring-[#E8E4DC]',
-  },
-  {
-    to: '/analytics',
-    label: 'Travel Insights',
-    desc: 'Seasons, ratings & price trends',
-    icon: BarChart3,
-    iconWrap: 'bg-[#EAF4F2] text-[#0D5C54]',
-  },
-  {
-    to: '/image-recognition',
-    label: 'Photo Finder',
-    desc: 'Identify any place from a photo',
-    icon: Camera,
-    iconWrap: 'bg-[#FAF9F6] text-[#0F172A] ring-1 ring-[#E8E4DC]',
-  },
-];
-
-const EXPENSE_COLORS = ['#0D5C54', '#0F172A', '#64748B', '#D97706', '#16766C', '#E11D48'];
+const EXPENSE_COLORS = ['#0D5C54', '#0F172A', '#D97706', '#64748B', '#CBD5E1', '#E11D48'];
 
 const STATUS_BADGES = {
   PLANNED: 'bg-[#EAF4F2] text-[#0D5C54] border-[#D2E7E3]',
@@ -197,6 +135,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionMsg, setActionMsg] = useState('');
+  const [confirmDeleteTripId, setConfirmDeleteTripId] = useState(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const loadDashboard = useCallback(async () => {
@@ -391,12 +330,12 @@ export default function DashboardPage() {
   }, [stats]);
 
   const handleDeleteTrip = async (tripId, title) => {
-    if (!window.confirm(`Delete "${title}"?`)) return;
     setActionMsg('');
     try {
       await apiClient.delete(`/trips/${tripId}`);
       setTrips((prev) => prev.filter((t) => t.id !== tripId));
       setExpenses((prev) => prev.filter((e) => e.tripId !== tripId));
+      setConfirmDeleteTripId(null);
       setActionMsg(`Deleted "${title}".`);
     } catch (err) {
       setError(err.message || 'Could not delete trip.');
@@ -430,23 +369,7 @@ export default function DashboardPage() {
   return (
     <DashboardLayout
       title={`Welcome Back, ${firstName}!`}
-      subtitle="Your next adventure starts here. Plan, track, and explore with VoyageAI."
-      notifications={headerNotifications}
-      actions={
-        <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
-            <Link to="/admin" className="btn-secondary h-9 px-3 py-0 text-xs">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0D5C54]" /> Admin
-            </Link>
-          )}
-          <Link to="/chatbot" className="btn-soft-teal h-9 px-3 py-0 text-xs">
-            <MessageSquare className="h-3.5 w-3.5 text-[#0D5C54]" /> Ask AI
-          </Link>
-          <Link to="/itinerary" className="btn-primary h-9 px-3.5 py-0 text-xs">
-            <CalendarPlus className="h-3.5 w-3.5" /> Plan Trip
-          </Link>
-        </div>
-      }
+      subtitle="Your next adventure starts here. Track upcoming trips, saved places, and budgets."
     >
       {/* Inline error / action notice */}
       {error && (
@@ -707,24 +630,45 @@ export default function DashboardPage() {
                             View Trip <ArrowRight className="h-3 w-3" />
                           </Link>
                           <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/trips/${trip.id}?edit=1`)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E4DC] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A]"
-                              title="Edit trip"
-                              aria-label={`Edit ${trip.title}`}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteTrip(trip.id, trip.title)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E4DC] bg-white text-[#57534E] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                              title="Delete trip"
-                              aria-label={`Delete ${trip.title}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            {confirmDeleteTripId === trip.id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTrip(trip.id, trip.title)}
+                                  className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteTripId(null)}
+                                  className="rounded-full border border-[#E8E4DC] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#57534E]"
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/trips/${trip.id}?edit=1`)}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#475569] transition hover:bg-[#FAF9F6] hover:text-[#0F172A]"
+                                  title="Edit trip"
+                                  aria-label={`Edit ${trip.title}`}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteTripId(trip.id)}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                                  title="Delete trip"
+                                  aria-label={`Delete ${trip.title}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </div>
                       </article>
@@ -1059,40 +1003,6 @@ export default function DashboardPage() {
                 })}
               </div>
             )}
-          </section>
-
-          {/* 6. Quick Actions — "Your Travel Tools" (compact 4-col grid) */}
-          <section>
-            <div className="mb-3.5">
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">Your Travel Tools</h2>
-              <p className="text-xs text-[#57534E]">
-                Jump directly into any planning, weather, analytics, or AI tool
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5">
-              {TRAVEL_TOOLS.map(({ to, label, desc, icon: Icon, iconWrap }) => (
-                <Link
-                  key={to}
-                  to={to}
-                  className="group flex flex-col gap-2.5 rounded-xl border border-[#E8E4DC] bg-white p-3.5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover sm:flex-row sm:items-start sm:gap-3 sm:p-4"
-                >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconWrap}`}
-                  >
-                    <Icon className="h-[18px] w-[18px]" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <h3 className="truncate text-xs font-bold text-[#0F172A] group-hover:text-[#0D5C54] sm:text-[13px]">
-                        {label}
-                      </h3>
-                      <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#0D5C54] sm:block" />
-                    </div>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[#57534E]">{desc}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
           </section>
         </div>
       )}

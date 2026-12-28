@@ -35,7 +35,7 @@ function createPinIcon(color, isActive) {
   const ring = isActive ? '0 0 0 5px rgba(13,148,136,0.28), 0 4px 12px rgba(15,31,58,0.45)' : '0 2px 6px rgba(15,31,58,0.38)';
   return L.divIcon({
     className: 'voyage-map-pin',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${isActive ? '#0d9488' : color};border:3px solid #ffffff;box-shadow:${ring};transition:transform 0.15s;"></div>`,
+      html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${isActive ? '#0D5C54' : color};border:3px solid #ffffff;box-shadow:${ring};transition:transform 0.15s;"></div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
@@ -207,11 +207,17 @@ export default function MapsWeatherPage() {
   return (
     <DashboardLayout
       title="Maps & Weather"
-      subtitle={`Showing all ${visibleDestinations.length} destinations across the map with live forecasts`}
+      subtitle={
+        destinations.length > 0
+          ? `Showing ${visibleDestinations.length} destinations across the map with live forecasts.`
+          : 'Search any city or landmark worldwide to check its map pin and live weather.'
+      }
       actions={
-        <button onClick={handleShowAll} className="btn-secondary h-9 py-0">
-          <Maximize2 className="h-4 w-4" /> Show All Pins ({destinations.length})
-        </button>
+        destinations.length > 0 && (
+          <button onClick={handleShowAll} className="btn-secondary h-9 py-0 text-xs">
+            <Maximize2 className="h-3.5 w-3.5" /> Show All Pins ({destinations.length})
+          </button>
+        )
       }
     >
       {/* Worldwide search */}
@@ -268,7 +274,7 @@ export default function MapsWeatherPage() {
                           setSavingWorld('');
                         }
                       }}
-                      className="min-h-[34px] rounded-lg bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-500 active:scale-95 sm:min-h-0"
+                          className="min-h-[34px] rounded-full bg-[#0D5C54] px-3 py-1 text-xs font-semibold text-white hover:bg-[#09423C] active:scale-95 sm:min-h-0"
                     >
                       {savingWorld === place.name ? 'Saving...' : '+ Add to App'}
                     </button>
@@ -292,11 +298,11 @@ export default function MapsWeatherPage() {
                 setFlyTarget(null);
                 setFitSignal((n) => n + 1);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                categoryFilter === cat
-                  ? 'bg-navy-900 text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:border-navy-200'
-              }`}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                  categoryFilter === cat
+                    ? 'bg-[#0F172A] text-white shadow-sm'
+                    : 'border border-[#E8E4DC] bg-white text-[#57534E] hover:border-[#0D5C54]/40'
+                }`}
             >
               {cat !== 'All' && (
                 <span
@@ -341,7 +347,7 @@ export default function MapsWeatherPage() {
                     [Number(selected.latitude), Number(selected.longitude)],
                     [Number(compareWith.latitude), Number(compareWith.longitude)],
                   ]}
-                  pathOptions={{ color: '#0d9488', weight: 3, dashArray: '6 6' }}
+                  pathOptions={{ color: '#0D5C54', weight: 3, dashArray: '6 6' }}
                 />
               )}
               {visibleDestinations.map((d) => {
@@ -378,8 +384,12 @@ export default function MapsWeatherPage() {
                             <Sparkles className="h-3 w-3" /> Ask AI
                           </button>
                           <button
-                            onClick={() => navigate('/itinerary')}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#0d9488] px-2 py-1 text-[11px] font-semibold text-white"
+                            onClick={() =>
+                              navigate(
+                                `/itinerary?dest=${encodeURIComponent(d.name)}&category=${encodeURIComponent(d.category || '')}&days=${encodeURIComponent(d.idealDurationDays || 4)}&cost=${encodeURIComponent(d.avgDailyCost || 3500)}&season=${encodeURIComponent(d.bestSeason || '')}&auto=1`
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0D5C54] px-2 py-1 text-[11px] font-semibold text-white"
                           >
                             <CalendarPlus className="h-3 w-3" /> Plan
                           </button>
@@ -421,8 +431,11 @@ export default function MapsWeatherPage() {
               }}
               className="input-field"
             >
+              {destinations.length === 0 && !selected?.isWorldwide && (
+                <option value="">No destinations loaded yet</option>
+              )}
               {selected?.isWorldwide && (
-                <option value="">🌐 {selected.name} (Worldwide)</option>
+                <option value="">{selected.name} (Worldwide)</option>
               )}
               {destinations.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -486,9 +499,11 @@ export default function MapsWeatherPage() {
             </h3>
             <select
               value={compareWith?.id || ''}
+              disabled={destinations.length === 0}
               onChange={(e) => setCompareWith(destinations.find((d) => d.id === Number(e.target.value)))}
-              className="input-field"
+              className="input-field disabled:opacity-60"
             >
+              {destinations.length === 0 && <option value="">No destinations loaded yet</option>}
               {destinations.map((d) => (
                 <option key={d.id} value={d.id}>
                   Compare to: {d.name}
@@ -508,33 +523,35 @@ export default function MapsWeatherPage() {
       </div>
 
       {/* Clickable chip directory of ALL destinations */}
-      <div className="card mt-5">
-        <h3 className="text-sm font-bold text-navy-900">
-          All Destinations on Map ({visibleDestinations.length})
-        </h3>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {visibleDestinations.map((d) => {
-            const active = selected?.id === d.id;
-            return (
-              <button
-                key={d.id}
-                onClick={() => selectAndFocus(d)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition active:scale-95 ${
-                  active
-                    ? 'bg-teal-600 text-white shadow-sm'
-                    : 'border border-slate-200 bg-slate-50 text-navy-900 hover:bg-navy-50'
-                }`}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: active ? '#ffffff' : CATEGORY_COLORS[d.category] || '#0f1f3a' }}
-                />
-                {d.name}
-              </button>
-            );
-          })}
+      {visibleDestinations.length > 0 && (
+        <div className="card mt-5">
+          <h3 className="text-sm font-bold text-[#0F172A]">
+            All Destinations on Map ({visibleDestinations.length})
+          </h3>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {visibleDestinations.map((d) => {
+              const active = selected?.id === d.id;
+              return (
+                <button
+                  key={d.id}
+                  onClick={() => selectAndFocus(d)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition active:scale-95 ${
+                    active
+                      ? 'bg-[#0D5C54] text-white shadow-sm'
+                      : 'border border-[#E8E4DC] bg-[#FAF9F6] text-[#0F172A] hover:bg-[#EAF4F2]'
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: active ? '#ffffff' : CATEGORY_COLORS[d.category] || '#0f1f3a' }}
+                  />
+                  {d.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </DashboardLayout>
   );
 }

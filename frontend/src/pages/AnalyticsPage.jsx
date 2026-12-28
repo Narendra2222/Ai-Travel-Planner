@@ -18,7 +18,7 @@ import { BarChart3, RefreshCw, AlertCircle, Loader2, TrendingUp } from 'lucide-r
 import DashboardLayout from '../components/DashboardLayout';
 import apiClient from '../api/apiClient';
 
-const COLORS = ['#0f1f3a', '#25477e', '#0d9488', '#38bdf8', '#f59e0b'];
+const COLORS = ['#0D5C54', '#0F172A', '#D97706', '#64748B', '#CBD5E1'];
 
 export default function AnalyticsPage() {
   const [data, setData] = useState(null);
@@ -109,15 +109,15 @@ export default function AnalyticsPage() {
             {/* Popularity by Category */}
             <div className="card">
               <h3 className="text-base font-bold text-navy-900">Popularity by Travel Style</h3>
-              <div className="mt-4 h-72">
+              <div className="mt-4 h-72 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.by_category}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="category" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="avg_popularity" name="Avg Popularity" fill="#0f1f3a" radius={[6, 6, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E4DC" />
+                    <XAxis dataKey="category" tick={{ fontSize: 12, fill: '#57534E' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#57534E' }} />
+                    <Tooltip contentStyle={{ borderRadius: '14px', border: '1px solid #E8E4DC', fontSize: '12px' }} />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Bar dataKey="avg_popularity" name="Avg Popularity" fill="#0D5C54" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -128,19 +128,19 @@ export default function AnalyticsPage() {
               <h3 className="flex items-center gap-2 text-base font-bold text-navy-900">
                 <TrendingUp className="h-4 w-4 text-teal-600" /> Best Months to Travel
               </h3>
-              <div className="mt-4 h-72">
+              <div className="mt-4 h-72 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={data.seasonal_trends}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Legend />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E4DC" />
+                    <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#57534E' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#57534E' }} />
+                    <Tooltip contentStyle={{ borderRadius: '14px', border: '1px solid #E8E4DC', fontSize: '12px' }} />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <Line
                       type="monotone"
                       dataKey="recommended_places"
                       name="Great Places to Visit"
-                      stroke="#0d9488"
+                      stroke="#0D5C54"
                       strokeWidth={3}
                       dot={{ r: 4 }}
                     />
@@ -148,7 +148,7 @@ export default function AnalyticsPage() {
                       type="monotone"
                       dataKey="trips"
                       name="Planned Trips"
-                      stroke="#25477e"
+                      stroke="#D97706"
                       strokeWidth={2}
                       dot={{ r: 3 }}
                     />
@@ -160,7 +160,7 @@ export default function AnalyticsPage() {
             {/* Budget Tiers */}
             <div className="card">
               <h3 className="text-base font-bold text-navy-900">Destinations by Daily Budget</h3>
-              <div className="mt-4 h-72">
+              <div className="mt-4 h-72 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -187,14 +187,17 @@ export default function AnalyticsPage() {
             {/* Avg Daily Cost by Category */}
             <div className="card">
               <h3 className="text-base font-bold text-navy-900">Average Daily Cost (₹) by Style</h3>
-              <div className="mt-4 h-72">
+              <div className="mt-4 h-72 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.by_category}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="category" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip formatter={(val) => `₹${Number(val).toLocaleString('en-IN')}`} />
-                    <Bar dataKey="avg_daily_cost_inr" name="Avg Daily Cost (₹)" fill="#25477e" radius={[6, 6, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E4DC" />
+                    <XAxis dataKey="category" tick={{ fontSize: 12, fill: '#57534E' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#57534E' }} />
+                    <Tooltip
+                      formatter={(val) => `₹${Number(val).toLocaleString('en-IN')}`}
+                      contentStyle={{ borderRadius: '14px', border: '1px solid #E8E4DC', fontSize: '12px' }}
+                    />
+                    <Bar dataKey="avg_daily_cost_inr" name="Avg Daily Cost (₹)" fill="#0F172A" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

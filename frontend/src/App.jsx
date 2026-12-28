@@ -40,13 +40,17 @@ export default function App() {
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/preferences" element={<ProtectedRoute><TravelPreferencesPage /></ProtectedRoute>} />
         <Route path="/destinations" element={<DestinationExplorerPage />} />
+        <Route path="/explore" element={<Navigate to="/destinations" replace />} />
         <Route path="/recommendations" element={<ProtectedRoute><RecommendationsPage /></ProtectedRoute>} />
         <Route path="/itinerary" element={<ProtectedRoute><ItineraryPlannerPage /></ProtectedRoute>} />
+        <Route path="/planner" element={<Navigate to="/itinerary" replace />} />
         <Route path="/budget" element={<BudgetPlannerPage />} />
         <Route path="/maps-weather" element={<MapsWeatherPage />} />
         <Route path="/chatbot" element={<ProtectedRoute><ChatbotPage /></ProtectedRoute>} />
         <Route path="/image-recognition" element={<ImageRecognitionPage />} />
+        <Route path="/photo-finder" element={<Navigate to="/image-recognition" replace />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/insights" element={<Navigate to="/analytics" replace />} />
         <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboardPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="/trips/:tripId" element={<ProtectedRoute><TripDetailPage /></ProtectedRoute>} />

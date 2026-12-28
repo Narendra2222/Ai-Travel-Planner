@@ -183,7 +183,7 @@ export default function ChatbotPage() {
   return (
     <DashboardLayout
       title="Ask AI"
-      subtitle="ChatGPT-style travel answers for routes, food, budgets, and daily plans"
+      subtitle="Ask anything about routes, local food, budgets, and day-by-day plans."
       actions={
         messages.length > 1 && (
           <button type="button" onClick={handleClearChat} className="btn-secondary h-9 py-0">
@@ -224,7 +224,7 @@ export default function ChatbotPage() {
         </div>
       )}
 
-      <div className="card flex h-[calc(100dvh-16rem)] min-h-[460px] max-h-[760px] flex-col overflow-hidden p-0">
+      <div className="card flex h-[calc(100dvh-18rem)] min-h-[440px] max-h-[720px] flex-col overflow-hidden p-0">
         {/* Chat Stream */}
         <div className="flex-1 space-y-5 overflow-y-auto px-3.5 py-4 sm:px-6 sm:py-5">
           {messages.map((msg, idx) => {
@@ -243,7 +243,7 @@ export default function ChatbotPage() {
             }
             return (
               <div key={idx} className="flex items-start gap-2.5 sm:gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-navy-900 text-white shadow-sm">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
                   <Sparkles className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -293,13 +293,13 @@ export default function ChatbotPage() {
 
           {sending && (
             <div className="flex items-start gap-2.5 sm:gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-navy-900 text-white shadow-sm">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
                 <Sparkles className="h-4 w-4 animate-pulse" />
               </span>
-              <div className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
-                <span className="h-2 w-2 animate-bounce rounded-full bg-teal-500 [animation-delay:-0.2s]" />
-                <span className="h-2 w-2 animate-bounce rounded-full bg-teal-500 [animation-delay:-0.1s]" />
-                <span className="h-2 w-2 animate-bounce rounded-full bg-teal-500" />
+              <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-3">
+                <span className="h-2 w-2 animate-bounce rounded-full bg-[#0D5C54] [animation-delay:-0.2s]" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-[#0D5C54] [animation-delay:-0.1s]" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-[#0D5C54]" />
               </div>
             </div>
           )}
@@ -325,19 +325,19 @@ export default function ChatbotPage() {
 
         {/* Composer */}
         <form onSubmit={handleSend} className="border-t border-slate-100 bg-white p-2.5 sm:p-3.5">
-          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 pl-3.5 pr-1.5 py-1.5 focus-within:border-navy-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-navy-100">
+          <div className="flex items-center gap-2 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] pl-4 pr-1.5 py-1.5 focus-within:border-[#0D5C54] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#EAF4F2]">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Message VoyageAI..."
-              className="min-w-0 flex-1 bg-transparent text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-sm text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-white shadow-sm transition hover:bg-navy-800 active:scale-95 disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95 disabled:opacity-40"
             >
               <Send className="h-4 w-4" />
             </button>

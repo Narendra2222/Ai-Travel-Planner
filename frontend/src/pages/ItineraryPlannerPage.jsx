@@ -16,7 +16,6 @@ import {
   Star,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
-import StatusBanner from '../components/StatusBanner';
 import aiClient from '../api/aiClient';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
@@ -246,7 +245,7 @@ export default function ItineraryPlannerPage() {
         plannedBudget: Number(form.budget_inr),
         transportMode: 'FLIGHT',
         weatherSummary: plan.weather?.summary || 'Weather unavailable at generation time',
-        notes: plan.ai_narrative || `Generated via ML & constraint engine (${plan.cluster_label})`,
+        notes: plan.ai_narrative || `Planned with VoyageAI for ${plan.destination}`,
         itineraryItems: items,
       });
       setSavedMsg(`Trip to ${plan.destination} saved! Opening trip details...`);
@@ -279,11 +278,6 @@ export default function ItineraryPlannerPage() {
         )
       }
     >
-      <StatusBanner
-        phase="Easy Planning"
-        message="Pick a city (or leave it blank for our top match) to generate a complete day-by-day plan you can save and edit anytime."
-      />
-
       {error && (
         <div className="mb-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -420,8 +414,8 @@ export default function ItineraryPlannerPage() {
         <div className="space-y-5">
           <div className="card flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-600">
-                ML Suitability: {plan.suitability_percent}% · {plan.cluster_label}
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54]">
+                {plan.suitability_percent}% match for your trip
               </span>
               <h2 className="mt-1 flex items-center gap-2 text-2xl font-extrabold text-navy-900">
                 <MapPin className="h-5 w-5 text-navy-700" /> {plan.destination}, {plan.country}

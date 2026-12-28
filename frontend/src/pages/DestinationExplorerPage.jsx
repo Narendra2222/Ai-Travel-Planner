@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Search, AlertCircle, Loader2, Globe, Sparkles, MapPin, CalendarPlus, Plus, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -191,26 +191,15 @@ export default function DestinationExplorerPage() {
     <div className="flex min-h-screen flex-col bg-[#FAF9F6]">
       <Navbar />
       <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0D5C54]">
-              Curated Atlas
-            </p>
-            <h1 className="mt-1 font-editorial text-4xl font-normal text-[#0F172A] sm:text-5xl">
-              Explore <span className="italic text-[#0D5C54]">Places</span>
-            </h1>
-            <p className="mt-1.5 text-sm text-[#57534E]">
-              Browse {destinations.length} curated destinations by style, season, or budget—or search anywhere worldwide.
-            </p>
-          </div>
-          <div className="flex w-full gap-2 sm:w-auto">
-            <Link to="/chatbot" className="btn-soft-teal flex-1 justify-center sm:flex-none">
-              <Sparkles className="h-4 w-4" /> Ask AI
-            </Link>
-            <Link to="/maps-weather" className="btn-secondary flex-1 justify-center sm:flex-none">
-              <Globe className="h-4 w-4" /> Map Search
-            </Link>
-          </div>
+        <div className="mb-8 border-b border-[#E8E4DC]/80 pb-6">
+          <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
+            Explore Places
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-[#57534E] sm:text-[15px]">
+            {destinations.length > 0
+              ? `Browse ${destinations.length} curated destinations by style, season, or budget—or search anywhere worldwide.`
+              : 'Discover destinations by style, season, or budget—or search anywhere worldwide.'}
+          </p>
         </div>
 
         {error && (

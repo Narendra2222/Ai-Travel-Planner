@@ -16,11 +16,18 @@
   h1, h2, h3, h4 {
     @apply tracking-tight;
   }
+  .font-editorial {
+    font-family: "Instrument Serif", Georgia, Cambria, "Times New Roman", serif;
+    font-weight: 400;
+    letter-spacing: 0.005em;
+  }
 }
 
 @layer components {
   .font-editorial {
     font-family: "Instrument Serif", Georgia, Cambria, "Times New Roman", serif;
+    font-weight: 400;
+    letter-spacing: 0.005em;
   }
   .btn-primary {
     @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-[#0D5C54] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#09423C] hover:shadow active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/30 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;

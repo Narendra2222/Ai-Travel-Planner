@@ -46,6 +46,7 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [destinations, setDestinations] = useState([]);
   const [editingId, setEditingId] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [form, setForm] = useState(EMPTY_DEST);
@@ -173,11 +174,11 @@ export default function AdminDashboardPage() {
     try {
       if (editingId) {
         const { data } = await apiClient.put(`/admin/destinations/${editingId}`, payload);
-        setSuccess(`Updated "${data.name}, ${data.country}" in MySQL.`);
+        setSuccess(`Updated "${data.name}, ${data.country}".`);
         setEditingId(null);
       } else {
         const { data } = await apiClient.post('/admin/destinations', payload);
-        setSuccess(`Added "${data.name}, ${data.country}" to MySQL!`);
+        setSuccess(`Added "${data.name}, ${data.country}"!`);
       }
       setForm(EMPTY_DEST);
       loadAll();
@@ -212,12 +213,12 @@ export default function AdminDashboardPage() {
   };
 
   const handleDelete = async (d) => {
-    if (!window.confirm(`Delete "${d.name}, ${d.country}" from MySQL?`)) return;
     setError('');
     setSuccess('');
     try {
       await apiClient.delete(`/admin/destinations/${d.id}`);
       setSuccess(`Deleted "${d.name}".`);
+      setConfirmDeleteId(null);
       loadAll();
     } catch (err) {
       setError(err.message);
@@ -266,7 +267,7 @@ export default function AdminDashboardPage() {
             <p className="mt-2 font-display text-2xl font-bold text-navy-900 sm:mt-3 sm:text-3xl">
               {stats ? stats[key] : '—'}
             </p>
-            <p className="mt-1 hidden text-xs text-slate-400 sm:block">Live count from MySQL</p>
+            <p className="mt-1 hidden text-xs text-[#57534E] sm:block">Live catalog count</p>
           </div>
         ))}
       </div>
@@ -311,7 +312,7 @@ export default function AdminDashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-navy-900">
-              {editingId ? `Update Destination (#${editingId})` : 'Add New Destination to MySQL'}
+              {editingId ? `Update Destination (#${editingId})` : 'Add New Destination'}
             </h2>
             <p className="text-xs text-slate-500">
               Enter a name & click Auto-fill GPS to fetch coordinates from OpenStreetMap automatically.
@@ -475,13 +476,23 @@ export default function AdminDashboardPage() {
                 >
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(d)}
-                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-rose-200 bg-white px-2 text-xs font-semibold text-rose-600 active:scale-95"
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
-                </button>
+                {confirmDeleteId === d.id ? (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(d)}
+                    className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-rose-600 px-2 text-xs font-semibold text-white active:scale-95"
+                  >
+                    Confirm
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(d.id)}
+                    className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-rose-200 bg-white px-2 text-xs font-semibold text-rose-600 active:scale-95"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </button>
+                )}
               </div>
             </li>
           ))}
@@ -539,9 +550,28 @@ export default function AdminDashboardPage() {
                       <button onClick={() => handleEdit(d)} className="rounded-lg p-1.5 text-slate-500 hover:bg-navy-50 hover:text-navy-900" title="Edit destination">
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button onClick={() => handleDelete(d)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete destination">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {confirmDeleteId === d.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(d)}
+                            className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="rounded-full border border-[#E8E4DC] px-2 py-1 text-[11px] font-semibold text-[#57534E]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button onClick={() => setConfirmDeleteId(d.id)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete destination">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

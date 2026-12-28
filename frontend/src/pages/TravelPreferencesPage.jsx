@@ -86,7 +86,7 @@ export default function TravelPreferencesPage() {
         accommodationPreference: prefs.accommodationPreference,
         preferredSeason: prefs.preferredSeason,
       });
-      setSavedNotice('Preferences saved securely to MySQL.');
+      setSavedNotice('Your travel preferences have been saved.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -96,8 +96,8 @@ export default function TravelPreferencesPage() {
 
   return (
     <DashboardLayout
-      title="My Preferences"
-      subtitle="Save your starting city, budget, and favorite travel styles"
+      title="Settings"
+      subtitle="Save your starting city, typical budget, and favorite travel styles."
     >
       {error && (
         <div className="mb-6 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -106,7 +106,7 @@ export default function TravelPreferencesPage() {
         </div>
       )}
       {savedNotice && (
-        <div className="mb-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="mb-6 flex items-center gap-2 rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2] px-4 py-3 text-sm text-[#0D5C54]">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {savedNotice}
         </div>
@@ -162,7 +162,7 @@ export default function TravelPreferencesPage() {
                 step="5000"
                 value={prefs.budgetAmount}
                 onChange={(e) => setPrefs({ ...prefs, budgetAmount: Number(e.target.value) })}
-                className="w-full accent-navy-900"
+                className="editorial-range"
               />
             </div>
 
@@ -255,8 +255,8 @@ export default function TravelPreferencesPage() {
                     onClick={() => toggleInterest(interest)}
                     className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
                       active
-                        ? 'bg-navy-900 text-white shadow-sm'
-                        : 'border border-slate-200 bg-white text-slate-600 hover:border-navy-300'
+                        ? 'bg-[#0F172A] text-white shadow-sm'
+                        : 'border border-[#E8E4DC] bg-white text-[#57534E] hover:border-[#0D5C54]/40'
                     }`}
                   >
                     {interest}
