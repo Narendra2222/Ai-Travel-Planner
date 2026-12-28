@@ -30,6 +30,26 @@ const CENTER_LINKS = [
   { to: '/recommendations', label: 'Smart Picks', aliases: [] },
 ];
 
+// Prefetch lazy route chunks on hover/focus/touch so navigation feels instantaneous
+const prefetchedRoutes = new Set();
+const ROUTE_LOADERS = {
+  '/': () => import('../pages/HomePage'),
+  '/destinations': () => import('../pages/DestinationExplorerPage'),
+  '/itinerary': () => import('../pages/ItineraryPlannerPage'),
+  '/budget': () => import('../pages/BudgetPlannerPage'),
+  '/maps-weather': () => import('../pages/MapsWeatherPage'),
+  '/recommendations': () => import('../pages/RecommendationsPage'),
+  '/chatbot': () => import('../pages/ChatbotPage'),
+  '/dashboard': () => import('../pages/DashboardPage'),
+};
+function prefetchRoute(path) {
+  if (prefetchedRoutes.has(path)) return;
+  const loader = ROUTE_LOADERS[path];
+  if (!loader) return;
+  prefetchedRoutes.add(path);
+  loader().catch(() => prefetchedRoutes.delete(path));
+}
+
 export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -126,7 +146,14 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
         {/* Center: Compact white pill nav container with ONLY 5 core user-friendly pages */}
         <div className="hidden items-center gap-0.5 rounded-full border border-[#E8E4DC] bg-white p-1 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] lg:flex xl:gap-1">
           {CENTER_LINKS.map((link) => (
-            <Link key={link.to} to={link.to} className={pillClass(isLinkActive(link))}>
+            <Link
+              key={link.to}
+              to={link.to}
+              onMouseEnter={() => prefetchRoute(link.to)}
+              onFocus={() => prefetchRoute(link.to)}
+              onTouchStart={() => prefetchRoute(link.to)}
+              className={pillClass(isLinkActive(link))}
+            >
               {link.label}
             </Link>
           ))}
@@ -137,6 +164,8 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           <button
             type="button"
             onClick={handleAskAi}
+            onMouseEnter={() => prefetchRoute('/chatbot')}
+            onFocus={() => prefetchRoute('/chatbot')}
             className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3.5 text-[13px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-[0.98]"
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />

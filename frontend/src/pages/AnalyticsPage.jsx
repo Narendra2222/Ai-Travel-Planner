@@ -25,18 +25,18 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadLive = () => {
+  const loadLive = (forceFresh = false) => {
     setLoading(true);
     setError('');
     apiClient
-      .get('/analytics/live')
+      .get('/analytics/live', forceFresh ? { skipCache: true } : undefined)
       .then(({ data: res }) => setData(res))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
-    loadLive();
+    loadLive(false);
   }, []);
 
   return (
@@ -44,7 +44,7 @@ export default function AnalyticsPage() {
       title="Travel Insights"
       subtitle="Live stats calculated in real time from your destinations, saved trips, and expenses"
       actions={
-        <button onClick={loadLive} disabled={loading} className="btn-primary h-9 py-0">
+        <button onClick={() => loadLive(true)} disabled={loading} className="btn-primary h-9 py-0">
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </button>

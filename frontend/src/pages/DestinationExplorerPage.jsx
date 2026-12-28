@@ -180,7 +180,6 @@ export default function DestinationExplorerPage() {
   );
   const [categories, setCategories] = useState(BASE_CATEGORIES);
   const [allCatalog, setAllCatalog] = useState([]);
-  const [destinations, setDestinations] = useState([]);
   const [worldResults, setWorldResults] = useState(() =>
     qParam ? [] : readDraft('explore_world_results', userId, [])
   );
@@ -231,87 +230,89 @@ export default function DestinationExplorerPage() {
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
 
-  // Load distinct categories (preserving base ordered pills) + full catalog for instant autocomplete & Near Me distance calc
+  // Load full catalog ONCE (cached in apiClient + sessionStorage) and derive categories + instant 0ms filters
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
     apiClient
-      .get('/destinations/categories')
+      .get('/destinations')
       .then(({ data }) => {
-        const incoming = Array.isArray(data) ? data : [];
+        if (!active) return;
+        const list = Array.isArray(data) ? data : [];
+        setAllCatalog(list);
         const merged = [...BASE_CATEGORIES];
-        incoming.forEach((c) => {
+        list.forEach((d) => {
+          const c = d?.category;
           if (c && !merged.some((m) => m.toLowerCase() === String(c).toLowerCase())) {
             merged.push(c);
           }
         });
         setCategories(merged);
       })
-      .catch(() => {});
-
-    apiClient
-      .get('/destinations')
-      .then(({ data }) => setAllCatalog(Array.isArray(data) ? data : []))
-      .catch(() => {});
+      .catch((err) => {
+        if (active) {
+          setAllCatalog([]);
+          setError(err.message);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Load destinations filtered by query + category
+  // Instant (0ms) client-side filtering — zero network wait per keystroke
+  const destinations = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const activeCat = (category || 'All').toLowerCase();
+    return allCatalog.filter((d) => {
+      if (activeCat !== 'all' && String(d.category || '').toLowerCase() !== activeCat) {
+        return false;
+      }
+      if (q) {
+        const hay = `${d.name || ''} ${d.country || ''} ${d.category || ''} ${d.description || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allCatalog, query, category]);
+
+  // Fast debounced (200ms) live worldwide search with AbortController cancelling stale requests
   useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setWorldResults([]);
+      setWorldLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
     let active = true;
     const timer = setTimeout(() => {
-      setLoading(true);
-      setError('');
-      const params = {};
-      if (query.trim()) params.q = query.trim();
-      if (category && category !== 'All') params.category = category;
-
+      setWorldLoading(true);
       apiClient
-        .get('/destinations', { params })
+        .get('/destinations/search-worldwide', {
+          params: { q: trimmed },
+          signal: controller.signal,
+        })
         .then(({ data }) => {
-          if (active) setDestinations(Array.isArray(data) ? data : []);
+          if (active) setWorldResults(Array.isArray(data) ? data : []);
         })
         .catch((err) => {
-          if (active) {
-            setDestinations([]);
-            setError(err.message);
-          }
+          if (!active || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
+          setWorldResults([]);
         })
         .finally(() => {
-          if (active) setLoading(false);
+          if (active) setWorldLoading(false);
         });
     }, 200);
 
     return () => {
       active = false;
       clearTimeout(timer);
-    };
-  }, [query, category]);
-
-  // Debounced (300ms) live worldwide search
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setWorldResults([]);
-      setWorldLoading(false);
-      return;
-    }
-    let active = true;
-    const timer = setTimeout(() => {
-      setWorldLoading(true);
-      apiClient
-        .get('/destinations/search-worldwide', { params: { q: trimmed } })
-        .then(({ data }) => {
-          if (active) setWorldResults(Array.isArray(data) ? data : []);
-        })
-        .catch(() => {
-          if (active) setWorldResults([]);
-        })
-        .finally(() => {
-          if (active) setWorldLoading(false);
-        });
-    }, 300);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
+      controller.abort();
     };
   }, [query]);
 
@@ -436,7 +437,6 @@ export default function DestinationExplorerPage() {
       const { data: created } = await apiClient.post('/admin/destinations/quick-add', {
         query: place.name,
       });
-      setDestinations((prev) => [created, ...prev]);
       setAllCatalog((prev) => [created, ...prev]);
       setNotice(
         `Added "${created.name}, ${created.country}"` +

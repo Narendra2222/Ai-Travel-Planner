@@ -12,18 +12,23 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Worldwide place geocoding service.
  * Uses Geoapify Geocoding API when GEOAPIFY_API_KEY / app.geoapify.api-key is configured,
  * and falls back automatically to OpenStreetMap Nominatim when blank or unavailable.
- * Enriches every result in parallel with a real destination photo and a realistic estimated daily cost (INR).
+ * Uses a fast in-memory TTL cache and bounded parallel photo enrichment so searches respond quickly.
  */
 @Service
 public class GeocodingService {
 
     private static final Logger log = LoggerFactory.getLogger(GeocodingService.class);
+    private static final long CACHE_TTL_MS = 15 * 60 * 1000L; // 15 minutes
+    private static final int MAX_CACHE_ENTRIES = 200;
 
     public record PlaceResult(
             String displayName,
@@ -36,10 +41,13 @@ public class GeocodingService {
             int estimatedDailyCostInr
     ) {}
 
+    private record CacheEntry(List<PlaceResult> results, long timestampMs) {}
+
     private final RestClient geoapifyClient;
     private final RestClient nominatimClient;
     private final String geoapifyApiKey;
     private final DestinationImageService imageService;
+    private final Map<String, CacheEntry> searchCache = new ConcurrentHashMap<>();
 
     public GeocodingService(
             @Value("${app.geoapify.api-key:}") String geoapifyApiKey,
@@ -49,8 +57,8 @@ public class GeocodingService {
         this.imageService = imageService;
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(5));
-        factory.setReadTimeout(Duration.ofSeconds(10));
+        factory.setConnectTimeout(Duration.ofSeconds(4));
+        factory.setReadTimeout(Duration.ofSeconds(6));
 
         this.geoapifyClient = RestClient.builder()
                 .baseUrl("https://api.geoapify.com")
@@ -74,6 +82,13 @@ public class GeocodingService {
             return List.of();
         }
         String trimmed = query.trim();
+        String cacheKey = trimmed.toLowerCase(Locale.ROOT);
+        long now = System.currentTimeMillis();
+
+        CacheEntry cached = searchCache.get(cacheKey);
+        if (cached != null && now - cached.timestampMs() < CACHE_TTL_MS) {
+            return cached.results();
+        }
 
         // 1. Primary: Geoapify Geocoding API (fast, accurate, high free quota)
         List<PlaceResult> rawHits = List.of();
@@ -90,27 +105,49 @@ public class GeocodingService {
             return List.of();
         }
 
-        // Fetch real photo for every searched place in parallel (best-effort, fast)
+        // Fetch real photo in parallel with a tight 2.5s cap so searches never stall for 5+ seconds
         List<CompletableFuture<PlaceResult>> futures = rawHits.stream()
-                .map(p -> CompletableFuture.supplyAsync(() -> {
-                    String img = imageService.findImageUrl(p.name(), p.country()).orElse(null);
+                .map(p -> {
                     int dailyEst = estimateDailyCostInr(p.country(), p.name());
-                    return new PlaceResult(
+                    PlaceResult fallback = new PlaceResult(
                             p.displayName(),
                             p.name(),
                             p.country(),
                             p.latitude(),
                             p.longitude(),
                             p.type(),
-                            img,
+                            null,
                             dailyEst
                     );
-                }))
+                    return CompletableFuture.supplyAsync(() -> {
+                        String img = imageService.findImageUrl(p.name(), p.country()).orElse(null);
+                        return new PlaceResult(
+                                p.displayName(),
+                                p.name(),
+                                p.country(),
+                                p.latitude(),
+                                p.longitude(),
+                                p.type(),
+                                img,
+                                dailyEst
+                        );
+                    }).completeOnTimeout(fallback, 2500, TimeUnit.MILLISECONDS)
+                            .exceptionally(ex -> fallback);
+                })
                 .toList();
 
-        return futures.stream()
+        List<PlaceResult> enriched = futures.stream()
                 .map(CompletableFuture::join)
                 .toList();
+
+        if (searchCache.size() >= MAX_CACHE_ENTRIES) {
+            searchCache.entrySet().removeIf(e -> now - e.getValue().timestampMs() >= CACHE_TTL_MS);
+            if (searchCache.size() >= MAX_CACHE_ENTRIES) {
+                searchCache.clear();
+            }
+        }
+        searchCache.put(cacheKey, new CacheEntry(enriched, now));
+        return enriched;
     }
 
     private int estimateDailyCostInr(String country, String name) {
