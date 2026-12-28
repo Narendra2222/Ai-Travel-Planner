@@ -79,6 +79,14 @@ class ItineraryRequest(BaseModel):
     season: str = Field(default="Winter")
 
 
+class NearbyPlacesRequest(BaseModel):
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    radius_km: int = Field(default=25, ge=2, le=100)
+    limit: int = Field(default=12, ge=3, le=20)
+    category: Optional[str] = Field(default="", max_length=60)
+
+
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     r = 6371.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -269,7 +277,7 @@ class AITravelAssistantService:
         return None
 
     async def _fetch_real_places(
-        self, lat: float, lon: float, category: str, limit: int = 24
+        self, lat: float, lon: float, category: str, limit: int = 24, radius_m: int = 20000
     ) -> List[dict]:
         """Fetches iconic, famous, and trending attractions around (lat, lon) via Geoapify Places API."""
         if not self.geoapify_key:
@@ -293,7 +301,7 @@ class AITravelAssistantService:
                         params={
                             "categories": famous_cats,
                             "conditions": "named",
-                            "filter": f"circle:{lon},{lat},20000",
+                            "filter": f"circle:{lon},{lat},{radius_m}",
                             "lang": "en",
                             "limit": "50",
                             "apiKey": self.geoapify_key,
@@ -305,7 +313,7 @@ class AITravelAssistantService:
                         params={
                             "categories": ",".join(extra_cats),
                             "conditions": "named",
-                            "filter": f"circle:{lon},{lat},20000",
+                            "filter": f"circle:{lon},{lat},{radius_m}",
                             "lang": "en",
                             "limit": "25",
                             "apiKey": self.geoapify_key,
@@ -503,6 +511,111 @@ class AITravelAssistantService:
 
         self._wiki_cache[cache_key] = result
         return result
+
+    async def _reverse_geocode(self, lat: float, lon: float) -> dict:
+        """Resolves a GPS coordinate to city/state/country (Geoapify primary, Nominatim fallback)."""
+        if self.geoapify_key:
+            try:
+                async with httpx.AsyncClient(timeout=8.0) as client:
+                    r = await client.get(
+                        "https://api.geoapify.com/v1/geocode/reverse",
+                        params={
+                            "lat": lat,
+                            "lon": lon,
+                            "format": "json",
+                            "lang": "en",
+                            "apiKey": self.geoapify_key,
+                        },
+                    )
+                    if r.status_code == 200:
+                        hits = r.json().get("results") or []
+                        if hits:
+                            h = hits[0]
+                            city = str(h.get("city") or h.get("town") or h.get("county") or h.get("district") or h.get("state_district") or "").strip()
+                            state = str(h.get("state") or "").strip()
+                            country = str(h.get("country") or "").strip()
+                            label = ", ".join(p for p in (city, state, country) if p) or "Your Current Area"
+                            return {"city": city or state or "Your Area", "state": state, "country": country, "label": label}
+            except Exception:
+                pass
+        try:
+            async with httpx.AsyncClient(timeout=6.0) as client:
+                r = await client.get(
+                    "https://nominatim.openstreetmap.org/reverse",
+                    params={"lat": lat, "lon": lon, "format": "jsonv2"},
+                    headers={"User-Agent": "VoyageAI-SmartTravelPlanner/1.0"},
+                )
+                if r.status_code == 200:
+                    addr = r.json().get("address") or {}
+                    city = str(addr.get("city") or addr.get("town") or addr.get("village") or addr.get("county") or "").strip()
+                    state = str(addr.get("state") or "").strip()
+                    country = str(addr.get("country") or "").strip()
+                    label = ", ".join(p for p in (city, state, country) if p) or "Your Current Area"
+                    return {"city": city or state or "Your Area", "state": state, "country": country, "label": label}
+        except Exception:
+            pass
+        return {"city": "Your Area", "state": "", "country": "", "label": "Your Current Area"}
+
+    async def get_nearby_places(self, req: NearbyPlacesRequest) -> dict:
+        """Returns real nearby top attractions, weather, Wikipedia facts, and photos around the user's GPS point."""
+        radius_m = int(req.radius_km * 1000)
+        location_info, weather, real_places = await asyncio.gather(
+            self._reverse_geocode(req.latitude, req.longitude),
+            self._fetch_weather(req.latitude, req.longitude),
+            self._fetch_real_places(
+                req.latitude,
+                req.longitude,
+                req.category or "",
+                limit=req.limit,
+                radius_m=radius_m,
+            ),
+        )
+        city_label = location_info["city"]
+
+        # Annotate exact straight-line distance from user's location and enrich photos + Wikipedia summaries
+        photo_sem = asyncio.Semaphore(6)
+        wiki_sem = asyncio.Semaphore(5)
+
+        async def _safe_photo(p_name: str) -> Optional[str]:
+            async with photo_sem:
+                return await self._fetch_place_photo(p_name, city_label)
+
+        async def _safe_wiki(p_name: str) -> Optional[dict]:
+            async with wiki_sem:
+                return await asyncio.to_thread(self._fetch_wiki_info_sync, p_name, city_label)
+
+        photos, wikis = await asyncio.gather(
+            asyncio.gather(*(_safe_photo(p["name"]) for p in real_places)),
+            asyncio.gather(*(_safe_wiki(p["name"]) for p in real_places)),
+        )
+
+        enriched: List[dict] = []
+        for p, photo_url, wiki_info in zip(real_places, photos, wikis):
+            dist_km = round(haversine_km(req.latitude, req.longitude, p["latitude"], p["longitude"]), 1)
+            directions_url = (
+                f"https://www.google.com/maps/dir/?api=1"
+                f"&origin={req.latitude},{req.longitude}"
+                f"&destination={p['latitude']},{p['longitude']}"
+                f"&travelmode=driving"
+            )
+            enriched.append({
+                **p,
+                "distance_km": dist_km,
+                "imageUrl": photo_url,
+                "wikiSummary": wiki_info["summary"] if wiki_info else None,
+                "wikiUrl": wiki_info["url"] if wiki_info else None,
+                "directions_url": directions_url,
+            })
+
+        # Sort closest landmarks first while keeping Wikipedia/iconic places prominent
+        enriched.sort(key=lambda x: (0 if x.get("wikiUrl") or x.get("imageUrl") else 1, x["distance_km"]))
+
+        return {
+            "location": location_info,
+            "radius_km": req.radius_km,
+            "weather": weather,
+            "places": enriched,
+        }
 
     def _cluster_places_by_zone(self, places: List[dict], num_days: int) -> List[List[dict]]:
         """Groups landmarks into contiguous geographic zones around their centroid so each day avoids zig-zagging."""

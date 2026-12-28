@@ -32,6 +32,7 @@ import { useAuth } from '../context/AuthContext';
 
 const FILTER_PILLS = ['All Places', 'Culture', 'Heritage', 'Under ₹15k/day', 'Saved'];
 const QUICK_HERO_PILLS = [
+  { label: 'Near Me', type: 'route', value: '/destinations?nearby=1' },
   { label: 'Kyoto', type: 'search', value: 'Kyoto' },
   { label: 'Agra', type: 'search', value: 'Agra' },
   { label: 'Paris', type: 'search', value: 'Paris' },
@@ -235,6 +236,10 @@ export default function HomePage() {
   };
 
   const handleQuickPill = (pill) => {
+    if (pill.type === 'route') {
+      navigate(pill.value);
+      return;
+    }
     if (pill.type === 'search') {
       setHeroQuery(pill.value);
       setActiveFilter('All Places');

@@ -15,6 +15,7 @@ import {
   Maximize2,
   Sparkles,
   CalendarPlus,
+  LocateFixed,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import apiClient from '../api/apiClient';
@@ -99,6 +100,7 @@ export default function MapsWeatherPage() {
   const [worldQuery, setWorldQuery] = useState(() => readDraft('map_world_query', userId, ''));
   const [worldResults, setWorldResults] = useState(() => readDraft('map_world_results', userId, []));
   const [searchingWorld, setSearchingWorld] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [weather, setWeather] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState('');
@@ -202,6 +204,41 @@ export default function MapsWeatherPage() {
     setWorldResults([]);
   };
 
+  const handleLocateMe = () => {
+    setError('');
+    if (!navigator.geolocation) {
+      setError('Your browser does not support location detection.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const myPin = {
+          id: 'my-current-location',
+          name: 'My Current Location',
+          country: 'GPS Position',
+          category: 'Current Location',
+          bestSeason: 'Live weather',
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          isWorldwide: true,
+        };
+        selectAndFocus(myPin);
+        setWorldMsg('Showing live weather and distances from your current location.');
+        setLocating(false);
+      },
+      (geoErr) => {
+        setLocating(false);
+        setError(
+          geoErr.code === 1
+            ? 'Location permission was denied. Allow location access in your browser to use My Location.'
+            : 'Could not detect your location right now.'
+        );
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+    );
+  };
+
   const distanceKm = selected && compareWith ? Math.round(haversineKm(selected, compareWith)) : 0;
 
   return (
@@ -233,10 +270,21 @@ export default function MapsWeatherPage() {
               className="input-field pl-10"
             />
           </div>
-          <button type="submit" disabled={searchingWorld} className="btn-primary px-5">
-            {searchingWorld ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            Find Place
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleLocateMe}
+              disabled={locating}
+              className="btn-soft-teal flex-1 justify-center px-4 sm:flex-none"
+            >
+              {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+              <span>My Location</span>
+            </button>
+            <button type="submit" disabled={searchingWorld} className="btn-primary flex-1 justify-center px-5 sm:flex-none">
+              {searchingWorld ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              Find Place
+            </button>
+          </div>
         </div>
 
         {worldResults.length > 0 && (

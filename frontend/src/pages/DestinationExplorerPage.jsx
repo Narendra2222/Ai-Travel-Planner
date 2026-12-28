@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Search, AlertCircle, Loader2, Globe, Sparkles, MapPin, CalendarPlus, Plus, X } from 'lucide-react';
+import { Search, AlertCircle, Loader2, Globe, Sparkles, MapPin, CalendarPlus, Plus, X, LocateFixed } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import MobileBottomNav from '../components/MobileBottomNav';
 import DestinationCard from '../components/DestinationCard';
+import NearbyPlacesCard from '../components/NearbyPlacesCard';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { readDraft, writeDraft } from '../hooks/usePersistedState';
@@ -15,7 +16,9 @@ export default function DestinationExplorerPage() {
   const { isAuthenticated, user } = useAuth();
   const userId = user?.id;
   const qParam = searchParams.get('q') || '';
+  const nearbyParam = searchParams.get('nearby') === '1';
 
+  const [showNearby, setShowNearby] = useState(nearbyParam);
   const [query, setQuery] = useState(() => qParam || readDraft('explore_query', userId, ''));
   const [category, setCategory] = useState(() =>
     qParam ? 'All' : readDraft('explore_category', userId, 'All')
@@ -215,26 +218,40 @@ export default function DestinationExplorerPage() {
           </div>
         )}
 
-        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="relative w-full md:max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search any city or place worldwide..."
-              className="input-field pl-10 pr-10"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-2 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-navy-900"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex w-full gap-2 md:max-w-lg">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search any city or place worldwide..."
+                className="input-field pl-10 pr-10"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-2 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-navy-900"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowNearby((v) => !v)}
+              className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition active:scale-95 ${
+                showNearby
+                  ? 'bg-[#0D5C54] text-white shadow-sm'
+                  : 'border border-[#D2E7E3] bg-[#EAF4F2] text-[#0D5C54] hover:bg-[#D2E7E3]'
+              }`}
+            >
+              <LocateFixed className="h-4 w-4" />
+              <span>Near Me</span>
+            </button>
           </div>
 
           <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar md:flex-wrap md:overflow-visible">
@@ -253,6 +270,10 @@ export default function DestinationExplorerPage() {
             ))}
           </div>
         </div>
+
+        {showNearby && (
+          <NearbyPlacesCard catalog={destinations} onClose={() => setShowNearby(false)} />
+        )}
 
         {loading ? (
           <div className="flex items-center justify-center py-20 text-navy-700">

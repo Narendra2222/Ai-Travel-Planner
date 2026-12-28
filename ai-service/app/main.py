@@ -13,7 +13,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 load_dotenv(ROOT / ".env")
 load_dotenv(ROOT.parent / "backend" / ".env", override=False)
 
-from app.ai_service import AITravelAssistantService, ChatRequest, ItineraryRequest
+from app.ai_service import (
+    AITravelAssistantService,
+    ChatRequest,
+    ItineraryRequest,
+    NearbyPlacesRequest,
+)
 from app.dl_service import DeepLearningImageService
 from app.ml_service import MLRecommendationService, RecommendRequest
 
@@ -145,3 +150,8 @@ async def generate_itinerary(req: ItineraryRequest):
     if not ml_service.is_ready:
         raise HTTPException(status_code=503, detail="ML models are not trained yet.")
     return await ai_service.generate_itinerary(req)
+
+
+@app.post("/api/ai/nearby-places")
+async def nearby_places(req: NearbyPlacesRequest):
+    return await ai_service.get_nearby_places(req)
