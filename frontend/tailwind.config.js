@@ -14,10 +14,18 @@ export default {
           600: '#25477e',
           700: '#1c3663',
           800: '#15294b',
-          900: '#0f1f3a',
+          900: '#0f172a',
           950: '#091326',
         },
+        brand: {
+          50: '#eff6ff',
+          100: '#dbeafe',
+          500: '#3b82f6',
+          600: '#2563eb',
+          700: '#1d4ed8',
+        },
         tealaccent: {
+          50: '#f0fdfa',
           500: '#0d9488',
           600: '#0f766e',
         },
@@ -27,8 +35,8 @@ export default {
         display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        card: '0 4px 24px -4px rgba(15, 31, 58, 0.08)',
-        'card-hover': '0 16px 36px -8px rgba(15, 31, 58, 0.16)',
+        card: '0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03)',
+        'card-hover': '0 10px 25px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -6px rgba(15, 23, 42, 0.06)',
       },
       animation: {
         'fade-in-up': 'fadeInUp 0.55s ease-out both',

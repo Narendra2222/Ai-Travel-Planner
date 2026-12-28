@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   SlidersHorizontal,
@@ -13,24 +13,27 @@ import {
   BarChart3,
   ShieldCheck,
   User,
+  Settings,
   PanelLeftClose,
   PanelLeftOpen,
   LogOut,
   LogIn,
   Home,
+  Bell,
   Menu,
   X,
 } from 'lucide-react';
 import MobileBottomNav from './MobileBottomNav';
 import { useAuth } from '../context/AuthContext';
+import apiClient from '../api/apiClient';
 
 const navSections = [
   {
     heading: 'Plan Your Trip',
     links: [
-      { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
+      { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, match: 'exact' },
       { to: '/destinations', label: 'Explore Places', icon: Compass },
-      { to: '/preferences', label: 'My Preferences', icon: SlidersHorizontal },
+      { to: '/preferences', label: 'My Preferences', icon: SlidersHorizontal, match: 'preferences' },
       { to: '/itinerary', label: 'Trip Planner', icon: CalendarDays },
       { to: '/budget', label: 'Budget & Expenses', icon: Wallet },
       { to: '/maps-weather', label: 'Maps & Weather', icon: MapPin },
@@ -49,126 +52,245 @@ const navSections = [
     heading: 'Account',
     links: [
       { to: '/profile', label: 'Saved Trips & Profile', icon: User },
+      { to: '/preferences?section=settings', label: 'Settings', icon: Settings, match: 'settings' },
       { to: '/admin', label: 'Admin', icon: ShieldCheck, adminOnly: true },
     ],
   },
 ];
 
-export default function DashboardLayout({ title, subtitle, children, actions }) {
+function getInitials(name) {
+  if (!name) return 'VA';
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function isLinkActive(link, location) {
+  const path = location.pathname;
+  const search = location.search || '';
+  if (link.match === 'exact') return path === link.to;
+  if (link.match === 'preferences') return path === '/preferences' && !search.includes('section=settings');
+  if (link.match === 'settings') return path === '/preferences' && search.includes('section=settings');
+  const base = link.to.split('?')[0];
+  return path === base || (base !== '/' && path.startsWith(`${base}/`));
+}
+
+export default function DashboardLayout({
+  title,
+  subtitle,
+  children,
+  actions,
+  notifications: externalNotifications,
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, isAuthenticated, logout } = useAuth();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [autoNotifs, setAutoNotifs] = useState(null);
+  const notifRef = useRef(null);
+
+  const location = useLocation();
   const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
 
   const role = String(user?.role || '').toUpperCase();
   const isAdmin = isAuthenticated && (role === 'ADMIN' || role === 'ROLE_ADMIN');
+  const initials = getInitials(user?.name);
+
+  // Close notification popover on outside click
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onClick = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [notifOpen]);
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  // Lazily load real reminders for notification bell only when opened on pages that don't pass them
+  const handleToggleNotif = () => {
+    const next = !notifOpen;
+    setNotifOpen(next);
+    if (next && !externalNotifications && isAuthenticated && autoNotifs === null) {
+      Promise.all([
+        apiClient.get('/trips').catch(() => ({ data: [] })),
+        apiClient.get('/saved-destinations').catch(() => ({ data: [] })),
+      ]).then(([tRes, sRes]) => {
+        const items = [];
+        const today = new Date().toISOString().slice(0, 10);
+        const upcoming = (tRes.data || []).filter(
+          (t) => t.startDate >= today && t.status !== 'CANCELLED' && t.status !== 'COMPLETED'
+        );
+        if (upcoming.length > 0) {
+          upcoming.sort((a, b) => a.startDate.localeCompare(b.startDate));
+          const first = upcoming[0];
+          items.push({
+            id: `trip-${first.id}`,
+            title: `Upcoming: ${first.destinationName}`,
+            detail: `Departs ${first.startDate} · ${first.numTravelers} traveler${first.numTravelers > 1 ? 's' : ''}`,
+            to: `/trips/${first.id}`,
+          });
+        }
+        const savedCount = (sRes.data || []).length;
+        if (savedCount > 0) {
+          items.push({
+            id: 'saved-places',
+            title: `${savedCount} saved destination${savedCount > 1 ? 's' : ''}`,
+            detail: 'Tap to review your bookmarked places.',
+            to: '/profile',
+          });
+        }
+        setAutoNotifs(items);
+      });
+    }
+  };
+
+  const notifList = externalNotifications ?? autoNotifs ?? [];
+  const notifCount = notifList.length;
 
   const handleLogout = () => {
+    setMobileMenuOpen(false);
     logout();
     navigate('/login');
   };
 
+  const renderNavLinks = (isMobile = false) =>
+    navSections.map((section) => {
+      const visibleLinks = section.links.filter((link) => !link.adminOnly || isAdmin);
+      if (visibleLinks.length === 0) return null;
+      return (
+        <div key={section.heading}>
+          <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[#64748B]">
+            {section.heading}
+          </p>
+          <div className="space-y-0.5">
+            {visibleLinks.map((link) => {
+              const Icon = link.icon;
+              const active = isLinkActive(link, location);
+              return (
+                <Link
+                  key={link.label}
+                  to={link.to}
+                  onClick={() => isMobile && setMobileMenuOpen(false)}
+                  className={`group relative flex ${
+                    isMobile ? 'min-h-[42px]' : 'min-h-[34px]'
+                  } items-center gap-2.5 rounded-lg px-3 ${
+                    isMobile ? 'py-2.5' : 'py-1.5'
+                  } text-[13px] font-medium transition-all duration-150 ${
+                    active
+                      ? 'bg-[#EFF6FF] font-semibold text-[#2563EB]'
+                      : 'text-[#475569] hover:bg-slate-50 hover:text-[#0F172A]'
+                  }`}
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-[#2563EB]"
+                    />
+                  )}
+                  <Icon
+                    className={`h-[17px] w-[17px] shrink-0 transition-colors ${
+                      active ? 'text-[#2563EB]' : 'text-[#64748B] group-hover:text-[#0F172A]'
+                    }`}
+                  />
+                  <span className="truncate">{link.label}</span>
+                </Link>
+              );
+            })}
+
+            {section.heading === 'Account' && isAuthenticated && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className={`group flex w-full ${
+                  isMobile ? 'min-h-[42px]' : 'min-h-[34px]'
+                } items-center gap-2.5 rounded-lg px-3 ${
+                  isMobile ? 'py-2.5' : 'py-1.5'
+                } text-[13px] font-medium text-[#475569] transition-all duration-150 hover:bg-rose-50 hover:text-rose-600`}
+              >
+                <LogOut className="h-[17px] w-[17px] shrink-0 text-[#64748B] transition-colors group-hover:text-rose-600" />
+                <span>Logout</span>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    });
+
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      {/* Desktop collapsible sidebar */}
+    <div className="flex h-screen overflow-hidden bg-[#F8FAFC] text-[#1E293B]">
+      {/* Fixed collapsible desktop sidebar */}
       <aside
-        className={`hidden h-screen shrink-0 overflow-hidden border-slate-200/80 bg-white transition-all duration-300 ease-in-out lg:block ${
-          sidebarOpen ? 'w-64 border-r opacity-100' : 'w-0 border-r-0 opacity-0'
+        className={`hidden h-screen shrink-0 overflow-hidden border-[#E2E8F0] bg-white transition-[width,opacity] duration-200 ease-out lg:block ${
+          sidebarOpen ? 'w-[252px] border-r opacity-100' : 'w-0 border-r-0 opacity-0'
         }`}
       >
         <div
-          className={`flex h-full w-64 flex-col transition-transform duration-300 ease-in-out ${
+          className={`flex h-full w-[252px] flex-col transition-transform duration-200 ease-out ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          {/* Brand inside sidebar */}
-          <div className="flex h-16 shrink-0 items-center border-b border-slate-100 px-5">
-            <Link
-              to="/"
-              className="flex items-center gap-2 font-display text-lg font-extrabold text-navy-900 transition active:scale-95"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy-900 text-white shadow-sm">
-                <Compass className="h-5 w-5" />
+          {/* Brand */}
+          <div className="flex h-16 shrink-0 items-center border-b border-[#E2E8F0] px-5">
+            <Link to="/" className="flex items-center gap-2.5 font-display text-lg font-extrabold text-[#0F172A]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] text-white shadow-sm">
+                <Compass className="h-4 w-4 text-[#2DD4BF]" />
               </span>
-              <span>
-                Voyage<span className="text-navy-500">AI</span>
+              <span className="tracking-tight">
+                Voyage<span className="text-[#2563EB]">AI</span>
               </span>
             </Link>
           </div>
 
-          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-            {navSections.map((section) => {
-              const visibleLinks = section.links.filter((link) => !link.adminOnly || isAdmin);
-              if (visibleLinks.length === 0) return null;
-              return (
-                <div key={section.heading}>
-                  <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {section.heading}
-                  </p>
-                  <div className="space-y-0.5">
-                    {visibleLinks.map(({ to, label, icon: Icon, end }) => (
-                      <NavLink
-                        key={to}
-                        to={to}
-                        end={Boolean(end)}
-                        className={({ isActive }) =>
-                          `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150 active:scale-[0.97] ${
-                            isActive
-                              ? 'bg-navy-900 text-white shadow-sm'
-                              : 'text-slate-600 hover:bg-navy-50 hover:text-navy-900 hover:translate-x-0.5'
-                          }`
-                        }
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{label}</span>
-                      </NavLink>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+          {/* Navigation — tuned to fit cleanly on 1366x768 laptops without unnecessary scrolling */}
+          <nav className="flex-1 space-y-3.5 overflow-y-auto px-3 py-3 no-scrollbar">
+            {renderNavLinks(false)}
           </nav>
 
-          {/* User profile & logout footer */}
-          <div className="border-t border-slate-100 p-3">
+          {/* Bottom user card */}
+          <div className="shrink-0 border-t border-[#E2E8F0] p-3">
             {isAuthenticated ? (
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
-                <Link to="/profile" className="min-w-0 flex-1 transition active:scale-95">
-                  <p className="truncate text-xs font-bold text-navy-900">{user?.name || 'Traveler'}</p>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-navy-600">
-                    {isAdmin ? 'Administrator' : 'Traveler'}
-                  </p>
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 active:scale-90"
-                  title="Logout"
-                  aria-label="Logout"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </div>
-            ) : (
               <Link
-                to="/login"
-                className="flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-navy-800 active:scale-95"
+                to="/profile"
+                className="flex items-center gap-2.5 rounded-xl bg-[#F8FAFC] p-2.5 ring-1 ring-[#E2E8F0] transition hover:bg-slate-100"
               >
-                <LogIn className="h-3.5 w-3.5" /> Sign In
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-xs font-bold text-white">
+                  {initials}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-[#0F172A]">{user?.name || 'Traveler'}</p>
+                  <p className="truncate text-[11px] text-[#64748B]">
+                    {isAdmin ? 'Administrator' : user?.email || 'Traveler'}
+                  </p>
+                </div>
+              </Link>
+            ) : (
+              <Link to="/login" className="btn-blue w-full justify-center">
+                <LogIn className="h-4 w-4" /> Sign In
               </Link>
             )}
           </div>
         </div>
       </aside>
 
-      {/* Main area — single clean static header only */}
+      {/* Main Column */}
       <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="h-16 w-full shrink-0 border-b border-slate-200/80 bg-white">
-          <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Modern Top Header */}
+        <header className="sticky top-0 z-30 h-16 w-full shrink-0 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
+          <div className="flex h-full items-center justify-between gap-3 px-3.5 sm:px-6 lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-3">
+              {/* Desktop sidebar toggle */}
               <button
+                type="button"
                 onClick={() => setSidebarOpen((prev) => !prev)}
-                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-navy-900 transition-all duration-150 hover:bg-navy-50 active:scale-90 lg:inline-flex"
-                title={sidebarOpen ? 'Hide Menu' : 'Show Menu'}
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A] active:scale-95 lg:inline-flex"
+                title={sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar'}
                 aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
               >
                 {sidebarOpen ? (
@@ -178,85 +300,148 @@ export default function DashboardLayout({ title, subtitle, children, actions }) 
                 )}
               </button>
 
-              {/* Mobile slide-over menu trigger */}
+              {/* Mobile drawer trigger */}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-navy-900 transition hover:bg-navy-50 active:scale-90 lg:hidden"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] transition hover:bg-slate-50 active:scale-95 lg:hidden"
                 aria-label="Open menu"
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-4 w-4" />
               </button>
 
-              {/* Mobile brand */}
+              {/* Mobile brand mark */}
               <Link to="/" className="hidden shrink-0 items-center gap-1.5 sm:flex lg:hidden">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-navy-900 text-white">
-                  <Compass className="h-4 w-4" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] text-white">
+                  <Compass className="h-4 w-4 text-[#2DD4BF]" />
                 </span>
               </Link>
 
               <div className="min-w-0">
-                <h1 className="truncate text-base font-bold text-navy-900 sm:text-lg">{title}</h1>
+                <h1 className="truncate font-display text-[15px] font-bold text-[#0F172A] sm:text-[17px]">
+                  {title}
+                </h1>
                 {subtitle && (
-                  <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitle}</p>
+                  <p className="hidden truncate text-xs text-[#64748B] md:block">{subtitle}</p>
                 )}
               </div>
             </div>
 
+            {/* Right controls */}
             <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-              <div className="hidden items-center gap-2 sm:flex">{actions}</div>
+              <div className="hidden items-center gap-2 md:flex">{actions}</div>
+
               <Link
                 to="/"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-navy-900 transition-all duration-150 hover:bg-navy-50 active:scale-95"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-[#1E293B] transition hover:bg-slate-50 active:scale-95 sm:px-3"
                 title="Home"
               >
-                <Home className="h-4 w-4" />
-                <span className="hidden sm:inline">Home</span>
+                <Home className="h-4 w-4 text-[#475569]" />
+                <span className="hidden xl:inline">Home</span>
               </Link>
+
+              {/* Notification bell (real data only) */}
+              {isAuthenticated && (
+                <div className="relative" ref={notifRef}>
+                  <button
+                    type="button"
+                    onClick={handleToggleNotif}
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#475569] transition hover:bg-slate-50 hover:text-[#0F172A] active:scale-95"
+                    aria-label="Notifications"
+                    title="Notifications"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {notifCount > 0 && (
+                      <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#2563EB] ring-2 ring-white" />
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div className="absolute right-0 top-11 z-50 w-72 rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-lg">
+                      <div className="flex items-center justify-between px-2.5 py-1.5">
+                        <span className="text-xs font-bold text-[#0F172A]">Notifications</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                          {notifCount > 0 ? `${notifCount} active` : 'Up to date'}
+                        </span>
+                      </div>
+                      <div className="mt-1 border-t border-slate-100 pt-1">
+                        {notifList.length === 0 ? (
+                          <p className="px-2.5 py-4 text-center text-xs text-[#64748B]">
+                            No upcoming trip reminders right now.
+                          </p>
+                        ) : (
+                          notifList.map((item) => (
+                            <Link
+                              key={item.id}
+                              to={item.to}
+                              onClick={() => setNotifOpen(false)}
+                              className="block rounded-lg px-2.5 py-2 transition hover:bg-[#F8FAFC]"
+                            >
+                              <p className="text-xs font-semibold text-[#0F172A]">{item.title}</p>
+                              <p className="mt-0.5 text-[11px] text-[#64748B]">{item.detail}</p>
+                            </Link>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Compact user profile avatar */}
+              {isAuthenticated && (
+                <Link
+                  to="/profile"
+                  title={user?.name || 'Profile'}
+                  className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#0F172A] text-xs font-bold text-white transition hover:bg-navy-800 active:scale-95 sm:inline-flex"
+                >
+                  {initials}
+                </Link>
+              )}
             </div>
           </div>
         </header>
 
-        <main className="w-full flex-1 overflow-y-auto overflow-x-hidden px-3 pb-24 pt-3 sm:px-6 lg:px-8 lg:py-6">
-          <div className="mx-auto w-full max-w-7xl animate-fade-in-up">
+        {/* Single primary vertical scrolling area */}
+        <main className="w-full flex-1 overflow-y-auto overflow-x-hidden px-3.5 pb-24 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:py-6">
+          <div className="mx-auto w-full max-w-[1440px] animate-fade-in-up">
             {actions && (
-              <div className="mb-3 flex flex-wrap items-center gap-2 sm:hidden">
-                {actions}
-              </div>
+              <div className="mb-3 flex flex-wrap items-center gap-2 md:hidden">{actions}</div>
             )}
             {children}
-            <footer className="mt-10 border-t border-slate-200/80 pt-4 text-center text-xs text-slate-400">
-              © {new Date().getFullYear()} <span className="font-semibold text-slate-600">Narendra Gopavarapu</span> — VoyageAI. All rights reserved.
+            <footer className="mt-10 border-t border-[#E2E8F0] pt-4 text-center text-xs text-[#64748B]">
+              © {new Date().getFullYear()}{' '}
+              <span className="font-semibold text-[#1E293B]">Narendra Gopavarapu</span> — VoyageAI. All rights reserved.
             </footer>
           </div>
         </main>
       </div>
 
-      {/* Mobile slide-over navigation drawer with ALL features */}
+      {/* Mobile slide-over drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] flex lg:hidden">
           <div
-            className="fixed inset-0 bg-navy-950/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-4">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E2E8F0] px-4">
               <Link
                 to="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 font-display text-lg font-extrabold text-navy-900"
+                className="flex items-center gap-2 font-display text-lg font-extrabold text-[#0F172A]"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy-900 text-white shadow-sm">
-                  <Compass className="h-5 w-5" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] text-white">
+                  <Compass className="h-4 w-4 text-[#2DD4BF]" />
                 </span>
                 <span>
-                  Voyage<span className="text-navy-500">AI</span>
+                  Voyage<span className="text-[#2563EB]">AI</span>
                 </span>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-90"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:bg-slate-50 active:scale-95"
                 aria-label="Close menu"
               >
                 <X className="h-4 w-4" />
@@ -264,71 +449,33 @@ export default function DashboardLayout({ title, subtitle, children, actions }) 
             </div>
 
             <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-              {navSections.map((section) => {
-                const visibleLinks = section.links.filter((link) => !link.adminOnly || isAdmin);
-                if (visibleLinks.length === 0) return null;
-                return (
-                  <div key={section.heading}>
-                    <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      {section.heading}
-                    </p>
-                    <div className="space-y-0.5">
-                      {visibleLinks.map(({ to, label, icon: Icon, end }) => (
-                        <NavLink
-                          key={to}
-                          to={to}
-                          end={Boolean(end)}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={({ isActive }) =>
-                            `flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition active:scale-[0.98] ${
-                              isActive
-                                ? 'bg-navy-900 text-white shadow-sm'
-                                : 'text-slate-700 hover:bg-navy-50 hover:text-navy-900'
-                            }`
-                          }
-                        >
-                          <Icon className="h-4 w-4 shrink-0" />
-                          <span className="truncate">{label}</span>
-                        </NavLink>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
+              {renderNavLinks(true)}
             </nav>
 
-            <div className="border-t border-slate-100 p-3 pb-safe">
+            <div className="border-t border-[#E2E8F0] p-3 pb-safe">
               {isAuthenticated ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
-                  <Link
-                    to="/profile"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="min-w-0 flex-1"
-                  >
-                    <p className="truncate text-xs font-bold text-navy-900">{user?.name || 'Traveler'}</p>
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-navy-600">
-                      {isAdmin ? 'Administrator' : 'Traveler'}
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl bg-[#F8FAFC] p-2.5 ring-1 ring-[#E2E8F0]"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] text-xs font-bold text-white">
+                    {initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-[#0F172A]">{user?.name || 'Traveler'}</p>
+                    <p className="truncate text-[11px] text-[#64748B]">
+                      {isAdmin ? 'Administrator' : user?.email || 'Traveler'}
                     </p>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      handleLogout();
-                    }}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 border border-rose-100 active:scale-95"
-                    aria-label="Logout"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Logout
-                  </button>
-                </div>
+                  </div>
+                </Link>
               ) : (
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-navy-900 px-3 py-2 text-xs font-semibold text-white active:scale-95"
+                  className="btn-blue w-full justify-center"
                 >
-                  <LogIn className="h-3.5 w-3.5" /> Sign In
+                  <LogIn className="h-4 w-4" /> Sign In
                 </Link>
               )}
             </div>
