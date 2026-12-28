@@ -233,7 +233,7 @@ export default function TripPlannerModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`Plan a trip to ${activeDest?.name || 'your destination'}`}
@@ -244,8 +244,8 @@ export default function TripPlannerModal({
         onClick={onClose}
       />
 
-      {/* Modal card */}
-      <div className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#FAF9F6] shadow-2xl">
+      {/* Modal card — bottom sheet on phone, centered dialog on tablet/desktop */}
+      <div className="relative z-10 flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[#E8E4DC] bg-[#FAF9F6] shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-3xl">
         {/* Photo Header */}
         <div className="relative h-44 shrink-0 overflow-hidden bg-[#0B3A36] sm:h-52">
           {activeDest?.imageUrl && !imgErr ? (
@@ -476,7 +476,7 @@ export default function TripPlannerModal({
                     </div>
                     <ul className="mt-3 space-y-2.5">
                       {(day.items || []).map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-3 text-xs">
+                        <li key={idx} className="flex flex-col gap-2.5 rounded-2xl bg-[#FAF9F6] p-2.5 text-xs sm:flex-row sm:items-start">
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
@@ -485,10 +485,10 @@ export default function TripPlannerModal({
                               onError={(e) => {
                                 e.currentTarget.style.display = 'none';
                               }}
-                              className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                              className="h-32 w-full shrink-0 rounded-xl object-cover sm:h-16 sm:w-16"
                             />
                           ) : (
-                            <span className="mt-0.5 shrink-0 rounded-full bg-[#FAF9F6] px-2.5 py-0.5 font-semibold text-[#0D5C54] ring-1 ring-[#E8E4DC]">
+                            <span className="w-fit shrink-0 rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#0D5C54] ring-1 ring-[#E8E4DC]">
                               {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
                             </span>
                           )}
@@ -511,25 +511,37 @@ export default function TripPlannerModal({
                             {item.activityDescription && (
                               <p className="mt-0.5 text-[#57534E]">{item.activityDescription}</p>
                             )}
-                            {item.locationName && (
-                              <a
-                                href={
-                                  item.latitude && item.longitude
-                                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                        `${item.locationName} @${item.latitude},${item.longitude}`
-                                      )}`
-                                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                        `${item.locationName}, ${plan.destination || activeDest?.name || ''}`
-                                      )}`
-                                }
-                                target="_blank"
-                                rel="noreferrer"
-                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#0D5C54] hover:underline"
-                              >
-                                <MapPin className="h-3 w-3 shrink-0" />
-                                {item.locationName}
-                              </a>
-                            )}
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {item.locationName && (
+                                <a
+                                  href={
+                                    item.latitude && item.longitude
+                                      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                          `${item.locationName} @${item.latitude},${item.longitude}`
+                                        )}`
+                                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                          `${item.locationName}, ${plan.destination || activeDest?.name || ''}`
+                                        )}`
+                                  }
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] hover:bg-[#EAF4F2] sm:min-h-0"
+                                >
+                                  <MapPin className="h-3 w-3 shrink-0" />
+                                  {item.locationName}
+                                </a>
+                              )}
+                              {item.wikiUrl && (
+                                <a
+                                  href={item.wikiUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] hover:text-[#0D5C54] sm:min-h-0"
+                                >
+                                  Wikipedia <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                </a>
+                              )}
+                            </div>
                           </div>
                         </li>
                       ))}

@@ -22,7 +22,7 @@ import aiClient from '../api/aiClient';
 function StopThumbnail({ src, alt, step }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#0B3A36]/10 sm:h-24 sm:w-24">
+    <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl bg-[#0B3A36]/10 sm:h-24 sm:w-24">
       {src && !failed ? (
         <img
           src={src}
@@ -33,10 +33,10 @@ function StopThumbnail({ src, alt, step }) {
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-[#EAF4F2] text-[#0D5C54]">
-          <MapPin className="h-5 w-5" />
+          <MapPin className="h-6 w-6 sm:h-5 sm:w-5" />
         </div>
       )}
-      <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D5C54] text-[10px] font-bold text-white shadow">
+      <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0D5C54] text-[11px] font-bold text-white shadow sm:left-1.5 sm:top-1.5 sm:h-5 sm:w-5 sm:text-[10px]">
         {step}
       </span>
     </div>
@@ -632,7 +632,7 @@ export default function ItineraryPlannerPage() {
                     const leg = d.route?.legs?.[i];
                     return (
                       <li key={i}>
-                        <div className="flex gap-3 rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-3">
+                        <div className="flex flex-col gap-3 rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-3 sm:flex-row">
                           <StopThumbnail
                             src={item.imageUrl}
                             alt={item.locationName || item.activityTitle}
@@ -648,10 +648,10 @@ export default function ItineraryPlannerPage() {
                             <p className="mt-0.5 text-sm font-bold leading-snug text-[#0F172A]">
                               {item.activityTitle}
                             </p>
-                            <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-[#57534E]">
+                            <p className="mt-1 text-xs leading-relaxed text-[#57534E] sm:line-clamp-3">
                               {item.activityDescription}
                             </p>
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
                               {item.locationName && (
                                 <a
                                   href={
@@ -667,11 +667,11 @@ export default function ItineraryPlannerPage() {
                                   }
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex min-h-[28px] max-w-full items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
+                                  className="inline-flex min-h-[36px] max-w-full items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-white px-3 py-1 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95 sm:min-h-[28px] sm:px-2.5 sm:py-0.5 sm:text-[11px]"
                                 >
-                                  <MapPin className="h-3 w-3 shrink-0" />
+                                  <MapPin className="h-3.5 w-3.5 shrink-0 sm:h-3 sm:w-3" />
                                   <span className="truncate">{item.locationName}</span>
-                                  <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                  <ExternalLink className="h-3 w-3 shrink-0 sm:h-2.5 sm:w-2.5" />
                                 </a>
                               )}
                               {item.wikiUrl && (
@@ -679,9 +679,9 @@ export default function ItineraryPlannerPage() {
                                   href={item.wikiUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95"
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-3 py-1 text-xs font-semibold text-[#57534E] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95 sm:min-h-[28px] sm:px-2.5 sm:py-0.5 sm:text-[11px]"
                                 >
-                                  Wikipedia <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                  Wikipedia <ExternalLink className="h-3 w-3 shrink-0 sm:h-2.5 sm:w-2.5" />
                                 </a>
                               )}
                             </div>

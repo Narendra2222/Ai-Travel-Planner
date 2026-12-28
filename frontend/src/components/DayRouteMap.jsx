@@ -61,12 +61,14 @@ export default function DayRouteMap({ items = [], route = null, dayNumber = 1 })
 
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6]">
-      <div className="h-44 w-full sm:h-48">
+      <div className="h-40 w-full sm:h-48">
         <MapContainer
           key={`day-${dayNumber}-${pins.map((p) => `${p.lat},${p.lon}`).join('|')}`}
           center={[pins[0].lat, pins[0].lon]}
           zoom={12}
           scrollWheelZoom={false}
+          dragging={true}
+          tap={false}
           className="z-0 h-full w-full"
         >
           <TileLayer
