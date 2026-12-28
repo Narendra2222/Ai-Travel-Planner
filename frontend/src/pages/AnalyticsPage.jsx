@@ -204,35 +204,60 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
-          {/* Live Top Destinations Table */}
-          <div className="card overflow-x-auto">
-            <h3 className="text-base font-bold text-navy-900">Top Rated Destinations</h3>
-            <table className="mt-4 w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400">
-                  <th className="pb-2.5">Destination</th>
-                  <th className="pb-2.5">Country</th>
-                  <th className="pb-2.5">Style</th>
-                  <th className="pb-2.5">Best Season</th>
-                  <th className="pb-2.5 text-right">Rating</th>
-                  <th className="pb-2.5 text-right">Daily Cost</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.top_destinations.map((d) => (
-                  <tr key={d.id}>
-                    <td className="py-2.5 font-semibold text-navy-900">{d.name}</td>
-                    <td className="py-2.5 text-slate-600">{d.country}</td>
-                    <td className="py-2.5 text-slate-600">{d.category}</td>
-                    <td className="py-2.5 text-slate-600">{d.best_season}</td>
-                    <td className="py-2.5 text-right">{d.rating}</td>
-                    <td className="py-2.5 text-right">
+          {/* Live Top Destinations (Cards on mobile, Table on tablet/desktop) */}
+          <div className="card">
+            <h3 className="text-base font-bold text-[#0F172A]">Top Rated Destinations</h3>
+
+            <ul className="mt-4 space-y-2.5 md:hidden">
+              {data.top_destinations.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] p-3.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#0F172A]">{d.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-[#57534E]">
+                      {d.country} · {d.category} · {d.best_season}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold text-[#0F172A]">
                       ₹{Number(d.avg_daily_cost_inr).toLocaleString('en-IN')}
-                    </td>
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#B45309]">★ {d.rating}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-4 hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400">
+                    <th className="pb-2.5">Destination</th>
+                    <th className="pb-2.5">Country</th>
+                    <th className="pb-2.5">Style</th>
+                    <th className="pb-2.5">Best Season</th>
+                    <th className="pb-2.5 text-right">Rating</th>
+                    <th className="pb-2.5 text-right">Daily Cost</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.top_destinations.map((d) => (
+                    <tr key={d.id}>
+                      <td className="py-2.5 font-semibold text-navy-900">{d.name}</td>
+                      <td className="py-2.5 text-slate-600">{d.country}</td>
+                      <td className="py-2.5 text-slate-600">{d.category}</td>
+                      <td className="py-2.5 text-slate-600">{d.best_season}</td>
+                      <td className="py-2.5 text-right">{d.rating}</td>
+                      <td className="py-2.5 text-right">
+                        ₹{Number(d.avg_daily_cost_inr).toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

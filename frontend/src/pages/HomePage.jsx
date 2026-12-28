@@ -835,7 +835,7 @@ export default function HomePage() {
                       value={heroQuery}
                       onChange={(e) => setHeroQuery(e.target.value)}
                       placeholder="Search city or country..."
-                      className="w-full bg-transparent py-2.5 text-sm text-[#0F172A] placeholder-[#57534E]/60 focus:outline-none"
+                      className="w-full bg-transparent py-2.5 text-base text-[#0F172A] placeholder-[#57534E]/60 focus:outline-none sm:text-sm"
                     />
                   </div>
 
@@ -845,7 +845,7 @@ export default function HomePage() {
                     value={maxDailyBudget}
                     onChange={(e) => setMaxDailyBudget(e.target.value)}
                     aria-label="Maximum daily budget"
-                    className="h-10 rounded-xl bg-[#FAF9F6] px-3 text-xs font-semibold text-[#0F172A] focus:outline-none sm:bg-transparent"
+                    className="h-11 rounded-xl bg-[#FAF9F6] px-3 text-base font-semibold text-[#0F172A] focus:outline-none sm:h-10 sm:bg-transparent sm:text-xs"
                   >
                     <option value="">Any budget (₹)</option>
                     <option value="5000">Up to ₹5k / day</option>
@@ -1040,8 +1040,41 @@ export default function HomePage() {
                     )}
                   </div>
 
-                  {/* Right stack: UP NEXT card + SAMPLE N-DAY PLAN card */}
+                  {/* Right stack: UP NEXT card (mobile compact + desktop photo) + SAMPLE N-DAY PLAN card */}
                   <div className="flex flex-col gap-4 sm:col-span-5">
+                    {heroSecondary && (
+                      <button
+                        type="button"
+                        onClick={() => goToSlide(safeSlideIdx + 1)}
+                        className="flex w-full items-center gap-3 rounded-2xl border border-[#E8E4DC] bg-white p-2.5 pr-4 text-left shadow-sm transition active:scale-[0.98] sm:hidden"
+                      >
+                        <div className="h-12 w-14 shrink-0 overflow-hidden rounded-xl bg-[#0B3A36]">
+                          <PlaceImage
+                            src={heroSecondary.imageUrl}
+                            name={heroSecondary.name}
+                            country={heroSecondary.country}
+                            aspectClass="h-full w-full"
+                            compact
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0D5C54]">
+                            Up next
+                          </p>
+                          <p className="truncate text-sm font-bold text-[#0F172A]">
+                            {heroSecondary.name}
+                          </p>
+                          <p className="truncate text-[11px] text-[#57534E]">
+                            {heroSecondary.country}
+                            {heroSecondary.avgDailyCost != null
+                              ? ` · ${formatINR(heroSecondary.avgDailyCost)}/d`
+                              : ''}
+                          </p>
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[#0D5C54]" />
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() =>
@@ -1582,7 +1615,7 @@ export default function HomePage() {
                   </h2>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <AnimatePresence mode="wait">
                     {estimatorCity && isValidPhotoUrl(estimatorCity.imageUrl) && (
                       <motion.div
@@ -1591,7 +1624,7 @@ export default function HomePage() {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.28, ease: EASE }}
-                        className="hidden items-center gap-2.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] py-1 pl-1 pr-3.5 sm:flex"
+                        className="flex items-center gap-2.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] py-1 pl-1 pr-3.5"
                       >
                         <img
                           src={estimatorCity.imageUrl}

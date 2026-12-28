@@ -856,7 +856,7 @@ export default function ItineraryPlannerPage() {
         <div className="space-y-6">
           {/* Destination Header Banner Card */}
           <div className="overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card">
-            <div className="relative h-52 w-full overflow-hidden rounded-t-3xl bg-[#0B3A36] sm:h-60">
+            <div className="relative min-h-[250px] w-full overflow-hidden rounded-t-3xl bg-[#0B3A36] sm:h-60 sm:min-h-0">
               <PlaceImage
                 src={catalogMatch?.imageUrl}
                 name={plan.destination}

@@ -297,8 +297,8 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
 
       {/* Mobile collapsible menu — ONLY extra tools & account (zero repetition with bottom bar) */}
       <div
-        className={`overflow-hidden border-b border-[#E8E4DC] bg-[#FAF9F6] shadow-lg transition-all duration-200 ease-out lg:hidden ${
-          mobileOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 border-b-0 opacity-0'
+        className={`overflow-y-auto border-b border-[#E8E4DC] bg-[#FAF9F6] shadow-lg transition-all duration-200 ease-out pb-safe lg:hidden ${
+          mobileOpen ? 'max-h-[calc(100dvh-72px)] opacity-100' : 'max-h-0 overflow-hidden border-b-0 opacity-0'
         }`}
       >
         <div className="space-y-1 px-4 pb-5 pt-3">

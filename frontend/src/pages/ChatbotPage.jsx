@@ -493,15 +493,18 @@ export default function ChatbotPage() {
               {destParam && (
                 <Link
                   to={`/itinerary?dest=${encodeURIComponent(destParam)}&category=${encodeURIComponent(categoryParam)}&auto=1`}
-                  className="hidden items-center gap-1.5 rounded-full bg-[#EAF4F2] px-4 py-2 text-xs font-semibold text-[#0D5C54] hover:bg-[#D2E7E3] sm:inline-flex"
+                  aria-label={`Plan ${destParam}`}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54] hover:bg-[#D2E7E3] sm:px-4"
                 >
-                  <CalendarDays className="h-4 w-4" /> Plan {destParam}
+                  <CalendarDays className="h-4 w-4 shrink-0" />
+                  <span className="hidden sm:inline">Plan {destParam}</span>
                 </Link>
               )}
               <button
                 type="button"
                 onClick={handleNewChat}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-4 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95 sm:text-[13px]"
+                aria-label="Start new chat"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95 sm:px-4 sm:text-[13px]"
               >
                 <Plus className="h-4 w-4" />
                 <span className="hidden sm:inline">New Chat</span>
@@ -707,7 +710,7 @@ export default function ChatbotPage() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask VoyageAI anything about your trip..."
-                  className="min-w-0 flex-1 bg-transparent px-2 text-[15px] text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none sm:text-base"
+                  className="min-w-0 flex-1 bg-transparent px-2 text-base text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none"
                 />
 
                 <button
