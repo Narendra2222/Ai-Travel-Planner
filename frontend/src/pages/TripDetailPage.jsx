@@ -327,7 +327,13 @@ export default function TripDetailPage() {
                 <CloudSun className="h-3.5 w-3.5" /> Weather Note
               </span>
               <p className="mt-1 text-xs font-medium text-navy-900">
-                {trip.weatherSummary || 'Not recorded'}
+                {(typeof trip.weatherSummary === 'string'
+                  ? trip.weatherSummary
+                      .split(/[,·]/)
+                      .map((s) => s.trim())
+                      .filter((s) => s && !/\b(none|null|undefined|nan)\b/i.test(s))
+                      .join(' · ')
+                  : '') || 'Not recorded'}
               </p>
             </div>
           </div>

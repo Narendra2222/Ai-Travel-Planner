@@ -144,7 +144,13 @@ export default function MapsWeatherPage() {
   }, [destinations]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (
+      !selected ||
+      !Number.isFinite(Number(selected.latitude)) ||
+      !Number.isFinite(Number(selected.longitude))
+    ) {
+      return;
+    }
     setWeatherLoading(true);
     setWeatherError('');
     setWeather(null);
@@ -509,29 +515,38 @@ export default function MapsWeatherPage() {
                     {selected?.name} · Right Now
                   </p>
                   <p className="mt-1 font-display text-3xl font-extrabold">
-                    {weather.current.temperature_2m}°C
+                    {weather.current.temperature_2m != null
+                      ? `${weather.current.temperature_2m}°C`
+                      : '—'}
                   </p>
                   <div className="mt-3 flex gap-4 text-xs text-navy-100">
                     <span className="flex items-center gap-1">
-                      <Droplets className="h-3.5 w-3.5" /> {weather.current.relative_humidity_2m}%
+                      <Droplets className="h-3.5 w-3.5" />{' '}
+                      {weather.current.relative_humidity_2m != null
+                        ? `${weather.current.relative_humidity_2m}%`
+                        : '—'}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Wind className="h-3.5 w-3.5" /> {weather.current.wind_speed_10m} km/h
+                      <Wind className="h-3.5 w-3.5" />{' '}
+                      {weather.current.wind_speed_10m != null
+                        ? `${weather.current.wind_speed_10m} km/h`
+                        : '—'}
                     </span>
                   </div>
                 </div>
 
-                {weather.daily?.time && (
+                {Array.isArray(weather.daily?.time) && (
                   <div className="space-y-1.5 text-xs">
                     <p className="font-semibold text-slate-500">5-Day Forecast</p>
                     {weather.daily.time.map((day, idx) => (
                       <div key={day} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
                         <span className="font-medium text-navy-900">{day}</span>
                         <span className="text-slate-600">
-                          {weather.daily.temperature_2m_min[idx]}° / {weather.daily.temperature_2m_max[idx]}°C
+                          {weather.daily.temperature_2m_min?.[idx] ?? '—'}° /{' '}
+                          {weather.daily.temperature_2m_max?.[idx] ?? '—'}°C
                         </span>
                         <span className="text-sky-700">
-                          {weather.daily.precipitation_probability_max[idx]}% rain
+                          {weather.daily.precipitation_probability_max?.[idx] ?? 0}% rain
                         </span>
                       </div>
                     ))}

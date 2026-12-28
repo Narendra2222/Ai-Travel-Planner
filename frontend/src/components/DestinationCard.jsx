@@ -1,9 +1,5 @@
-import { useEffect, useState } from 'react';
 import { MapPin, Star, Heart, Sparkles, CalendarPlus } from 'lucide-react';
-
-function isValidImageUrl(url) {
-  return typeof url === 'string' && /^https?:\/\/.+/i.test(url.trim()) && !/skirmish/i.test(url);
-}
+import PlaceImage from './PlaceImage';
 
 export default function DestinationCard({
   destination,
@@ -14,14 +10,6 @@ export default function DestinationCard({
   className = '',
   style,
 }) {
-  const [imgError, setImgError] = useState(false);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [destination?.imageUrl]);
-
-  const hasValidImage = !imgError && isValidImageUrl(destination?.imageUrl);
-
   const budgetLabel =
     destination.avgBudgetLabel ||
     (destination.avgDailyCost != null
@@ -34,27 +22,20 @@ export default function DestinationCard({
       style={style}
       className={`group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-[#D3CDC2] hover:shadow-card-hover ${className}`}
     >
-      {/* Photo-first aspect-[4/3] header */}
+      {/* Photo-first aspect-[4/3] header (auto-recovers broken/missing URLs via Wikipedia) */}
       <div
         onClick={() => onPlanTrip?.(destination)}
         className={`relative aspect-[4/3] w-full overflow-hidden bg-[#0B3A36] ${
           onPlanTrip ? 'cursor-pointer' : ''
         }`}
       >
-        {hasValidImage ? (
-          <img
-            src={destination.imageUrl}
-            alt={`${destination.name}${destination.country ? `, ${destination.country}` : ''}`}
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0D5C54] to-[#0B3A36] text-white/80">
-            <MapPin className="h-9 w-9" />
-            <span className="font-editorial text-2xl text-white/90">{destination.name}</span>
-          </div>
-        )}
+        <PlaceImage
+          src={destination.imageUrl}
+          name={destination.name}
+          country={destination.country}
+          alt={`${destination.name}${destination.country ? `, ${destination.country}` : ''}`}
+          imgClassName="transition-transform duration-700 ease-out group-hover:scale-105"
+        />
 
         {/* Subtle bottom gradient for badge readability */}
         <div

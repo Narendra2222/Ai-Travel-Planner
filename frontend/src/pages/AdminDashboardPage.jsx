@@ -148,7 +148,7 @@ export default function AdminDashboardPage() {
         }));
         setSuccess(`Found GPS coordinates (${Number(hit.latitude).toFixed(4)}, ${Number(hit.longitude).toFixed(4)}).`);
       } else {
-        setError('No matching place found via OpenStreetMap Nominatim.');
+        setError('No matching place found. Try a more specific city or country name.');
       }
     } catch (err) {
       setError(err.message);

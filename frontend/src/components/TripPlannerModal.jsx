@@ -187,7 +187,14 @@ export default function TripPlannerModal({
         numTravelers: travelers,
         plannedBudget: estTotal,
         transportMode: 'FLIGHT',
-        weatherSummary: plan?.weather?.summary || `Best season: ${activeDest.bestSeason || 'Flexible'}`,
+        weatherSummary:
+          (typeof plan?.weather?.summary === 'string'
+            ? plan.weather.summary
+                .split(/[,·]/)
+                .map((s) => s.trim())
+                .filter((s) => s && !/\b(none|null|undefined|nan)\b/i.test(s))
+                .join(' · ')
+            : '') || `Best season: ${activeDest.bestSeason || 'Flexible'}`,
         notes: plan?.ai_narrative || `Planned via VoyageAI Editorial Planner for ${activeDest.name}.`,
         itineraryItems: items,
       });
