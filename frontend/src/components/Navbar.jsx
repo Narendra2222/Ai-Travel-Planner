@@ -15,10 +15,12 @@ import {
   BarChart3,
   Settings,
   ShieldCheck,
+  LayoutDashboard,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const CENTER_LINKS = [
+  { to: '/', label: 'Home', aliases: [] },
   { to: '/destinations', label: 'Explore', aliases: ['/explore'] },
   { to: '/itinerary', label: 'Trip Planner', aliases: ['/planner'] },
   { to: '/budget', label: 'Budget', aliases: [] },
@@ -142,11 +144,27 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           <button
             type="button"
             onClick={handleNewTrip}
-            className="inline-flex h-10 items-center gap-1 rounded-full bg-[#0D5C54] px-3.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98] xl:px-4"
+            className="inline-flex h-10 items-center gap-1 rounded-full bg-[#0D5C54] px-3 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98] xl:px-4 xl:text-[13px]"
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span>New Trip</span>
           </button>
+
+          {isAuthenticated && (
+            <Link
+              to="/dashboard"
+              title="Dashboard"
+              aria-label="Open Dashboard"
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition active:scale-[0.98] xl:px-3.5 xl:text-[13px] ${
+                location.pathname === '/dashboard'
+                  ? 'border-[#0F172A] bg-[#0F172A] text-white'
+                  : 'border-[#E8E4DC] bg-white text-[#0F172A] hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54]'
+              }`}
+            >
+              <LayoutDashboard className="h-4 w-4 shrink-0" />
+              <span className="hidden xl:inline">Dashboard</span>
+            </Link>
+          )}
 
           {isAuthenticated ? (
             <div className="relative" ref={menuRef}>
@@ -328,6 +346,13 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
 
             {isAuthenticated ? (
               <>
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
+                >
+                  <LayoutDashboard className="h-4 w-4 text-[#0D5C54]" /> Dashboard
+                </Link>
                 <Link
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
