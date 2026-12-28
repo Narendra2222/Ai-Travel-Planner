@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin, Star, Heart, Sparkles, CalendarPlus } from 'lucide-react';
+
+function isValidImageUrl(url) {
+  return typeof url === 'string' && /^https?:\/\/.+/i.test(url.trim()) && !/skirmish/i.test(url);
+}
 
 export default function DestinationCard({
   destination,
@@ -7,8 +11,16 @@ export default function DestinationCard({
   onAskAi,
   onPlanTrip,
   isSaved = false,
+  className = '',
+  style,
 }) {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [destination?.imageUrl]);
+
+  const hasValidImage = !imgError && isValidImageUrl(destination?.imageUrl);
 
   const budgetLabel =
     destination.avgBudgetLabel ||
@@ -18,7 +30,10 @@ export default function DestinationCard({
   const seasonLabel = destination.bestSeason || destination.season || 'Year-round';
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:shadow-card-hover">
+    <article
+      style={style}
+      className={`group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-[#D3CDC2] hover:shadow-card-hover ${className}`}
+    >
       {/* Photo-first aspect-[4/3] header */}
       <div
         onClick={() => onPlanTrip?.(destination)}
@@ -26,17 +41,18 @@ export default function DestinationCard({
           onPlanTrip ? 'cursor-pointer' : ''
         }`}
       >
-        {!imgError && destination.imageUrl ? (
+        {hasValidImage ? (
           <img
             src={destination.imageUrl}
-            alt={destination.name}
+            alt={`${destination.name}${destination.country ? `, ${destination.country}` : ''}`}
             onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-105"
+            className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
             loading="lazy"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-white/70">
-            <MapPin className="h-10 w-10" />
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0D5C54] to-[#0B3A36] text-white/80">
+            <MapPin className="h-9 w-9" />
+            <span className="font-editorial text-2xl text-white/90">{destination.name}</span>
           </div>
         )}
 
