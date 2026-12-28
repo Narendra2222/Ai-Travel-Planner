@@ -532,7 +532,7 @@ export default function DashboardPage() {
           {/* 3. Asymmetric Core Section: Upcoming Trips + Budget Overview + AI Assistant */}
           <section className="grid gap-5 xl:grid-cols-12">
             {/* Left: Your Upcoming Trips */}
-            <div className="card flex flex-col xl:col-span-8">
+            <div className="card flex min-w-0 flex-col xl:col-span-8">
               <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
                 <div>
                   <h2 className="font-display text-base font-bold text-[#0F172A] sm:text-[17px]">
@@ -679,7 +679,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Right Stack: Budget Overview + AI Travel Assistant Quick Access */}
-            <div className="flex flex-col gap-5 xl:col-span-4">
+            <div className="flex min-w-0 flex-col gap-5 xl:col-span-4">
               {/* Budget Overview */}
               <div className="card flex-1">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">

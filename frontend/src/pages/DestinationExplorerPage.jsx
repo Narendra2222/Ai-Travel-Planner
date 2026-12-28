@@ -557,7 +557,7 @@ export default function DestinationExplorerPage() {
   const showDropdown = dropdownOpen && query.trim().length >= 2;
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF9F6] font-sans text-[#0F172A]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF9F6] font-sans text-[#0F172A]">
       <Navbar />
       <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="mb-7 border-b border-[#E8E4DC]/80 pb-6">
@@ -1148,7 +1148,7 @@ export default function DestinationExplorerPage() {
           </div>
         )}
       </main>
-      <div className="pb-16 lg:pb-0">
+      <div className="pb-20 lg:pb-0">
         <Footer />
       </div>
       <MobileBottomNav />

@@ -750,7 +750,7 @@ export default function HomePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF9F6] text-[#0F172A]">
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF9F6] text-[#0F172A]">
         <Navbar
           onOpenAskAi={() => openAskAi('', null)}
           onOpenPlanner={() => openPlanner(null, 5)}
@@ -780,7 +780,7 @@ export default function HomePage() {
                 variants={HERO_STAGGER}
                 initial="hidden"
                 animate="visible"
-                className="lg:col-span-6"
+                className="min-w-0 lg:col-span-6"
               >
                 <motion.div variants={HERO_ITEM} className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-2 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3.5 py-1.5 text-xs font-semibold text-[#0D5C54]">
@@ -808,7 +808,7 @@ export default function HomePage() {
 
                 <motion.h1
                   variants={HERO_ITEM}
-                  className="mt-4 font-editorial text-[46px] font-normal leading-[1.02] tracking-normal text-[#0F172A] sm:mt-6 sm:text-[66px] lg:text-[74px]"
+                  className="mt-4 font-editorial text-[40px] font-normal leading-[1.04] tracking-normal text-[#0F172A] sm:mt-6 sm:text-[66px] lg:text-[74px]"
                 >
                   Plan every trip{' '}
                   <span className="block italic text-[#0D5C54]">without the stress.</span>
@@ -826,7 +826,7 @@ export default function HomePage() {
                 <motion.form
                   variants={HERO_ITEM}
                   onSubmit={handleHeroSearch}
-                  className="mt-7 flex max-w-xl flex-col gap-2 rounded-2xl border border-[#E8E4DC] bg-white p-2 shadow-editorial transition-all duration-300 focus-within:border-[#0D5C54]/50 focus-within:shadow-[0_4px_14px_rgba(13,92,84,0.12),0_18px_45px_-20px_rgba(15,23,42,0.18)] focus-within:ring-4 focus-within:ring-[#EAF4F2] sm:flex-row sm:items-center"
+                  className="mt-7 flex w-full max-w-xl min-w-0 flex-col gap-2 rounded-2xl border border-[#E8E4DC] bg-white p-2 shadow-editorial transition-all duration-300 focus-within:border-[#0D5C54]/50 focus-within:shadow-[0_4px_14px_rgba(13,92,84,0.12),0_18px_45px_-20px_rgba(15,23,42,0.18)] focus-within:ring-4 focus-within:ring-[#EAF4F2] sm:flex-row sm:items-center"
                 >
                   <div className="flex flex-1 items-center gap-2.5 px-3">
                     <Search className="h-4 w-4 shrink-0 text-[#57534E]" />
@@ -867,7 +867,7 @@ export default function HomePage() {
                 {/* Quick chips */}
                 <motion.div
                   variants={HERO_ITEM}
-                  className="mt-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible"
+                  className="mt-4 flex w-full max-w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible"
                 >
                   <span className="shrink-0 text-xs font-medium text-[#57534E]">Popular:</span>
                   {QUICK_HERO_PILLS.map((pill) => (
@@ -891,13 +891,13 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 20, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.72, delay: 0.12, ease: EASE }}
-                className="relative lg:col-span-6"
+                className="relative min-w-0 lg:col-span-6"
                 onMouseEnter={() => setHoverPaused(true)}
                 onMouseLeave={() => setHoverPaused(false)}
               >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
                   {/* Tall aspect-[4/5] auto-rotating spotlight card */}
-                  <div className="flex flex-col gap-2.5 sm:col-span-7">
+                  <div className="flex min-w-0 flex-col gap-2.5 sm:col-span-7">
                     <div className="group relative aspect-[4/3] overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-editorial transition-shadow duration-500 hover:shadow-card-hover sm:aspect-[4/5]">
                       <button
                         type="button"
@@ -1041,7 +1041,7 @@ export default function HomePage() {
                   </div>
 
                   {/* Right stack: UP NEXT card (mobile compact + desktop photo) + SAMPLE N-DAY PLAN card */}
-                  <div className="flex flex-col gap-4 sm:col-span-5">
+                  <div className="flex min-w-0 flex-col gap-4 sm:col-span-5">
                     {heroSecondary && (
                       <button
                         type="button"
@@ -1413,7 +1413,7 @@ export default function HomePage() {
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.62, delay: 0.06, ease: EASE }}
                 whileHover={{ y: -4 }}
-                className="flex flex-col justify-between rounded-3xl border border-[#E8E4DC] bg-white p-6 shadow-card transition-shadow hover:shadow-card-hover sm:p-8 lg:col-span-7 will-change-transform"
+                className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#E8E4DC] bg-white p-6 shadow-card transition-shadow hover:shadow-card-hover sm:p-8 lg:col-span-7 will-change-transform"
               >
                 <div>
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
@@ -1460,7 +1460,7 @@ export default function HomePage() {
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.62, delay: 0.14, ease: EASE }}
                 whileHover={{ y: -4 }}
-                className="flex flex-col justify-between rounded-3xl bg-[#0F172A] p-6 text-white shadow-editorial sm:p-8 lg:col-span-5 will-change-transform"
+                className="flex min-w-0 flex-col justify-between rounded-3xl bg-[#0F172A] p-6 text-white shadow-editorial sm:p-8 lg:col-span-5 will-change-transform"
               >
                 <div>
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-[#99D1C9]">
@@ -1649,7 +1649,7 @@ export default function HomePage() {
 
               <div className="mt-8 grid items-center gap-8 lg:grid-cols-12">
                 {/* Left Controls */}
-                <div className="space-y-6 lg:col-span-5">
+                <div className="min-w-0 space-y-6 lg:col-span-5">
                   <div>
                     <label
                       htmlFor="est-city"
@@ -1758,8 +1758,8 @@ export default function HomePage() {
                 </div>
 
                 {/* Right: 4 Animated Breakdown Stat Tiles + Doughnut */}
-                <div className="grid items-center gap-6 md:grid-cols-12 lg:col-span-7">
-                  <div className="grid grid-cols-2 gap-3.5 md:col-span-6">
+                <div className="grid min-w-0 items-center gap-6 md:grid-cols-12 lg:col-span-7">
+                  <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-3.5 md:col-span-6">
                     {estimatorData.segments.map((seg) => {
                       const Icon = seg.icon;
                       return (
@@ -1902,7 +1902,7 @@ export default function HomePage() {
           </motion.div>
         </section>
 
-        <div className="pb-16 lg:pb-0">
+        <div className="pb-20 lg:pb-0">
           <Footer />
         </div>
         <MobileBottomNav />

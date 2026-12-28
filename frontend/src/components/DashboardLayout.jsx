@@ -33,7 +33,7 @@ export default function DashboardLayout({ title, subtitle, actions, children }) 
         <div className="min-w-0 animate-fade-in-up">{children}</div>
       </main>
 
-      <div className="mt-auto pb-16 lg:pb-0">
+      <div className="mt-auto pb-20 lg:pb-0">
         <Footer />
       </div>
       <MobileBottomNav />

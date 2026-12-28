@@ -189,7 +189,7 @@ export default function BudgetPlannerPage() {
       }
     >
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="card space-y-5 lg:col-span-6">
+        <div className="card min-w-0 space-y-5 lg:col-span-6">
           <h2 className="text-lg font-bold text-[#0F172A]">Trip Cost Estimator</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

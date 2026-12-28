@@ -383,7 +383,7 @@ export default function MapsWeatherPage() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Interactive Map showing ALL destinations */}
-        <div className="card overflow-hidden p-0 lg:col-span-8">
+        <div className="card min-w-0 overflow-hidden p-0 lg:col-span-8">
           <div className="h-[300px] w-full sm:h-[440px] lg:h-[520px]">
             <MapContainer center={[22.5, 60.0]} zoom={3} scrollWheelZoom className="h-full w-full z-0">
               <TileLayer
@@ -471,7 +471,7 @@ export default function MapsWeatherPage() {
         </div>
 
         {/* Live Weather + Distance */}
-        <div className="space-y-5 lg:col-span-4">
+        <div className="min-w-0 space-y-5 lg:col-span-4">
           <div className="card space-y-4">
             <h2 className="flex items-center gap-2 text-base font-bold text-navy-900">
               <CloudSun className="h-5 w-5 text-amber-500" /> Live Weather
