@@ -24,7 +24,8 @@ import {
   Wallet,
   Utensils,
 } from 'lucide-react';
-import DashboardLayout from '../components/DashboardLayout';
+import Navbar from '../components/Navbar';
+import MobileBottomNav from '../components/MobileBottomNav';
 import StatusBanner from '../components/StatusBanner';
 import ChatMarkdown from '../components/ChatMarkdown';
 import ChatContextCard from '../components/ChatContextCard';
@@ -92,34 +93,34 @@ function HistoryList({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="p-3">
+      <div className="p-4">
         <button
           type="button"
           onClick={onNew}
-          className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#0D5C54] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#0D5C54] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" /> New Chat
         </button>
 
         {threads.length > 2 && (
-          <div className="relative mt-2.5">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#57534E]/60" />
+          <div className="relative mt-3">
+            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]/60" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearch(e.target.value)}
               placeholder="Search chats..."
-              className="h-9 w-full rounded-full border border-[#E8E4DC] bg-[#FAF9F6] pl-8 pr-3 text-xs text-[#0F172A] placeholder:text-[#57534E]/60 focus:border-[#0D5C54] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-full border border-[#E8E4DC] bg-[#FAF9F6] pl-10 pr-3.5 text-sm text-[#0F172A] placeholder:text-[#57534E]/60 focus:border-[#0D5C54] focus:bg-white focus:outline-none"
             />
           </div>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2.5 pb-3 no-scrollbar">
+      <div className="flex-1 overflow-y-auto px-3 pb-4 no-scrollbar">
         {filtered.length === 0 ? (
-          <div className="px-3 py-10 text-center">
-            <MessageSquare className="mx-auto h-6 w-6 text-[#57534E]/40" />
-            <p className="mt-2 text-xs font-medium text-[#57534E]">
+          <div className="px-3 py-12 text-center">
+            <MessageSquare className="mx-auto h-7 w-7 text-[#57534E]/40" />
+            <p className="mt-2.5 text-sm font-medium text-[#57534E]">
               {searchQuery ? 'No matching chats' : 'Your chat history appears here'}
             </p>
           </div>
@@ -127,11 +128,11 @@ function HistoryList({
           Object.entries(groups).map(([label, list]) => {
             if (!list.length) return null;
             return (
-              <div key={label} className="mb-3">
-                <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57534E]/75">
+              <div key={label} className="mb-4">
+                <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#57534E]/75">
                   {label}
                 </p>
-                <ul className="space-y-0.5">
+                <ul className="space-y-1">
                   {list.map((t) => {
                     const active = t.id === activeId;
                     return (
@@ -139,14 +140,14 @@ function HistoryList({
                         <button
                           type="button"
                           onClick={() => onSelect(t)}
-                          className={`flex min-h-[38px] min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] transition ${
+                          className={`flex min-h-[42px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] transition ${
                             active
                               ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
                               : 'font-medium text-[#0F172A] hover:bg-[#FAF9F6]'
                           }`}
                         >
                           <MessageSquare
-                            className={`h-3.5 w-3.5 shrink-0 ${
+                            className={`h-4 w-4 shrink-0 ${
                               active ? 'text-[#0D5C54]' : 'text-[#57534E]/60'
                             }`}
                           />
@@ -159,7 +160,7 @@ function HistoryList({
                           title="Delete chat"
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#57534E]/60 opacity-100 transition hover:bg-rose-50 hover:text-rose-600 lg:opacity-0 lg:group-hover:opacity-100"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </li>
                     );
@@ -429,19 +430,14 @@ export default function ChatbotPage() {
   const followupChips = lastAssistant?.context?.suggested_followups || DEFAULT_FOLLOWUPS;
 
   return (
-    <DashboardLayout>
-      {!configured && (
-        <StatusBanner
-          phase="Assistant Setup Needed"
-          message="The travel assistant is not enabled yet. Once connected, you can chat freely about any destination."
-        />
-      )}
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FAF9F6] text-[#0F172A]">
+      <Navbar />
 
-      {/* Modern Split Workspace Card */}
-      <div className="flex h-[calc(100dvh-11rem)] min-h-[520px] max-h-[820px] overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-editorial lg:h-[calc(100dvh-9.5rem)]">
+      {/* Full-viewport spacious Ask AI workspace (no narrow box or footer stealing space) */}
+      <div className="flex min-h-0 flex-1 overflow-hidden pb-[calc(78px+env(safe-area-inset-bottom))] lg:pb-0">
         {/* Desktop Collapsible Chat History Rail */}
         {historyOpenDesktop && (
-          <aside className="hidden w-[272px] shrink-0 flex-col border-r border-[#E8E4DC] bg-white lg:flex">
+          <aside className="hidden w-[300px] shrink-0 flex-col border-r border-[#E8E4DC] bg-white lg:flex xl:w-[320px]">
             <HistoryList
               threads={threads}
               activeId={activeThreadId}
@@ -455,21 +451,21 @@ export default function ChatbotPage() {
         )}
 
         {/* Main Modern Chat Column */}
-        <section className="flex min-w-0 flex-1 flex-col bg-[#FAF9F6]/60">
-          {/* Sleek Minimal Chat Header */}
-          <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[#E8E4DC] bg-white/90 px-3.5 backdrop-blur-sm sm:px-5">
-            <div className="flex min-w-0 items-center gap-2">
+        <section className="flex min-w-0 flex-1 flex-col bg-[#FAF9F6]">
+          {/* Sleek Chat Header */}
+          <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E8E4DC] bg-white/90 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setHistoryOpenDesktop((v) => !v)}
                 title={historyOpenDesktop ? 'Hide history' : 'Show history'}
                 aria-label={historyOpenDesktop ? 'Hide chat history' : 'Show chat history'}
-                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E8E4DC] text-[#57534E] transition hover:text-[#0F172A] lg:inline-flex"
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8E4DC] text-[#57534E] transition hover:text-[#0F172A] lg:inline-flex"
               >
                 {historyOpenDesktop ? (
-                  <PanelLeftClose className="h-4 w-4" />
+                  <PanelLeftClose className="h-[18px] w-[18px]" />
                 ) : (
-                  <PanelLeftOpen className="h-4 w-4" />
+                  <PanelLeftOpen className="h-[18px] w-[18px]" />
                 )}
               </button>
 
@@ -477,9 +473,9 @@ export default function ChatbotPage() {
                 type="button"
                 onClick={() => setHistoryDrawerMobile(true)}
                 aria-label="Open chat history"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-3 text-xs font-semibold text-[#0F172A] active:scale-95 lg:hidden"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-3.5 text-xs font-semibold text-[#0F172A] active:scale-95 lg:hidden"
               >
-                <History className="h-3.5 w-3.5 text-[#0D5C54]" />
+                <History className="h-4 w-4 text-[#0D5C54]" />
                 <span>History</span>
                 {threads.length > 0 && (
                   <span className="rounded-full bg-[#EAF4F2] px-1.5 py-0.5 text-[10px] font-bold text-[#0D5C54]">
@@ -488,69 +484,82 @@ export default function ChatbotPage() {
                 )}
               </button>
 
-              <h1 className="truncate text-sm font-bold text-[#0F172A] sm:text-[15px]">
+              <h1 className="truncate text-[15px] font-bold text-[#0F172A] sm:text-base">
                 {activeThreadTitle}
               </h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-2">
               {destParam && (
                 <Link
                   to={`/itinerary?dest=${encodeURIComponent(destParam)}&category=${encodeURIComponent(categoryParam)}&auto=1`}
-                  className="hidden items-center gap-1 rounded-full bg-[#EAF4F2] px-3 py-1.5 text-xs font-semibold text-[#0D5C54] hover:bg-[#D2E7E3] sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-full bg-[#EAF4F2] px-4 py-2 text-xs font-semibold text-[#0D5C54] hover:bg-[#D2E7E3] sm:inline-flex"
                 >
-                  <CalendarDays className="h-3.5 w-3.5" /> Plan {destParam}
+                  <CalendarDays className="h-4 w-4" /> Plan {destParam}
                 </Link>
               )}
               <button
                 type="button"
                 onClick={handleNewChat}
-                className="inline-flex h-9 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-4 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95 sm:text-[13px]"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span className="hidden sm:inline">New Chat</span>
               </button>
             </div>
           </div>
 
-          {error && (
-            <div className="mx-3.5 mt-3 flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 sm:mx-5">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+          {!configured && (
+            <div className="mx-auto mt-3 w-full max-w-5xl px-4 sm:px-6 lg:px-8">
+              <StatusBanner
+                phase="Assistant Setup Needed"
+                message="The travel assistant is not enabled yet. Once connected, you can chat freely about any destination."
+              />
             </div>
           )}
 
-          {/* Conversation Canvas */}
-          <div className="flex-1 overflow-y-auto px-3.5 py-5 sm:px-6">
-            <div className="mx-auto max-w-3xl space-y-6">
+          {error && (
+            <div className="mx-auto mt-3 w-full max-w-5xl px-4 sm:px-6 lg:px-8">
+              <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Expansive Conversation Canvas */}
+          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 lg:py-8">
+            <div className="mx-auto max-w-4xl space-y-7 xl:max-w-5xl">
               {messages.length === 0 && !sending ? (
-                <div className="flex flex-col items-center justify-center py-6 text-center sm:py-12">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0D5C54] text-white shadow-sm">
-                    <Sparkles className="h-6 w-6" />
+                <div className="flex flex-col items-center justify-center py-8 text-center sm:py-16">
+                  <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#0D5C54] text-white shadow-editorial">
+                    <Sparkles className="h-8 w-8" />
                   </span>
-                  <h2 className="mt-5 font-editorial text-4xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-5xl">
+                  <h2 className="mt-6 font-editorial text-5xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-6xl xl:text-7xl">
                     Where would you like to{' '}
                     <span className="italic text-[#0D5C54]">go?</span>
                   </h2>
-                  <p className="mt-2 max-w-md text-sm text-[#57534E]">
+                  <p className="mt-3 max-w-xl text-base leading-relaxed text-[#57534E] sm:text-lg">
                     Ask about any city, budget, local food, or tap the GPS icon for places near you—backed
                     by live weather, real hotels, photos, and Wikipedia.
                   </p>
 
-                  <div className="mt-8 grid w-full max-w-xl gap-2.5 sm:grid-cols-2">
+                  <div className="mt-10 grid w-full max-w-3xl gap-3.5 sm:grid-cols-2">
                     {STARTER_CARDS.map(({ icon: Icon, title, prompt }) => (
                       <button
                         key={title}
                         type="button"
                         onClick={() => handleQuickPrompt(prompt)}
-                        className="group flex items-start gap-3 rounded-2xl border border-[#E8E4DC] bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2]/40 active:scale-[0.98]"
+                        className="group flex items-start gap-3.5 rounded-3xl border border-[#E8E4DC] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2]/40 hover:shadow-card active:scale-[0.98]"
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EAF4F2] text-[#0D5C54]">
-                          <Icon className="h-4 w-4" />
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
+                          <Icon className="h-5 w-5" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#0F172A]">{title}</p>
-                          <p className="mt-0.5 line-clamp-2 text-[11px] text-[#57534E]">{prompt}</p>
+                          <p className="text-sm font-bold text-[#0F172A] sm:text-[15px]">{title}</p>
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#57534E] sm:text-[13px]">
+                            {prompt}
+                          </p>
                         </div>
                       </button>
                     ))}
@@ -561,19 +570,19 @@ export default function ChatbotPage() {
                   if (msg.role === 'user') {
                     return (
                       <div key={idx} className="flex justify-end">
-                        <div className="max-w-[85%] rounded-3xl rounded-br-md bg-[#0D5C54] px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm sm:max-w-[72%]">
+                        <div className="max-w-[85%] rounded-3xl rounded-br-md bg-[#0D5C54] px-5 py-3 text-[15px] leading-relaxed text-white shadow-sm sm:max-w-[74%]">
                           {msg.content}
                         </div>
                       </div>
                     );
                   }
                   return (
-                    <div key={idx} className="flex items-start gap-3">
-                      <span className="mt-0.5 hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm sm:flex">
-                        <Sparkles className="h-4 w-4" />
+                    <div key={idx} className="flex items-start gap-3.5">
+                      <span className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm sm:flex">
+                        <Sparkles className="h-5 w-5" />
                       </span>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="rounded-3xl rounded-tl-md border border-[#E8E4DC] bg-white px-4 py-3.5 shadow-sm sm:px-5">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="rounded-3xl rounded-tl-md border border-[#E8E4DC] bg-white px-5 py-4 text-[15px] shadow-sm sm:px-6 sm:py-5">
                           <ChatMarkdown content={msg.content} />
                         </div>
 
@@ -583,16 +592,16 @@ export default function ChatbotPage() {
                           <button
                             type="button"
                             onClick={() => handleCopy(msg.content, idx)}
-                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#57534E] transition hover:bg-white hover:text-[#0F172A]"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[#57534E] transition hover:bg-white hover:text-[#0F172A]"
                           >
                             {copiedIdx === idx ? (
                               <>
-                                <Check className="h-3 w-3 text-[#0D5C54]" />
+                                <Check className="h-3.5 w-3.5 text-[#0D5C54]" />
                                 <span className="text-[#0D5C54]">Copied</span>
                               </>
                             ) : (
                               <>
-                                <Copy className="h-3 w-3" />
+                                <Copy className="h-3.5 w-3.5" />
                                 <span>Copy</span>
                               </>
                             )}
@@ -605,12 +614,12 @@ export default function ChatbotPage() {
               )}
 
               {sending && (
-                <div className="flex items-start gap-3">
-                  <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm sm:flex">
-                    <Sparkles className="h-4 w-4 animate-pulse" />
+                <div className="flex items-start gap-3.5">
+                  <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm sm:flex">
+                    <Sparkles className="h-5 w-5 animate-pulse" />
                   </span>
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[#E8E4DC] bg-white px-4 py-2.5 text-xs font-medium text-[#57534E] shadow-sm">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D5C54]" />
+                  <div className="inline-flex items-center gap-2.5 rounded-full border border-[#E8E4DC] bg-white px-5 py-3 text-sm font-medium text-[#57534E] shadow-sm">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
                     Checking live weather, places &amp; budgets...
                   </div>
                 </div>
@@ -619,18 +628,18 @@ export default function ChatbotPage() {
             </div>
           </div>
 
-          {/* Floating Modern Composer Dock */}
-          <div className="shrink-0 border-t border-[#E8E4DC]/80 bg-white/95 px-3 pb-3 pt-2.5 backdrop-blur-sm sm:px-5 sm:pb-4">
-            <div className="mx-auto max-w-3xl space-y-2">
+          {/* Spacious Floating Composer Dock */}
+          <div className="shrink-0 border-t border-[#E8E4DC]/80 bg-white/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:px-8 sm:pb-5">
+            <div className="mx-auto max-w-4xl space-y-2.5 xl:max-w-5xl">
               {messages.length > 0 && (
-                <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                <div className="flex flex-nowrap gap-2 overflow-x-auto pb-0.5 no-scrollbar">
                   {followupChips.map((chip) => (
                     <button
                       key={chip}
                       type="button"
                       disabled={sending}
                       onClick={() => handleQuickPrompt(chip)}
-                      className="shrink-0 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-3 py-1.5 text-[11px] font-medium text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95 disabled:opacity-50"
+                      className="shrink-0 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-2 text-xs font-medium text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95 disabled:opacity-50"
                     >
                       {chip}
                     </button>
@@ -640,15 +649,15 @@ export default function ChatbotPage() {
 
               {gps && (
                 <div className="flex items-center gap-1.5 px-1">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54]">
-                    <MapPin className="h-3 w-3" /> Live GPS attached
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54]">
+                    <MapPin className="h-3.5 w-3.5" /> Live GPS attached
                     <button
                       type="button"
                       onClick={() => setGps(null)}
                       aria-label="Remove location"
                       className="ml-0.5 rounded-full hover:bg-[#D2E7E3]"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </span>
                 </div>
@@ -656,7 +665,7 @@ export default function ChatbotPage() {
 
               <form
                 onSubmit={handleSend}
-                className="flex items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-1.5 pl-2 shadow-sm transition focus-within:border-[#0D5C54] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#EAF4F2]"
+                className="flex min-h-[58px] items-center gap-2 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-2 pl-2.5 shadow-sm transition focus-within:border-[#0D5C54] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#EAF4F2]"
               >
                 <button
                   type="button"
@@ -664,16 +673,16 @@ export default function ChatbotPage() {
                   disabled={locating}
                   title="Attach my current location"
                   aria-label="Attach my current location"
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
                     gps
                       ? 'bg-[#EAF4F2] text-[#0D5C54]'
                       : 'text-[#57534E] hover:bg-white hover:text-[#0D5C54]'
                   }`}
                 >
                   {locating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
-                    <LocateFixed className="h-4 w-4" />
+                    <LocateFixed className="h-5 w-5" />
                   )}
                 </button>
 
@@ -683,13 +692,13 @@ export default function ChatbotPage() {
                     onClick={handleToggleVoice}
                     title={listening ? 'Stop listening' : 'Voice input'}
                     aria-label={listening ? 'Stop voice input' : 'Start voice input'}
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
                       listening
                         ? 'bg-rose-100 text-rose-600'
                         : 'text-[#57534E] hover:bg-white hover:text-[#0D5C54]'
                     }`}
                   >
-                    {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                   </button>
                 )}
 
@@ -698,16 +707,16 @@ export default function ChatbotPage() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask VoyageAI anything about your trip..."
-                  className="min-w-0 flex-1 bg-transparent px-1.5 text-sm text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-2 text-[15px] text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none sm:text-base"
                 />
 
                 <button
                   type="submit"
                   disabled={sending || !input.trim()}
                   aria-label="Send message"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95 disabled:opacity-40"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95 disabled:opacity-40"
                 >
-                  <Send className="h-4 w-4" />
+                  <Send className="h-5 w-5" />
                 </button>
               </form>
             </div>
@@ -750,6 +759,8 @@ export default function ChatbotPage() {
           </aside>
         </div>
       )}
-    </DashboardLayout>
+
+      <MobileBottomNav />
+    </div>
   );
 }

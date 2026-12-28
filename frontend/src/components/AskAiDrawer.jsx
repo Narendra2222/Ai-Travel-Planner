@@ -213,18 +213,18 @@ export default function AskAiDrawer({
         onClick={onClose}
       />
 
-      <aside className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-[#E8E4DC] bg-[#FAF9F6] shadow-2xl">
+      <aside className="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-[#E8E4DC] bg-[#FAF9F6] shadow-2xl">
         {/* Header */}
-        <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-[#E8E4DC] bg-white px-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EAF4F2] text-[#0D5C54]">
+        <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#E8E4DC] bg-white px-6">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EAF4F2] text-[#0D5C54]">
               <Sparkles className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-editorial text-2xl font-normal leading-none tracking-normal text-[#0F172A]">
+              <h2 className="font-editorial text-[26px] font-normal leading-none tracking-normal text-[#0F172A]">
                 Ask VoyageAI
               </h2>
-              <p className="mt-0.5 text-[11px] font-medium text-[#57534E]">
+              <p className="mt-1 text-xs font-medium text-[#57534E]">
                 {contextDestination?.name
                   ? `Focused on ${contextDestination.name}`
                   : 'Live Weather · Real Places · Budgets'}
@@ -325,14 +325,14 @@ export default function AskAiDrawer({
             messages.map((msg, idx) =>
             msg.role === 'user' ? (
               <div key={idx} className="flex justify-end">
-                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#0D5C54] px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm">
+                <div className="max-w-[85%] rounded-3xl rounded-tr-sm bg-[#0D5C54] px-5 py-3 text-[15px] leading-relaxed text-white shadow-sm">
                   {msg.content}
                 </div>
               </div>
             ) : (
               <div key={idx} className="flex justify-start">
-                <div className="w-full max-w-[96%] space-y-1">
-                  <div className="rounded-2xl rounded-tl-sm border border-[#E8E4DC] bg-white px-4 py-3 shadow-sm">
+                <div className="w-full max-w-[96%] space-y-1.5">
+                  <div className="rounded-3xl rounded-tl-sm border border-[#E8E4DC] bg-white px-5 py-4 text-[15px] shadow-sm">
                     <ChatMarkdown content={msg.content} />
                   </div>
                   {msg.context && <ChatContextCard context={msg.context} onNavigate={onClose} />}
@@ -398,33 +398,33 @@ export default function AskAiDrawer({
               e.preventDefault();
               sendMessage(input);
             }}
-            className="flex items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-1.5 pl-2 focus-within:border-[#0D5C54] focus-within:ring-2 focus-within:ring-[#EAF4F2]"
+            className="flex min-h-[54px] items-center gap-2 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-1.5 pl-2 focus-within:border-[#0D5C54] focus-within:ring-2 focus-within:ring-[#EAF4F2]"
           >
             <button
               type="button"
               onClick={() => handleLocate(false)}
               disabled={locating}
               aria-label="Use my location"
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${
                 gps ? 'bg-[#EAF4F2] text-[#0D5C54]' : 'text-[#57534E] hover:text-[#0D5C54]'
               }`}
             >
-              {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+              {locating ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <LocateFixed className="h-[18px] w-[18px]" />}
             </button>
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about destinations, food, costs..."
-              className="min-w-0 flex-1 bg-transparent px-1 text-sm text-[#0F172A] placeholder-[#57534E]/60 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-1.5 text-[15px] text-[#0F172A] placeholder-[#57534E]/60 focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
               aria-label="Send message"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white transition hover:bg-[#09423C] disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white transition hover:bg-[#09423C] disabled:opacity-40"
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-[18px] w-[18px]" />
             </button>
           </form>
         </div>
