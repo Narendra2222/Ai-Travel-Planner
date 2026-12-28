@@ -303,8 +303,8 @@ export default function HomePage() {
           }}
         />
 
-        <div className="relative mx-auto max-w-[1320px] px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-14 lg:px-8 lg:pb-24 lg:pt-16">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+        <div className="relative mx-auto max-w-[1320px] px-4 pb-10 pt-6 sm:px-6 sm:pb-20 sm:pt-14 lg:px-8 lg:pb-24 lg:pt-16">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Left column */}
             <div className="animate-fade-in-up lg:col-span-6">
               <span className="inline-flex items-center gap-2 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3.5 py-1.5 text-xs font-semibold text-[#0D5C54]">
@@ -312,12 +312,12 @@ export default function HomePage() {
                 Your personal travel companion
               </span>
 
-              <h1 className="mt-6 font-editorial text-[52px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:text-[66px] lg:text-[74px]">
+              <h1 className="mt-4 font-editorial text-[44px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:mt-6 sm:text-[66px] lg:text-[74px]">
                 Plan every trip{' '}
                 <span className="block italic text-[#0D5C54]">without the stress.</span>
               </h1>
 
-              <p className="mt-6 max-w-lg text-[16px] leading-relaxed text-[#57534E] sm:text-[17px]">
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-[#57534E] sm:mt-6 sm:text-[17px]">
                 Curated places, honest rupee budgets, seasonal weather, and calm day-by-day plans—all
                 in one warm, uncluttered workspace.
               </p>
@@ -333,7 +333,7 @@ export default function HomePage() {
                     type="text"
                     value={heroQuery}
                     onChange={(e) => setHeroQuery(e.target.value)}
-                    placeholder="Where to? Kyoto, Agra, Paris..."
+                    placeholder="Search city or country..."
                     className="w-full bg-transparent py-2.5 text-sm text-[#0F172A] placeholder-[#57534E]/60 focus:outline-none"
                   />
                 </div>
@@ -361,15 +361,15 @@ export default function HomePage() {
                 </button>
               </form>
 
-              {/* Quick clickable pills */}
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-[#57534E]">Popular:</span>
+              {/* Quick clickable pills — single scrollable row on phone */}
+              <div className="mt-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible">
+                <span className="shrink-0 text-xs font-medium text-[#57534E]">Popular:</span>
                 {QUICK_HERO_PILLS.map((pill) => (
                   <button
                     key={pill.label}
                     type="button"
                     onClick={() => handleQuickPill(pill)}
-                    className="rounded-full border border-[#E8E4DC] bg-white px-3.5 py-1 text-xs font-medium text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
+                    className="shrink-0 rounded-full border border-[#E8E4DC] bg-white px-3.5 py-1.5 text-xs font-medium text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
                   >
                     {pill.label}
                   </button>
@@ -377,14 +377,14 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right column: Photographic Bento Collage */}
+            {/* Right column: Photographic Bento Collage (clean single card + plan preview on mobile) */}
             <div className="relative lg:col-span-6">
-              <div className="grid grid-cols-12 items-start gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
                 {/* Tall aspect-[4/5] hero destination card */}
                 <button
                   type="button"
                   onClick={() => openPlanner(heroPrimary, 5)}
-                  className="group relative col-span-7 aspect-[4/5] overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-editorial transition duration-300 hover:-translate-y-1 hover:shadow-card-hover sm:col-span-7"
+                  className="group relative aspect-[4/3] overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-editorial transition duration-300 hover:-translate-y-1 hover:shadow-card-hover sm:col-span-7 sm:aspect-[4/5]"
                 >
                   <HeroPhoto dest={heroPrimary} />
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#0F172A]/80 via-[#0F172A]/25 to-transparent" />
@@ -423,12 +423,12 @@ export default function HomePage() {
                   </div>
                 </button>
 
-                {/* Right stack: smaller destination photo + floating Sample 5-Day Plan */}
-                <div className="col-span-5 flex flex-col gap-4 sm:col-span-5">
+                {/* Right stack: smaller destination photo (tablet/desktop) + Sample 5-Day Plan */}
+                <div className="flex flex-col gap-4 sm:col-span-5">
                   <button
                     type="button"
                     onClick={() => openPlanner(heroSecondary, 4)}
-                    className="group relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-card-hover"
+                    className="group relative hidden aspect-[4/3] w-full overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-card-hover sm:block"
                   >
                     <HeroPhoto dest={heroSecondary} />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0F172A]/80 to-transparent" />
@@ -449,25 +449,25 @@ export default function HomePage() {
                   {/* Clean floating white Sample 5-Day Plan card */}
                   <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-editorial sm:p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0D5C54]">
+                      <span className="whitespace-nowrap rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0D5C54]">
                         Sample 5-Day Plan
                       </span>
-                      <CalendarDays className="h-4 w-4 text-[#0D5C54]" />
+                      <CalendarDays className="h-4 w-4 shrink-0 text-[#0D5C54]" />
                     </div>
                     <h3 className="mt-2.5 text-sm font-bold text-[#0F172A]">
                       {heroPrimary ? `${heroPrimary.name} Slow Escape` : 'Balanced City Break'}
                     </h3>
                     <ul className="mt-2.5 space-y-1.5 text-[11.5px] text-[#57534E]">
                       <li className="flex items-center gap-2">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0D5C54]" />
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0D5C54]" />
                         Day 1 · Old town &amp; local market
                       </li>
                       <li className="flex items-center gap-2">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
                         Day 2–3 · Iconic sights &amp; cafés
                       </li>
                       <li className="flex items-center gap-2">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0F172A]" />
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F172A]" />
                         Day 4–5 · Gardens &amp; sunset stroll
                       </li>
                     </ul>
@@ -489,7 +489,7 @@ export default function HomePage() {
       {/* ================================================================
           2. PHOTO-FIRST DESTINATION CARDS (Explore Section)
       ================================================================ */}
-      <section id="explore" className="scroll-mt-20 border-t border-[#E8E4DC]/80 bg-[#FAF9F6] py-16 lg:py-20">
+      <section id="explore" className="scroll-mt-20 border-t border-[#E8E4DC]/80 bg-[#FAF9F6] py-10 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -620,7 +620,7 @@ export default function HomePage() {
       {/* ================================================================
           3. UNIFIED 12-COLUMN ASYMMETRIC BENTO FEATURE SHOWCASE
       ================================================================ */}
-      <section id="features" className="scroll-mt-20 py-16 lg:py-20">
+      <section id="features" className="scroll-mt-20 py-10 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0D5C54]">
@@ -770,7 +770,7 @@ export default function HomePage() {
       {/* ================================================================
           4. INTERACTIVE BUDGET ESTIMATOR SECTION
       ================================================================ */}
-      <section id="budget" className="scroll-mt-20 py-14 lg:py-20">
+      <section id="budget" className="scroll-mt-20 py-10 sm:py-14 lg:py-20">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl border border-[#E8E4DC] bg-white p-6 shadow-editorial sm:p-8 lg:p-10">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E8E4DC]/80 pb-6">
@@ -960,8 +960,8 @@ export default function HomePage() {
       {/* ================================================================
           5. FINAL DEEP FOREST-TEAL CTA BANNER
       ================================================================ */}
-      <section className="mx-auto w-full max-w-[1320px] px-4 pb-20 pt-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-[#0B3A36] px-6 py-16 text-center text-white shadow-editorial sm:px-12 sm:py-20">
+      <section className="mx-auto w-full max-w-[1320px] px-4 pb-10 pt-2 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20 lg:pt-4">
+        <div className="relative overflow-hidden rounded-3xl bg-[#0B3A36] px-6 py-12 text-center text-white shadow-editorial sm:px-12 sm:py-20">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-30"

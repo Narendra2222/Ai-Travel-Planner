@@ -117,7 +117,7 @@ export default function DestinationCard({
                   e.stopPropagation();
                   onAskAi(destination);
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95"
+                className="inline-flex h-9 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95"
               >
                 <Sparkles className="h-3 w-3 text-[#0D5C54]" />
                 Ask AI
@@ -130,7 +130,7 @@ export default function DestinationCard({
                   e.stopPropagation();
                   onPlanTrip(destination);
                 }}
-                className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0F172A] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0D5C54] active:scale-95"
+                className="inline-flex h-9 items-center gap-1 rounded-full bg-[#0F172A] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0D5C54] active:scale-95"
               >
                 <CalendarPlus className="h-3 w-3" />
                 Plan

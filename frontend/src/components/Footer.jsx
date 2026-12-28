@@ -4,8 +4,8 @@ import { Compass } from 'lucide-react';
 export default function Footer() {
   return (
     <footer className="border-t border-[#E8E4DC] bg-[#FAF9F6] text-[#57534E]">
-      <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-4 px-4 py-6 sm:px-6 md:flex-row lg:px-8">
-        <Link to="/" className="flex items-center gap-2 text-[#0F172A]">
+      <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-5 sm:px-6 md:flex-row md:py-6 lg:px-8">
+        <Link to="/" className="hidden items-center gap-2 text-[#0F172A] md:flex">
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0D5C54] text-white">
             <Compass className="h-3.5 w-3.5" />
           </span>
@@ -17,7 +17,11 @@ export default function Footer() {
           </span>
         </Link>
 
-        <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium">
+        {/* Hide duplicate link row on mobile where MobileBottomNav & menu already provide navigation */}
+        <nav
+          aria-label="Footer navigation"
+          className="hidden flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium md:flex"
+        >
           <Link to="/destinations" className="transition hover:text-[#0D5C54]">Explore</Link>
           <Link to="/itinerary" className="transition hover:text-[#0D5C54]">Trip Planner</Link>
           <Link to="/budget" className="transition hover:text-[#0D5C54]">Budget</Link>

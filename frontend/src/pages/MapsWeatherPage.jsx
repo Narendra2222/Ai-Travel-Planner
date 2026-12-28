@@ -330,7 +330,7 @@ export default function MapsWeatherPage() {
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Interactive Map showing ALL destinations */}
         <div className="card overflow-hidden p-0 lg:col-span-8">
-          <div className="h-[340px] w-full sm:h-[440px] lg:h-[520px]">
+          <div className="h-[300px] w-full sm:h-[440px] lg:h-[520px]">
             <MapContainer center={[22.5, 60.0]} zoom={3} scrollWheelZoom className="h-full w-full z-0">
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

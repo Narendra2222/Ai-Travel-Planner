@@ -16,6 +16,8 @@ import {
   Settings,
   ShieldCheck,
   LayoutDashboard,
+  Wallet,
+  MapPin,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -279,21 +281,13 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           )}
         </div>
 
-        {/* Mobile hamburger trigger */}
-        <div className="flex items-center gap-2 lg:hidden">
-          <button
-            type="button"
-            onClick={handleAskAi}
-            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54] active:scale-95"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Ask AI</span>
-          </button>
+        {/* Mobile: clean minimal app bar (Home, Explore, Plan Trip, Ask AI, Dashboard live in bottom bar) */}
+        <div className="flex items-center lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] transition active:scale-95"
-            aria-label="Toggle navigation menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] transition active:scale-95"
+            aria-label="Toggle more menu"
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -301,69 +295,94 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
         </div>
       </nav>
 
-      {/* Mobile collapsible drawer */}
+      {/* Mobile collapsible menu — ONLY extra tools & account (zero repetition with bottom bar) */}
       <div
         className={`overflow-hidden border-b border-[#E8E4DC] bg-[#FAF9F6] shadow-lg transition-all duration-200 ease-out lg:hidden ${
-          mobileOpen ? 'max-h-[680px] opacity-100' : 'max-h-0 border-b-0 opacity-0'
+          mobileOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 border-b-0 opacity-0'
         }`}
       >
         <div className="space-y-1 px-4 pb-5 pt-3">
-          {CENTER_LINKS.map((link) => {
-            const active = isLinkActive(link);
-            return (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={() => setMobileOpen(false)}
-                className={`flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
-                  active ? 'bg-[#0F172A] text-white' : 'text-[#0F172A] hover:bg-white'
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+          <p className="px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
+            More Tools
+          </p>
+
+          <Link
+            to="/budget"
+            onClick={() => setMobileOpen(false)}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
+              location.pathname === '/budget'
+                ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+                : 'text-[#0F172A] hover:bg-white'
+            }`}
+          >
+            <Wallet className="h-4 w-4 text-[#0D5C54]" /> Budget &amp; Expenses
+          </Link>
+
+          <Link
+            to="/maps-weather"
+            onClick={() => setMobileOpen(false)}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
+              location.pathname === '/maps-weather'
+                ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+                : 'text-[#0F172A] hover:bg-white'
+            }`}
+          >
+            <MapPin className="h-4 w-4 text-[#0D5C54]" /> Maps &amp; Weather
+          </Link>
+
+          <Link
+            to="/recommendations"
+            onClick={() => setMobileOpen(false)}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
+              location.pathname === '/recommendations'
+                ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+                : 'text-[#0F172A] hover:bg-white'
+            }`}
+          >
+            <Sparkles className="h-4 w-4 text-[#0D5C54]" /> Smart Picks
+          </Link>
+
+          <Link
+            to="/image-recognition"
+            onClick={() => setMobileOpen(false)}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
+              location.pathname === '/image-recognition' || location.pathname === '/photo-finder'
+                ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+                : 'text-[#0F172A] hover:bg-white'
+            }`}
+          >
+            <Camera className="h-4 w-4 text-[#57534E]" /> Photo Finder
+          </Link>
+
+          <Link
+            to="/analytics"
+            onClick={() => setMobileOpen(false)}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
+              location.pathname === '/analytics' || location.pathname === '/insights'
+                ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+                : 'text-[#0F172A] hover:bg-white'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4 text-[#57534E]" /> Travel Insights
+          </Link>
 
           <div className="my-2 border-t border-[#E8E4DC] pt-3 space-y-1">
-            <button type="button" onClick={handleNewTrip} className="btn-primary mb-2 w-full">
-              <Plus className="h-4 w-4" /> New Trip
-            </button>
-
-            <Link
-              to="/image-recognition"
-              onClick={() => setMobileOpen(false)}
-              className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-            >
-              <Camera className="h-4 w-4 text-[#57534E]" /> Photo Finder
-            </Link>
-            <Link
-              to="/analytics"
-              onClick={() => setMobileOpen(false)}
-              className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
-            >
-              <BarChart3 className="h-4 w-4 text-[#57534E]" /> Travel Insights
-            </Link>
-
             {isAuthenticated ? (
               <>
-                <Link
-                  to="/dashboard"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
-                >
-                  <LayoutDashboard className="h-4 w-4 text-[#0D5C54]" /> Dashboard
-                </Link>
+                <p className="px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
+                  Account ({firstName})
+                </p>
                 <Link
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
-                  className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
+                  className="flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
                 >
                   <Bookmark className="h-4 w-4 text-[#0D5C54]" /> My Trips &amp; Saved
                 </Link>
                 <Link
                   to="/preferences"
                   onClick={() => setMobileOpen(false)}
-                  className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
+                  className="flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-white"
                 >
                   <Settings className="h-4 w-4 text-[#57534E]" /> Settings
                 </Link>
@@ -371,7 +390,7 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
                   <Link
                     to="/admin"
                     onClick={() => setMobileOpen(false)}
-                    className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
+                    className="flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
                   >
                     <ShieldCheck className="h-4 w-4 text-[#0D5C54]" /> Admin
                   </Link>
@@ -379,17 +398,17 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50"
+                  className="flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50"
                 >
                   <LogOut className="h-4 w-4" /> Logout
                 </button>
               </>
             ) : (
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary w-full">
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary min-h-[44px] w-full">
                   <LogIn className="h-4 w-4" /> Sign In
                 </Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-dark w-full">
+                <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-dark min-h-[44px] w-full">
                   <UserPlus className="h-4 w-4" /> Join
                 </Link>
               </div>
