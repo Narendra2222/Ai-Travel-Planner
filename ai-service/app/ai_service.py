@@ -3,7 +3,9 @@ import itertools
 import json
 import math
 import os
+import re
 from typing import List, Optional
+from urllib.parse import quote_plus
 
 import httpx
 from pydantic import BaseModel, Field
@@ -64,6 +66,9 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     history: List[ChatMessage] = Field(default_factory=list)
+    latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    destination_hint: Optional[str] = Field(default=None, max_length=120)
 
 
 class ItineraryRequest(BaseModel):
@@ -185,17 +190,346 @@ class AITravelAssistantService:
             data = resp.json()
             return data["choices"][0]["message"]["content"]
 
+    def _estimate_costs(
+        self,
+        country: str,
+        city: str,
+        catalog_daily_cost: Optional[float],
+        num_travelers: int,
+        duration_days: int,
+        tier: str = "MID_RANGE",
+        transport_mode: str = "FLIGHT",
+    ) -> dict:
+        """Shared realistic room-accurate trip cost estimator used by both itinerary and Ask AI."""
+        c = (country or "").lower()
+        n = (city or "").lower()
+        if catalog_daily_cost is not None and math.isfinite(catalog_daily_cost) and catalog_daily_cost > 0:
+            base_daily_pp = float(catalog_daily_cost)
+        elif "india" in c or c in ("", "custom destination"):
+            base_daily_pp = 5200.0 if any(
+                k in n for k in ("mumbai", "delhi", "bengaluru", "bangalore", "goa", "udaipur", "shimla", "andaman")
+            ) else 3500.0
+        elif any(k in c for k in ("thailand", "vietnam", "indonesia", "malaysia", "sri lanka", "nepal", "cambodia")):
+            base_daily_pp = 7200.0
+        elif any(k in c for k in ("emirates", "uae", "qatar", "saudi", "oman", "singapore")):
+            base_daily_pp = 12500.0
+        elif any(k in c for k in ("japan", "korea", "taiwan", "hong kong")):
+            base_daily_pp = 13500.0
+        elif any(k in c for k in ("switzerland", "norway", "iceland", "denmark")):
+            base_daily_pp = 22000.0
+        elif any(k in c for k in ("kingdom", "france", "italy", "spain", "germany", "netherlands", "greece", "austria", "portugal", "czech")):
+            base_daily_pp = 16500.0
+        elif any(k in c for k in ("united states", "usa", "canada", "australia", "new zealand")):
+            base_daily_pp = 18500.0
+        elif "maldives" in c:
+            base_daily_pp = 20000.0
+        else:
+            base_daily_pp = 11000.0
+
+        m = (transport_mode or "FLIGHT").upper()
+        is_domestic = ("india" in c) or (c == "")
+        if is_domestic:
+            transit_pp = {"TRAIN": 1800.0, "BUS": 1400.0, "CAR": 3800.0, "FLEXIBLE": 3200.0}.get(m, 6800.0)
+        elif any(k in c for k in ("sri lanka", "nepal", "thailand", "malaysia", "vietnam", "indonesia", "singapore")):
+            transit_pp = 22000.0
+        elif any(k in c for k in ("emirates", "uae", "qatar", "oman", "maldives")):
+            transit_pp = 26000.0
+        elif any(k in c for k in ("japan", "korea", "taiwan", "hong kong")):
+            transit_pp = 48000.0
+        elif any(k in c for k in ("united states", "usa", "canada", "australia", "new zealand")):
+            transit_pp = 92000.0
+        else:
+            transit_pp = 56000.0
+
+        tier_mult = {"BUDGET": 0.65, "MID_RANGE": 1.0, "BOUTIQUE": 1.35, "LUXURY": 1.95}.get((tier or "MID_RANGE").upper(), 1.0)
+        nights = max(1, duration_days - 1) if duration_days > 1 else 1
+        rooms = max(1, math.ceil(num_travelers / 2))
+        room_per_night = round(base_daily_pp * 0.85 * tier_mult, -2)
+        food_pp_day = round(base_daily_pp * 0.28 * (0.85 + 0.15 * tier_mult), -1)
+        act_pp_day = round(base_daily_pp * 0.20, -1)
+        local_pp_day = round(base_daily_pp * 0.12, -1)
+
+        stay_total = room_per_night * rooms * nights
+        food_total = food_pp_day * num_travelers * duration_days
+        activity_total = act_pp_day * num_travelers * duration_days
+        local_total = local_pp_day * num_travelers * duration_days
+        transit_total = transit_pp * num_travelers
+        subtotal = stay_total + food_total + activity_total + local_total + transit_total
+        buffer_total = round(subtotal * 0.10, -2)
+        total = round(subtotal + buffer_total, -2)
+        return {
+            "base_daily_pp": round(base_daily_pp, -1),
+            "rooms": rooms,
+            "nights": nights,
+            "room_per_night": room_per_night,
+            "stay_total": stay_total,
+            "food_total": food_total,
+            "activity_total": activity_total,
+            "local_total": local_total,
+            "transit_total": transit_total,
+            "buffer_total": buffer_total,
+            "total": total,
+            "per_person": round(total / max(1, num_travelers), -1),
+        }
+
+    def _extract_chat_intent(self, req: ChatRequest) -> dict:
+        msg = req.message.strip()
+        low = msg.lower()
+
+        # Duration (e.g. "3-day", "5 days")
+        days_m = re.search(r"\b(\d{1,2})\s*[-\s]?\s*days?\b", low)
+        days = max(1, min(14, int(days_m.group(1)))) if days_m else 3
+
+        # Travelers (e.g. "for 4", "2 travelers", "solo")
+        trav_m = re.search(r"\b(\d{1,2})\s*(?:people|persons|travelers|travellers|friends|adults|guests)\b", low)
+        if trav_m:
+            travelers = max(1, min(20, int(trav_m.group(1))))
+        elif any(w in low for w in ("solo", "alone", "just me")):
+            travelers = 1
+        elif any(w in low for w in ("couple", "honeymoon")):
+            travelers = 2
+        else:
+            travelers = 2
+
+        if any(w in low for w in ("cheap", "budget", "backpack", "affordable", "low cost")):
+            tier = "BUDGET"
+        elif any(w in low for w in ("luxury", "5 star", "5-star", "premium", "resort")):
+            tier = "LUXURY"
+        else:
+            tier = "MID_RANGE"
+
+        wants_nearby = any(k in low for k in ("near me", "nearby", "around me", "my location", "closest", "near my"))
+
+        # Check explicit hint first
+        detected_name = (req.destination_hint or "").strip() or None
+        catalog_row = None
+
+        # Check real VoyageAI catalog names inside current message
+        if not detected_name and self.ml_service is not None and not self.ml_service.dest_df.empty:
+            all_names = sorted(
+                [str(x) for x in self.ml_service.dest_df["destination"].dropna().unique()],
+                key=len,
+                reverse=True,
+            )
+            for name in all_names:
+                if re.search(rf"\b{re.escape(name.lower())}\b", low):
+                    detected_name = name
+                    break
+
+        # Regex phrase extraction for worldwide cities not in catalog
+        if not detected_name and not wants_nearby:
+            stop = {
+                "me", "my", "us", "india", "world", "summer", "winter", "monsoon", "budget",
+                "cheap", "luxury", "best", "top", "good", "beach", "beaches", "mountains",
+                "food", "hotel", "hotels", "trip", "trips", "day", "days", "week", "weekend",
+                "travel", "safety", "packing", "list", "tips", "english", "hindi", "april",
+                "may", "june", "july", "august", "october", "november", "december", "january",
+                "february", "march", "september", "nature", "heritage", "culture", "adventure",
+                "family", "solo", "couple", "friends", "detail", "details", "brief", "short",
+            }
+            patterns = [
+                r"(?:guide|plan|itinerary|trip|visit|travel|tour|hotels?|places?|food|about|explore)\s+(?:to|in|for|of|at|around|near)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})",
+                r"\b(?:to|in|visit|explore)\s+([a-zA-Z]{3,20}(?:\s+[a-zA-Z]{3,20})?)(?:\s*[?.!,]|$|\s+(?:for|in|under|on|during|with|trip|guide|budget))",
+            ]
+            for pat in patterns:
+                flags = 0 if pat.startswith("(?:guide") else re.IGNORECASE
+                m = re.search(pat, msg, flags)
+                if m:
+                    cand = re.sub(r"\s+", " ", m.group(1)).strip()
+                    if cand.lower() not in stop and len(cand) >= 3:
+                        detected_name = cand.title()
+                        break
+
+        if detected_name and self.ml_service is not None and not self.ml_service.dest_df.empty:
+            matches = self.ml_service.dest_df[
+                self.ml_service.dest_df["destination"].str.lower() == detected_name.lower()
+            ]
+            if not matches.empty:
+                catalog_row = matches.iloc[0]
+                detected_name = str(catalog_row["destination"])
+
+        return {
+            "destination": detected_name,
+            "catalog_row": catalog_row,
+            "days": days,
+            "travelers": travelers,
+            "tier": tier,
+            "wants_nearby": wants_nearby,
+        }
+
+    async def _build_chat_context(self, req: ChatRequest, intent: dict) -> Optional[dict]:
+        """Fetches live weather, real landmarks, real hotels, photos, Wikipedia & realistic INR pricing for Ask AI."""
+        lat = lon = None
+        dest_name = intent["destination"]
+        country = ""
+        category = ""
+        best_season = ""
+        catalog_daily = None
+        catalog_row = intent["catalog_row"]
+        ideal_days = intent["days"]
+
+        if catalog_row is not None:
+            lat = float(catalog_row["latitude"])
+            lon = float(catalog_row["longitude"])
+            country = str(catalog_row["country"])
+            category = str(catalog_row["category"])
+            best_season = str(catalog_row["best_season"])
+            catalog_daily = float(catalog_row["avg_daily_cost_inr"])
+            ideal_days = int(catalog_row.get("ideal_duration_days") or intent["days"])
+        elif (intent["wants_nearby"] or not dest_name) and req.latitude is not None and req.longitude is not None:
+            lat, lon = req.latitude, req.longitude
+            rev = await self._reverse_geocode(lat, lon)
+            dest_name = rev["city"]
+            country = rev["country"]
+            category = "Nearby"
+        elif dest_name:
+            geo = await self._geocode_place(dest_name)
+            if geo:
+                lat, lon, country = geo
+            else:
+                return None
+        else:
+            return None
+
+        if lat is None or lon is None or not dest_name:
+            return None
+
+        weather, real_places, real_hotels, dest_photo, dest_wiki = await asyncio.gather(
+            self._fetch_weather(lat, lon),
+            self._fetch_real_places(lat, lon, category, limit=6, radius_m=20000),
+            self._fetch_real_hotels(lat, lon, limit=4),
+            self._fetch_place_photo(dest_name, country),
+            asyncio.to_thread(self._fetch_wiki_info_sync, dest_name, country),
+        )
+
+        # Enrich top 4 landmarks with photos & Wikipedia links in parallel
+        top_subset = real_places[:4]
+        p_sem = asyncio.Semaphore(4)
+        w_sem = asyncio.Semaphore(4)
+
+        async def _p(nm: str):
+            async with p_sem:
+                return await self._fetch_place_photo(nm, dest_name)
+
+        async def _w(nm: str):
+            async with w_sem:
+                return await asyncio.to_thread(self._fetch_wiki_info_sync, nm, dest_name)
+
+        p_imgs, p_wikis = await asyncio.gather(
+            asyncio.gather(*(_p(x["name"]) for x in top_subset)),
+            asyncio.gather(*(_w(x["name"]) for x in top_subset)),
+        )
+
+        top_places = []
+        for idx, pl in enumerate(real_places[:6]):
+            dist_km = None
+            if req.latitude is not None and req.longitude is not None:
+                dist_km = round(haversine_km(req.latitude, req.longitude, pl["latitude"], pl["longitude"]), 1)
+            img_u = p_imgs[idx] if idx < len(p_imgs) else None
+            wk = p_wikis[idx] if idx < len(p_wikis) else None
+            top_places.append({
+                "name": pl["name"],
+                "category": pl["category"],
+                "distance_km": dist_km,
+                "imageUrl": img_u,
+                "wikiUrl": wk["url"] if wk else None,
+                "mapsUrl": f"https://www.google.com/maps/search/?api=1&query={quote_plus(pl['name'] + ', ' + dest_name)}",
+            })
+
+        hotels_out = [
+            {
+                "name": h["name"],
+                "tier": h["tier"],
+                "stars": h.get("stars"),
+                "website": h.get("website"),
+                "mapsUrl": f"https://www.google.com/maps/search/?api=1&query={quote_plus(h['name'] + ' @' + str(h['latitude']) + ',' + str(h['longitude']))}",
+            }
+            for h in real_hotels[:4]
+        ]
+
+        est = self._estimate_costs(
+            country=country,
+            city=dest_name,
+            catalog_daily_cost=catalog_daily,
+            num_travelers=intent["travelers"],
+            duration_days=intent["days"],
+            tier=intent["tier"],
+            transport_mode="FLIGHT",
+        )
+
+        followups = [
+            f"Build a {intent['days']}-day itinerary for {dest_name}",
+            f"Budget breakdown for {dest_name} under ₹{int(round(est['total'] * 0.85, -3)):,}",
+            f"Must-try local food in {dest_name}",
+            f"Packing & safety tips for {dest_name}",
+        ]
+
+        return {
+            "destination": dest_name,
+            "country": country,
+            "category": category or "Explore",
+            "best_season": best_season or None,
+            "ideal_days": ideal_days,
+            "days": intent["days"],
+            "travelers": intent["travelers"],
+            "imageUrl": dest_photo,
+            "wikiUrl": dest_wiki["url"] if dest_wiki else None,
+            "weather": weather,
+            "estimated_daily_cost_inr": est["base_daily_pp"],
+            "estimated_total_inr": est["total"],
+            "estimated_per_person_inr": est["per_person"],
+            "rooms": est["rooms"],
+            "room_per_night_inr": est["room_per_night"],
+            "round_trip_transport_inr": est["transit_total"],
+            "top_places": top_places,
+            "real_hotels": hotels_out,
+            "suggested_followups": followups,
+            "links": {
+                "hotels_url": f"https://www.google.com/travel/hotels?q={quote_plus('hotels in ' + dest_name)}",
+                "flights_url": f"https://www.google.com/travel/flights?q={quote_plus('flights to ' + dest_name)}",
+                "maps_url": f"https://www.google.com/maps/search/?api=1&query={quote_plus(dest_name + (' ' + country if country else ''))}",
+            },
+        }
+
     async def chat(self, req: ChatRequest) -> dict:
         if not self.is_configured:
             raise RuntimeError(self.status()["instructions"])
 
+        intent = self._extract_chat_intent(req)
+        context = None
+        try:
+            context = await self._build_chat_context(req, intent)
+        except Exception:
+            context = None
+
+        live_block = ""
+        if context:
+            place_names = ", ".join(p["name"] for p in context["top_places"]) or "none fetched"
+            hotel_names = ", ".join(
+                f"{h['name']} ({h['stars']}★)" if h.get("stars") else h["name"]
+                for h in context["real_hotels"]
+            ) or "none fetched"
+            weather_str = context["weather"]["summary"] if context.get("weather") else "unavailable"
+            live_block = (
+                f"\n\nVERIFIED LIVE CONTEXT FOR {context['destination']}, {context['country']}:\n"
+                f"- Live Weather Right Now: {weather_str}\n"
+                f"- Best Season: {context.get('best_season') or 'check seasonal weather'}\n"
+                f"- Verified Real Attractions: {place_names}\n"
+                f"- Verified Real Hotels: {hotel_names}\n"
+                f"- Realistic Estimate ({context['days']} days, {context['travelers']} travelers, {intent['tier']}, {context['rooms']} shared room(s)): "
+                f"Total ~₹{int(context['estimated_total_inr']):,} (~₹{int(context['estimated_per_person_inr']):,}/person; "
+                f"stay ~₹{int(context['room_per_night_inr']):,}/night, round-trip travel ~₹{int(context['round_trip_transport_inr']):,}).\n"
+                "Ground your answer directly in these verified live facts! Reference the real weather, verified attractions, real hotels, and realistic INR estimate above (clearly labeling costs as estimates)."
+            )
+
         system_prompt = (
             "You are VoyageAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
             "Format every answer cleanly using short Markdown: "
-            "use ### headings for sections (e.g. Top Highlights, Best Time to Visit, Must-Try Food, Budget & Tips), "
-            "bullet points with **bold labels**, and a compact Markdown table when comparing days or estimated budgets. "
-            "Keep answers concise, scannable, practical, and accurate. "
+            "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
+            "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
+            "Keep answers accurate, scannable, practical, and easy to read on mobile phones. "
             "Never invent live ticket prices or claim real-time bookings."
+            + live_block
         )
         msgs = [{"role": m.role, "content": m.content} for m in req.history[-8:]]
         msgs.append({"role": "user", "content": req.message})
@@ -204,6 +538,7 @@ class AITravelAssistantService:
             "provider": self.provider,
             "model": self.model,
             "reply": reply,
+            "context": context,
         }
 
     async def _fetch_weather(self, lat: float, lon: float) -> Optional[dict]:

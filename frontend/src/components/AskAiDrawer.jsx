@@ -10,15 +10,17 @@ import {
   AlertCircle,
   ArrowUpRight,
   Loader2,
+  LocateFixed,
 } from 'lucide-react';
 import ChatMarkdown from './ChatMarkdown';
+import ChatContextCard from './ChatContextCard';
 import aiClient from '../api/aiClient';
 
 const DEFAULT_CHIPS = [
-  'Best 5-day Kyoto plan under ₹80,000',
+  'Best 5-day Kyoto plan under ₹90,000',
+  'Places to visit near me right now',
   'Top heritage stops in Agra',
   'Monsoon getaways across India',
-  'Packing essentials for Europe',
 ];
 
 export default function AskAiDrawer({
@@ -31,21 +33,24 @@ export default function AskAiDrawer({
     {
       role: 'assistant',
       content:
-        "Hello! I'm **VoyageAI**. Ask me for day-by-day plans, local dishes, best travel months, or realistic rupee budgets.",
+        "Hello! I'm **VoyageAI** with live weather, verified landmarks, real hotels, Wikipedia facts, and realistic INR budgets. Ask about any city or tap the GPS icon for places near you.",
     },
   ]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [copiedIdx, setCopiedIdx] = useState(null);
+  const [gps, setGps] = useState(null);
+  const [locating, setLocating] = useState(false);
   const lastPromptSent = useRef('');
   const bottomRef = useRef(null);
 
-  const sendMessage = async (text) => {
+  const sendMessage = async (text, gpsOverride = null) => {
     const clean = String(text || '').trim().slice(0, 1800);
     if (!clean || sending) return;
     setError('');
     setInput('');
+    const activeGps = gpsOverride || gps;
     const historySnapshot = messages
       .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content?.trim())
       .slice(-8)
@@ -54,17 +59,48 @@ export default function AskAiDrawer({
     setMessages((prev) => [...prev, { role: 'user', content: clean }]);
     setSending(true);
     try {
-      const { data } = await aiClient.post(
-        '/api/ai/chat',
-        { message: clean, history: historySnapshot },
-        { timeout: 45000 }
-      );
-      setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
+      const payload = { message: clean, history: historySnapshot };
+      if (activeGps) {
+        payload.latitude = activeGps.lat;
+        payload.longitude = activeGps.lon;
+      }
+      if (contextDestination?.name) {
+        payload.destination_hint = contextDestination.name;
+      }
+      const { data } = await aiClient.post('/api/ai/chat', payload, { timeout: 60000 });
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: data.reply, context: data.context || null },
+      ]);
     } catch (err) {
       setError(err.message || 'Assistant is temporarily unavailable. Please try again.');
     } finally {
       setSending(false);
     }
+  };
+
+  const handleLocate = (autoAsk = false) => {
+    setError('');
+    if (!navigator.geolocation) {
+      setError('Your browser does not support location access.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nextGps = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setGps(nextGps);
+        setLocating(false);
+        if (autoAsk) {
+          sendMessage('Best places to visit near me right now with weather and directions', nextGps);
+        }
+      },
+      () => {
+        setLocating(false);
+        setError('Allow location permission in your browser to use Near Me.');
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+    );
   };
 
   // Auto-send when opened from a specific card's Ask AI button or Planner modal
@@ -97,14 +133,17 @@ export default function AskAiDrawer({
 
   if (!open) return null;
 
-  const chips = contextDestination?.name
-    ? [
-        `Best time to visit ${contextDestination.name}`,
-        `Must-try food in ${contextDestination.name}`,
-        `3-day budget tips for ${contextDestination.name}`,
-        `Hidden gems near ${contextDestination.name}`,
-      ]
-    : DEFAULT_CHIPS;
+  const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
+  const chips =
+    lastAssistant?.context?.suggested_followups ||
+    (contextDestination?.name
+      ? [
+          `Best time to visit ${contextDestination.name}`,
+          `Must-try food in ${contextDestination.name}`,
+          `3-day budget tips for ${contextDestination.name}`,
+          `Hotels & stays in ${contextDestination.name}`,
+        ]
+      : DEFAULT_CHIPS);
 
   const handleReset = () => {
     lastPromptSent.current = '';
@@ -112,8 +151,7 @@ export default function AskAiDrawer({
     setMessages([
       {
         role: 'assistant',
-        content:
-          "Started a fresh thread. Where are you thinking of going next?",
+        content: 'Started a fresh thread. Where are you thinking of going next?',
       },
     ]);
   };
@@ -123,9 +161,15 @@ export default function AskAiDrawer({
       await navigator.clipboard.writeText(text);
       setCopiedIdx(idx);
       setTimeout(() => setCopiedIdx(null), 1600);
-    } catch {
-      // ignore if clipboard blocked
+    } catch {}
+  };
+
+  const handleChip = (chip) => {
+    if (chip.toLowerCase().includes('near me') && !gps) {
+      handleLocate(true);
+      return;
     }
+    sendMessage(chip);
   };
 
   return (
@@ -148,11 +192,13 @@ export default function AskAiDrawer({
               <Sparkles className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-editorial text-2xl leading-none text-[#0F172A]">Ask VoyageAI</h2>
+              <h2 className="font-editorial text-2xl font-normal leading-none tracking-normal text-[#0F172A]">
+                Ask VoyageAI
+              </h2>
               <p className="mt-0.5 text-[11px] font-medium text-[#57534E]">
                 {contextDestination?.name
                   ? `Focused on ${contextDestination.name}`
-                  : '24/7 Travel Companion'}
+                  : 'Live Weather · Real Places · Budgets'}
               </p>
             </div>
           </div>
@@ -186,7 +232,7 @@ export default function AskAiDrawer({
         </div>
 
         {/* Messages */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5">
           {messages.map((msg, idx) =>
             msg.role === 'user' ? (
               <div key={idx} className="flex justify-end">
@@ -196,13 +242,16 @@ export default function AskAiDrawer({
               </div>
             ) : (
               <div key={idx} className="flex justify-start">
-                <div className="group relative max-w-[92%] rounded-2xl rounded-tl-sm border border-[#E8E4DC] bg-white px-4 py-3 shadow-sm">
-                  <ChatMarkdown content={msg.content} />
+                <div className="w-full max-w-[96%] space-y-1">
+                  <div className="rounded-2xl rounded-tl-sm border border-[#E8E4DC] bg-white px-4 py-3 shadow-sm">
+                    <ChatMarkdown content={msg.content} />
+                  </div>
+                  {msg.context && <ChatContextCard context={msg.context} onNavigate={onClose} />}
                   {idx > 0 && (
                     <button
                       type="button"
                       onClick={() => handleCopy(msg.content, idx)}
-                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#57534E] transition hover:text-[#0D5C54]"
+                      className="inline-flex items-center gap-1 pl-1 text-[11px] font-medium text-[#57534E] transition hover:text-[#0D5C54]"
                     >
                       {copiedIdx === idx ? (
                         <>
@@ -224,7 +273,7 @@ export default function AskAiDrawer({
             <div className="flex justify-start">
               <div className="inline-flex items-center gap-2 rounded-2xl border border-[#E8E4DC] bg-white px-4 py-3 text-xs font-medium text-[#57534E]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D5C54]" />
-                Thinking...
+                Gathering live data &amp; crafting reply...
               </div>
             </div>
           )}
@@ -240,14 +289,14 @@ export default function AskAiDrawer({
         </div>
 
         {/* Quick prompt chips + Input */}
-        <div className="shrink-0 border-t border-[#E8E4DC] bg-white px-5 pb-5 pt-3 pb-safe">
-          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <div className="shrink-0 border-t border-[#E8E4DC] bg-white px-4 pb-5 pt-3 pb-safe sm:px-5">
+          <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {chips.map((chip) => (
               <button
                 key={chip}
                 type="button"
                 disabled={sending}
-                onClick={() => sendMessage(chip)}
+                onClick={() => handleChip(chip)}
                 className="shrink-0 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-3 py-1.5 text-[11.5px] font-medium text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] disabled:opacity-50"
               >
                 {chip}
@@ -260,14 +309,25 @@ export default function AskAiDrawer({
               e.preventDefault();
               sendMessage(input);
             }}
-            className="flex items-center gap-2 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-1.5 pl-4 focus-within:border-[#0D5C54] focus-within:ring-2 focus-within:ring-[#EAF4F2]"
+            className="flex items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-1.5 pl-2 focus-within:border-[#0D5C54] focus-within:ring-2 focus-within:ring-[#EAF4F2]"
           >
+            <button
+              type="button"
+              onClick={() => handleLocate(false)}
+              disabled={locating}
+              aria-label="Use my location"
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
+                gps ? 'bg-[#EAF4F2] text-[#0D5C54]' : 'text-[#57534E] hover:text-[#0D5C54]'
+              }`}
+            >
+              {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+            </button>
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about destinations, food, costs..."
-              className="flex-1 bg-transparent text-sm text-[#0F172A] placeholder-[#57534E]/60 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent px-1 text-sm text-[#0F172A] placeholder-[#57534E]/60 focus:outline-none"
             />
             <button
               type="submit"
