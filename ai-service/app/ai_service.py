@@ -158,37 +158,104 @@ class AITravelAssistantService:
         if not self.is_configured:
             raise RuntimeError("LLM provider is not configured. Set LLM_PROVIDER and LLM_API_KEY in .env.")
 
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            if self.provider == "gemini":
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-                contents = []
-                for m in messages:
-                    role = "model" if m["role"] == "assistant" else "user"
-                    contents.append({"role": role, "parts": [{"text": m["content"]}]})
-                payload = {
-                    "system_instruction": {"parts": [{"text": system_prompt}]},
-                    "contents": contents,
-                }
-                resp = await client.post(url, params={"key": self.api_key}, json=payload)
-                resp.raise_for_status()
-                data = resp.json()
-                return data["candidates"][0]["content"]["parts"][0]["text"]
+        last_err: Optional[Exception] = None
+        for attempt in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=timeout) as client:
+                    if self.provider == "gemini":
+                        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+                        contents = []
+                        for m in messages:
+                            role = "model" if m["role"] == "assistant" else "user"
+                            contents.append({"role": role, "parts": [{"text": m["content"]}]})
+                        payload = {
+                            "system_instruction": {"parts": [{"text": system_prompt}]},
+                            "contents": contents,
+                        }
+                        # Pass API key via header so it never appears in URLs or exception strings
+                        resp = await client.post(
+                            url,
+                            headers={"x-goog-api-key": self.api_key},
+                            json=payload,
+                        )
+                        if resp.status_code in (429, 502, 503, 504) and attempt == 0:
+                            await asyncio.sleep(1.2)
+                            continue
+                        resp.raise_for_status()
+                        data = resp.json()
+                        return data["candidates"][0]["content"]["parts"][0]["text"]
 
-            # OpenAI-compatible chat completions
-            base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-            url = f"{base_url}/chat/completions"
-            payload = {
-                "model": self.model,
-                "messages": [{"role": "system", "content": system_prompt}] + messages,
-            }
-            resp = await client.post(
-                url,
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                json=payload,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            return data["choices"][0]["message"]["content"]
+                    # OpenAI-compatible chat completions
+                    base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+                    url = f"{base_url}/chat/completions"
+                    payload = {
+                        "model": self.model,
+                        "messages": [{"role": "system", "content": system_prompt}] + messages,
+                    }
+                    resp = await client.post(
+                        url,
+                        headers={"Authorization": f"Bearer {self.api_key}"},
+                        json=payload,
+                    )
+                    if resp.status_code in (429, 502, 503, 504) and attempt == 0:
+                        await asyncio.sleep(1.2)
+                        continue
+                    resp.raise_for_status()
+                    data = resp.json()
+                    return data["choices"][0]["message"]["content"]
+            except httpx.HTTPStatusError as exc:
+                last_err = RuntimeError(f"AI service returned HTTP {exc.response.status_code}. Please try again shortly.")
+                if exc.response.status_code in (429, 502, 503, 504) and attempt == 0:
+                    await asyncio.sleep(1.2)
+                    continue
+                raise last_err from None
+            except httpx.RequestError:
+                last_err = RuntimeError("Could not reach the AI provider right now. Please try again shortly.")
+                if attempt == 0:
+                    await asyncio.sleep(1.0)
+                    continue
+                raise last_err from None
+
+        raise last_err or RuntimeError("AI provider is temporarily unavailable.")
+
+    def _build_live_fallback_reply(self, ctx: dict) -> str:
+        """Honest, structured Markdown summary built solely from verified live context when LLM is busy."""
+        dest = ctx["destination"]
+        country = f", {ctx['country']}" if ctx.get("country") else ""
+        lines = [
+            f"### {dest}{country} — Live Travel Snapshot",
+            "*Our AI writer is briefly busy right now, so here are the verified live details pulled directly for you:*",
+        ]
+        if ctx.get("weather", {}).get("summary"):
+            lines.append(f"\n### Live Weather & Best Season\n- **Right now:** {ctx['weather']['summary']}")
+            if ctx.get("best_season"):
+                lines.append(f"- **Best season:** {ctx['best_season']}")
+        elif ctx.get("best_season"):
+            lines.append(f"\n### Best Season\n- **Best time to visit:** {ctx['best_season']}")
+
+        if ctx.get("top_places"):
+            lines.append("\n### Verified Top Places")
+            for p in ctx["top_places"]:
+                dist = f" ({p['distance_km']} km away)" if p.get("distance_km") is not None else ""
+                lines.append(f"- **{p['name']}** — {p['category']}{dist}")
+
+        if ctx.get("real_hotels"):
+            lines.append("\n### Real Nearby Stays")
+            for h in ctx["real_hotels"]:
+                st = f" ({h['stars']}★)" if h.get("stars") else f" ({h['tier']})"
+                lines.append(f"- **{h['name']}**{st}")
+
+        lines.append(
+            f"\n### Realistic Budget Estimate ({ctx['days']} days · {ctx['travelers']} travelers)\n"
+            "| Item | Est. Cost (INR) |\n"
+            "|---|---|\n"
+            f"| Stay ({ctx['rooms']} room, ~₹{int(ctx['room_per_night_inr']):,}/night) | Check live links below |\n"
+            f"| Round-trip travel | ~₹{int(ctx['round_trip_transport_inr']):,} |\n"
+            f"| **Total Estimated** | **~₹{int(ctx['estimated_total_inr']):,}** |\n"
+            f"| **Per Person** | **~₹{int(ctx['estimated_per_person_inr']):,}** |\n\n"
+            "Tap **Plan Trip**, **Hotels**, or **Flights** below for live booking fares and full day-by-day routing."
+        )
+        return "\n".join(lines)
 
     def _estimate_costs(
         self,
@@ -533,13 +600,23 @@ class AITravelAssistantService:
         )
         msgs = [{"role": m.role, "content": m.content} for m in req.history[-8:]]
         msgs.append({"role": "user", "content": req.message})
-        reply = await self._call_llm(system_prompt, msgs)
-        return {
-            "provider": self.provider,
-            "model": self.model,
-            "reply": reply,
-            "context": context,
-        }
+        try:
+            reply = await self._call_llm(system_prompt, msgs)
+            return {
+                "provider": self.provider,
+                "model": self.model,
+                "reply": reply,
+                "context": context,
+            }
+        except Exception:
+            if context:
+                return {
+                    "provider": "live_data_fallback",
+                    "model": "geoapify+wikipedia+openmeteo",
+                    "reply": self._build_live_fallback_reply(context),
+                    "context": context,
+                }
+            raise
 
     async def _fetch_weather(self, lat: float, lon: float) -> Optional[dict]:
         try:

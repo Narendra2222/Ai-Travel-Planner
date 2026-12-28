@@ -141,8 +141,11 @@ async def ai_chat(req: ChatRequest):
         raise HTTPException(status_code=503, detail=ai_service.status()["instructions"])
     try:
         return await ai_service.chat(req)
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"LLM provider error: {exc}")
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI assistant is temporarily busy right now. Please try again in a few seconds.",
+        )
 
 
 @app.post("/api/ai/itinerary")
