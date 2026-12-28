@@ -384,7 +384,7 @@ function StopThumbnail({ item, city, country, step }) {
   };
 
   return (
-    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-[#EAF4F2] shadow-sm ring-1 ring-[#E8E4DC]">
+    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#EAF4F2] shadow-sm ring-1 ring-[#E8E4DC] sm:h-20 sm:w-20">
       {!failed && (!url || !loaded) && (
         <div
           aria-hidden="true"
@@ -830,22 +830,22 @@ export default function ItineraryPlannerPage() {
             ))}
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
             {(plan || form.destination) && (
               <button
                 type="button"
                 onClick={handleResetPlan}
-                className="btn-secondary flex-1 justify-center px-4 text-xs sm:flex-none sm:text-sm"
+                className="btn-secondary w-full justify-center whitespace-nowrap px-4 text-xs sm:w-auto sm:text-sm"
               >
-                <RotateCcw className="h-4 w-4" /> Reset Plan
+                <RotateCcw className="h-4 w-4 shrink-0" /> Reset Plan
               </button>
             )}
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary flex-1 justify-center px-6 sm:flex-none"
+              className="btn-primary w-full justify-center whitespace-nowrap px-6 sm:w-auto"
             >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Sparkles className="h-4 w-4 shrink-0" />}
               {loading ? 'Generating...' : 'Generate Itinerary'}
             </button>
           </div>
@@ -853,9 +853,9 @@ export default function ItineraryPlannerPage() {
       </form>
 
       {plan && (
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Destination Header Banner Card */}
-          <div className="overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card">
+          <div className="min-w-0 overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card">
             <div className="relative min-h-[250px] w-full overflow-hidden rounded-t-3xl bg-[#0B3A36] sm:h-60 sm:min-h-0">
               <PlaceImage
                 src={catalogMatch?.imageUrl}
@@ -863,6 +863,7 @@ export default function ItineraryPlannerPage() {
                 country={plan.country || ''}
                 aspectClass="h-full w-full"
                 loading="eager"
+                compact
               />
               <div
                 aria-hidden="true"
@@ -1009,7 +1010,7 @@ export default function ItineraryPlannerPage() {
           )}
 
           {/* Stays & Pricing Card */}
-          <div className="card space-y-5">
+          <div className="card min-w-0 space-y-5 p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-2 text-base font-bold text-[#0F172A]">
@@ -1164,27 +1165,27 @@ export default function ItineraryPlannerPage() {
             </span>
           </div>
 
-          {/* Even Day Cards with items-start */}
-          <div className="grid items-start gap-5 lg:grid-cols-2">
+          {/* Even Day Cards with min-w-0 + items-start so long names never blow out mobile width */}
+          <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
             {normalizedDays.map((d) => (
-              <div key={d.day} className="card">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div key={d.day} className="card min-w-0 overflow-hidden p-4 sm:p-6">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                   <h4 className="flex items-center gap-2 text-base font-bold text-[#0F172A]">
-                    <CalendarDays className="h-4 w-4 text-[#0D5C54]" /> Day {d.day}
+                    <CalendarDays className="h-4 w-4 shrink-0 text-[#0D5C54]" /> Day {d.day}
                   </h4>
                   {d.route && (
                     <a
                       href={d.route.google_maps_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-95"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-95"
                     >
-                      <Navigation className="h-3.5 w-3.5" />
-                      <span>
+                      <Navigation className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
                         {d.route.total_distance_km} km
                         {d.route.total_duration_min ? ` · ~${d.route.total_duration_min} min` : ' (est.)'}
                       </span>
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="h-3 w-3 shrink-0" />
                     </a>
                   )}
                 </div>
@@ -1193,13 +1194,13 @@ export default function ItineraryPlannerPage() {
                 <DayRouteMap items={d.items} route={d.route} dayNumber={d.day} />
 
                 {/* Stops with Vertical Timeline Route Connectors */}
-                <ol className="relative mt-5">
+                <ol className="relative mt-4 min-w-0 sm:mt-5">
                   {d.items.map((item, i) => {
                     const leg = d.route?.legs?.[i];
                     const isLast = i === d.items.length - 1;
                     return (
-                      <li key={`${d.day}-${i}-${item.locationName || i}`} className="relative">
-                        <div className="flex items-start gap-3.5 rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-3.5 transition hover:border-[#D3CDC2] hover:bg-white">
+                      <li key={`${d.day}-${i}-${item.locationName || i}`} className="relative min-w-0">
+                        <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-3 transition hover:border-[#D3CDC2] hover:bg-white sm:gap-3.5 sm:p-3.5">
                           <StopThumbnail
                             item={item}
                             city={plan.destination}
@@ -1208,23 +1209,23 @@ export default function ItineraryPlannerPage() {
                           />
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-semibold">
                               <span className="rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[11px] text-[#0D5C54]">
                                 {item.timeSlot}
                               </span>
-                              <span className="text-[#57534E]">
+                              <span className="whitespace-nowrap text-[#57534E]">
                                 {formatINR(item.estimatedCost)}
                               </span>
                             </div>
 
-                            <p className="mt-1.5 text-sm font-bold leading-snug text-[#0F172A]">
+                            <p className="mt-1.5 break-words text-[13.5px] font-bold leading-snug text-[#0F172A] sm:text-sm">
                               {item.activityTitle}
                             </p>
-                            <p className="mt-1 text-xs leading-relaxed text-[#57534E] sm:line-clamp-3">
+                            <p className="mt-1 break-words text-xs leading-relaxed text-[#57534E] sm:line-clamp-3">
                               {item.activityDescription}
                             </p>
 
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                            <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                               {item.locationName && (
                                 <a
                                   href={
@@ -1240,7 +1241,7 @@ export default function ItineraryPlannerPage() {
                                   }
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex min-h-[30px] max-w-full items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
+                                  className="inline-flex min-h-[30px] max-w-full min-w-0 items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
                                 >
                                   <MapPin className="h-3 w-3 shrink-0" />
                                   <span className="truncate">{item.locationName}</span>
@@ -1252,7 +1253,7 @@ export default function ItineraryPlannerPage() {
                                   href={item.wikiUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95"
+                                  className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95"
                                 >
                                   Wikipedia <ExternalLink className="h-2.5 w-2.5 shrink-0" />
                                 </a>
@@ -1263,18 +1264,20 @@ export default function ItineraryPlannerPage() {
 
                         {/* Vertical Timeline Route Connector between stops */}
                         {!isLast && (
-                          <div className="relative flex items-center gap-2 py-2 pl-12">
+                          <div className="relative flex min-w-0 items-center gap-2 py-2 pl-10 sm:pl-12">
                             <span
                               aria-hidden="true"
-                              className="absolute bottom-0 left-[54px] top-0 w-0.5 bg-[#D2E7E3]"
+                              className="absolute bottom-0 left-[44px] top-0 w-0.5 bg-[#D2E7E3] sm:left-[54px]"
                             />
                             {leg ? (
-                              <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#57534E] shadow-sm">
-                                <Navigation className="h-3 w-3 text-[#0D5C54]" />
-                                Next stop: {leg.distance_km} km
-                                {leg.duration_min
-                                  ? ` · ~${leg.duration_min} min drive`
-                                  : ' (est.)'}
+                              <span className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#57534E] shadow-sm">
+                                <Navigation className="h-3 w-3 shrink-0 text-[#0D5C54]" />
+                                <span className="truncate">
+                                  Next stop: {leg.distance_km} km
+                                  {leg.duration_min
+                                    ? ` · ~${leg.duration_min} min drive`
+                                    : ' (est.)'}
+                                </span>
                               </span>
                             ) : (
                               <span className="h-2" />

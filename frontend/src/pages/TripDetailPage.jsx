@@ -353,9 +353,9 @@ export default function TripDetailPage() {
             {Object.keys(byDay).length === 0 ? (
               <div className="card text-sm text-slate-500">No itinerary activities attached to this trip.</div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
                 {Object.entries(byDay).map(([day, items]) => (
-                  <div key={day} className="card">
+                  <div key={day} className="card min-w-0 overflow-hidden p-4 sm:p-6">
                     <h3 className="text-base font-bold text-navy-900">Day {day}</h3>
                     <ul className="mt-3 space-y-2.5">
                       {items.map((item) => (
