@@ -51,13 +51,33 @@ public class CloudSchemaRepairRunner implements ApplicationRunner {
         execQuietly("ALTER TABLE `recommendations` MODIFY COLUMN generated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)");
 
         // Merge any duplicate destination rows safely into MIN(id) per (name, country)
+        String dupSubquery =
+                "JOIN (SELECT LOWER(name) AS ln, LOWER(country) AS lc, MIN(id) AS keep_id " +
+                        "      FROM destinations GROUP BY LOWER(name), LOWER(country) HAVING COUNT(*) > 1) m " +
+                        "  ON LOWER(d.name) = m.ln AND LOWER(d.country) = m.lc ";
+
+        // First delete child rows that would violate unique constraints when remapped to keep_id
+        for (String table : List.of("hotels", "restaurants")) {
+            execQuietly(
+                    "DELETE ref FROM `" + table + "` ref " +
+                            "JOIN destinations d ON ref.destination_id = d.id " + dupSubquery +
+                            "JOIN `" + table + "` existing ON existing.destination_id = m.keep_id AND LOWER(existing.name) = LOWER(ref.name) " +
+                            "WHERE ref.destination_id <> m.keep_id"
+            );
+        }
+        for (String table : List.of("saved_destinations", "reviews")) {
+            execQuietly(
+                    "DELETE ref FROM `" + table + "` ref " +
+                            "JOIN destinations d ON ref.destination_id = d.id " + dupSubquery +
+                            "JOIN `" + table + "` existing ON existing.destination_id = m.keep_id AND existing.user_id = ref.user_id " +
+                            "WHERE ref.destination_id <> m.keep_id"
+            );
+        }
+
         for (String refTable : List.of("hotels", "restaurants", "trips", "saved_destinations", "reviews", "recommendations")) {
             execQuietly(
                     "UPDATE `" + refTable + "` ref " +
-                            "JOIN destinations d ON ref.destination_id = d.id " +
-                            "JOIN (SELECT LOWER(name) AS ln, LOWER(country) AS lc, MIN(id) AS keep_id " +
-                            "      FROM destinations GROUP BY LOWER(name), LOWER(country) HAVING COUNT(*) > 1) m " +
-                            "  ON LOWER(d.name) = m.ln AND LOWER(d.country) = m.lc " +
+                            "JOIN destinations d ON ref.destination_id = d.id " + dupSubquery +
                             "SET ref.destination_id = m.keep_id " +
                             "WHERE ref.destination_id <> m.keep_id"
             );

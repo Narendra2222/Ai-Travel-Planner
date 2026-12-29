@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Compass, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +9,11 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState('');
   const { register, loading } = useAuth();
   const navigate = useNavigate();
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+  }, []);
 
   const update = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
@@ -36,7 +41,7 @@ export default function RegisterPage() {
         navigate('/dashboard');
       } else {
         setSuccess('Account created! Redirecting to login...');
-        setTimeout(() => navigate('/login'), 1200);
+        redirectTimerRef.current = setTimeout(() => navigate('/login'), 1200);
       }
     } catch (err) {
       setError(err.message);
@@ -44,8 +49,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-4 py-12">
-      <Link to="/" className="mb-7 flex items-center gap-2.5 text-2xl font-bold text-[#0F172A]">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-4 py-8">
+      <Link to="/" className="mb-6 flex items-center gap-2.5 text-2xl font-bold text-[#0F172A]">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
           <Compass className="h-5 w-5" />
         </span>
@@ -54,7 +59,7 @@ export default function RegisterPage() {
         </span>
       </Link>
 
-      <div className="card w-full max-w-md p-8 shadow-editorial">
+      <div className="card w-full max-w-md p-5 sm:p-6 shadow-editorial">
         <h1 className="font-editorial text-4xl font-normal text-[#0F172A]">Create your account</h1>
         <p className="mt-1.5 text-sm text-[#57534E]">
           Start planning thoughtful trips with clear budgets and live weather.
@@ -147,7 +152,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+          <button type="submit" disabled={loading} className="btn-primary h-10 w-full">
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>

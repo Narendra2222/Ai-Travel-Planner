@@ -1,6 +1,7 @@
 package com.voyageai.travel.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,7 +16,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Worldwide place geocoding service.
@@ -48,6 +52,7 @@ public class GeocodingService {
     private final String geoapifyApiKey;
     private final DestinationImageService imageService;
     private final Map<String, CacheEntry> searchCache = new ConcurrentHashMap<>();
+    private final ExecutorService photoExecutor;
 
     public GeocodingService(
             @Value("${app.geoapify.api-key:}") String geoapifyApiKey,
@@ -71,6 +76,18 @@ public class GeocodingService {
                 .requestFactory(factory)
                 .defaultHeader("User-Agent", "VoyageAI-SmartTravelPlanner/1.0 (student-project)")
                 .build();
+
+        AtomicInteger threadSeq = new AtomicInteger(1);
+        this.photoExecutor = Executors.newFixedThreadPool(4, runnable -> {
+            Thread t = new Thread(runnable, "geocoding-photo-" + threadSeq.getAndIncrement());
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        photoExecutor.shutdownNow();
     }
 
     public boolean isGeoapifyConfigured() {
@@ -131,7 +148,7 @@ public class GeocodingService {
                                 img,
                                 dailyEst
                         );
-                    }).completeOnTimeout(fallback, 2500, TimeUnit.MILLISECONDS)
+                    }, photoExecutor).completeOnTimeout(fallback, 2500, TimeUnit.MILLISECONDS)
                             .exceptionally(ex -> fallback);
                 })
                 .toList();

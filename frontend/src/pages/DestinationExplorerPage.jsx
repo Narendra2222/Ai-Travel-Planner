@@ -54,7 +54,7 @@ function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanT
   return (
     <article
       style={{ animationDelay: `${Math.min(index * 45, 320)}ms` }}
-      className="animate-fade-in-up group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:shadow-xl"
+      className="animate-fade-in-up group flex flex-col overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:shadow-xl"
     >
       <div
         onClick={() => onPlanTrip?.(destination)}
@@ -570,12 +570,12 @@ export default function DestinationExplorerPage() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF9F6] font-sans text-[#0F172A]">
       <Navbar />
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <div className="mb-7 border-b border-[#E8E4DC]/80 pb-6">
-          <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-20 pt-4 sm:px-5 sm:pt-5 lg:px-6 lg:pb-10 lg:pt-6">
+        <div className="mb-4 border-b border-[#E8E4DC]/80 pb-3 sm:mb-5 sm:pb-4">
+          <h1 className="font-display text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl lg:text-[28px] lg:leading-tight">
             Explore Places
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#57534E] sm:text-[15px]">
+          <p className="mt-0.5 max-w-2xl text-[12.5px] leading-snug text-[#57534E] sm:text-[13.5px]">
             {destinations.length > 0
               ? `Browse ${destinations.length} curated destinations by style, season, or budget—or search any city worldwide.`
               : 'Discover destinations by style, season, or budget—or search any city worldwide.'}
@@ -652,7 +652,7 @@ export default function DestinationExplorerPage() {
               {showDropdown && (
                 <div
                   role="listbox"
-                  className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-xl"
+                  className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-xl"
                 >
                   {suggestions.length === 0 ? (
                     <div className="flex items-center gap-2.5 px-4 py-4 text-xs text-[#57534E]">
@@ -700,7 +700,7 @@ export default function DestinationExplorerPage() {
                                 <p className="truncate text-xs text-[#57534E]">{item.subtitle}</p>
                               </div>
 
-                              <span className="shrink-0 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-2.5 py-0.5 text-[10.5px] font-semibold capitalize text-[#0D5C54]">
+                              <span className="shrink-0 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#0D5C54]">
                                 {item.badge}
                               </span>
                             </button>
@@ -847,7 +847,7 @@ export default function DestinationExplorerPage() {
                 {[1, 2, 3].map((n) => (
                   <div
                     key={n}
-                    className="h-64 animate-pulse rounded-3xl border border-[#E8E4DC] bg-[#FAF9F6]"
+                    className="h-64 animate-pulse rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6]"
                   />
                 ))}
               </div>
@@ -858,7 +858,7 @@ export default function DestinationExplorerPage() {
                 {nearbyResult.places.map((p, idx) => (
                   <article
                     key={`${p.name}-${idx}`}
-                    className="group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#FAF9F6] transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:bg-white hover:shadow-lg"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:bg-white hover:shadow-lg"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden">
                       <PlaceImage
@@ -980,7 +980,7 @@ export default function DestinationExplorerPage() {
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-sm"
+                className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-sm"
               >
                 <div className="aspect-[4/3] animate-pulse bg-gradient-to-br from-[#EAF4F2] via-[#E8E4DC] to-[#D2E7E3]" />
                 <div className="space-y-3 p-5">
@@ -992,7 +992,7 @@ export default function DestinationExplorerPage() {
             ))}
           </div>
         ) : destinations.length === 0 && filteredWorldResults.length === 0 && !worldLoading ? (
-          <div className="rounded-3xl border border-[#E8E4DC] bg-white p-12 text-center shadow-sm">
+          <div className="rounded-2xl border border-[#E8E4DC] bg-white p-8 text-center shadow-sm">
             <Compass className="mx-auto h-10 w-10 text-[#0D5C54]/70" />
             <p className="mt-3 text-lg font-bold text-[#0F172A]">No matching destinations</p>
             <p className="mt-1 text-sm text-[#57534E]">
@@ -1062,7 +1062,7 @@ export default function DestinationExplorerPage() {
                     <article
                       key={`${place.displayName}-${idx}`}
                       style={{ animationDelay: `${Math.min(idx * 50, 280)}ms` }}
-                      className="animate-fade-in-up group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:shadow-xl"
+                      className="animate-fade-in-up group flex flex-col overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:shadow-xl"
                     >
                       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0B3A36]">
                         <PlaceImage

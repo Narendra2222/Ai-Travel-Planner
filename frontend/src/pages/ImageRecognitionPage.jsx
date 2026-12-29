@@ -235,7 +235,7 @@ export default function ImageRecognitionPage() {
               className="max-h-80 w-full rounded-2xl object-cover"
             />
           ) : (
-            <div className="py-12">
+            <div className="py-8">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF4F2] text-[#0D5C54]">
                 <UploadCloud className="h-7 w-7" />
               </span>
@@ -300,7 +300,7 @@ export default function ImageRecognitionPage() {
               <p className="mt-0.5 text-xs text-[#57534E]">This usually takes a few seconds.</p>
             </div>
           ) : !prediction ? (
-            <div className="rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-8 text-center">
+            <div className="rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-5 sm:p-6 text-center">
               <Camera className="mx-auto h-8 w-8 text-[#0D5C54]/60" />
               <p className="mt-3 text-sm font-semibold text-[#0F172A]">No photo analyzed yet</p>
               <p className="mt-1 text-xs text-[#57534E]">

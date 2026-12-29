@@ -36,12 +36,12 @@ export default class ErrorBoundary extends Component {
     );
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] px-4 py-12 text-[#0F172A]">
-        <div className="w-full max-w-md rounded-3xl border border-[#E8E4DC] bg-white p-8 text-center shadow-editorial">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] px-4 py-8 text-[#0F172A]">
+        <div className="w-full max-w-md rounded-2xl border border-[#E8E4DC] bg-white p-5 sm:p-6 text-center shadow-editorial">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/70">
             <AlertTriangle className="h-6 w-6" />
           </span>
-          <h1 className="mt-4 text-xl font-bold text-[#0F172A]">
+          <h1 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
             {isChunkError ? 'A new version is available' : 'Something went wrong'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
@@ -49,18 +49,18 @@ export default class ErrorBoundary extends Component {
               ? 'We updated VoyageAI while this tab was open. Reload to get the latest version.'
               : 'This screen hit an unexpected snag. Try reloading or head back to the home page.'}
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
             <button
               type="button"
               onClick={this.handleReload}
-              className="btn-primary px-5 text-sm"
+              className="btn-primary h-9 px-5"
             >
               <RotateCcw className="h-4 w-4" /> Reload Page
             </button>
             <button
               type="button"
               onClick={this.handleHome}
-              className="btn-secondary px-5 text-sm"
+              className="btn-secondary h-9 px-5"
             >
               <Home className="h-4 w-4" /> Back to Home
             </button>

@@ -255,7 +255,7 @@ export default function RecommendationsPage() {
       {loading ? (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="h-60 animate-pulse rounded-3xl border border-[#E8E4DC] bg-white/70" />
+            <div key={n} className="h-60 animate-pulse rounded-2xl border border-[#E8E4DC] bg-white/70" />
           ))}
         </div>
       ) : !results ? (
@@ -270,7 +270,7 @@ export default function RecommendationsPage() {
           </p>
         </div>
       ) : recs.length === 0 ? (
-        <div className="card py-12 text-center">
+        <div className="card py-8 text-center">
           <p className="text-base font-bold text-[#0F172A]">No matches found for those filters</p>
           <p className="mt-1 text-sm text-[#57534E]">
             Try increasing your budget slightly or switching region to India &amp; International.
@@ -294,7 +294,7 @@ export default function RecommendationsPage() {
               return (
                 <article
                   key={rec.destination}
-                  className="flex flex-col rounded-3xl border border-[#E8E4DC] bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-[#D3CDC2] hover:shadow-card-hover"
+                  className="flex flex-col rounded-2xl border border-[#E8E4DC] bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-[#D3CDC2] hover:shadow-card-hover"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-3 py-1 text-[11px] font-semibold text-[#0D5C54]">

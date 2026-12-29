@@ -122,14 +122,14 @@ export default function TravelPreferencesPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-10 text-navy-700">
+        <div className="flex items-center justify-center py-10 text-[#0D5C54]">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading saved preferences...
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="card space-y-6">
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">
                 Starting Location
               </label>
               <input
@@ -143,7 +143,7 @@ export default function TravelPreferencesPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">
                 Destination Region Preference
               </label>
               <select
@@ -158,9 +158,9 @@ export default function TravelPreferencesPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">
                 Total Budget (INR):{' '}
-                <span className="font-bold text-navy-900">
+                <span className="font-bold text-[#0F172A]">
                   ₹{Number(prefs.budgetAmount).toLocaleString('en-IN')}
                 </span>
               </label>
@@ -177,7 +177,7 @@ export default function TravelPreferencesPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Travelers</label>
+                <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">Travelers</label>
                 <input
                   type="number"
                   min="1"
@@ -188,7 +188,7 @@ export default function TravelPreferencesPage() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">
                   Duration (Days)
                 </label>
                 <input
@@ -203,7 +203,7 @@ export default function TravelPreferencesPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">
                 Preferred Transportation
               </label>
               <select
@@ -220,7 +220,7 @@ export default function TravelPreferencesPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">
                 Accommodation Preference
               </label>
               <select
@@ -236,7 +236,7 @@ export default function TravelPreferencesPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-[#3F3A36]">
                 Preferred Season
               </label>
               <select
@@ -253,7 +253,7 @@ export default function TravelPreferencesPage() {
           </div>
 
           <div>
-            <span className="mb-2 block text-sm font-medium text-slate-700">Travel Interests</span>
+            <span className="mb-2 block text-sm font-medium text-[#3F3A36]">Travel Interests</span>
             <div className="flex flex-wrap gap-2">
               {INTEREST_OPTIONS.map((interest) => {
                 const active = prefs.interests.includes(interest);

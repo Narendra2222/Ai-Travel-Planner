@@ -1,8 +1,6 @@
 package com.voyageai.travel.controller;
 
 import com.voyageai.travel.entity.Destination;
-import com.voyageai.travel.entity.Expense;
-import com.voyageai.travel.entity.Trip;
 import com.voyageai.travel.repository.*;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,7 +14,7 @@ import java.util.stream.Collectors;
 
 /**
  * Serves real-time aggregate travel insights directly from MySQL
- * (no personal user data exposed).
+ * (uses SQL aggregates for unbounded trips/expenses tables; no personal user data exposed).
  */
 @RestController
 @RequestMapping("/api/analytics")
@@ -46,9 +44,11 @@ public class AnalyticsController {
     @GetMapping("/live")
     public Map<String, Object> liveInsights() {
         List<Destination> dests = destinationRepository.findAll();
-        List<Trip> trips = tripRepository.findAll();
-        List<Expense> expenses = expenseRepository.findAll();
+        long totalTrips = tripRepository.count();
         long savedCount = savedDestinationRepository.count();
+        BigDecimal totalExpensesBd = expenseRepository.sumTotalAmount();
+        double totalLoggedExpenses = totalExpensesBd != null ? totalExpensesBd.doubleValue() : 0.0;
+        double avgPlannedBudget = totalTrips == 0 ? 0.0 : tripRepository.findAveragePlannedBudget();
 
         long domesticCount = dests.stream().filter(d -> Boolean.TRUE.equals(d.getDomestic())).count();
         long intlCount = dests.size() - domesticCount;
@@ -65,15 +65,11 @@ public class AnalyticsController {
                 ? dailyCosts.get(dailyCosts.size() / 2)
                 : (dailyCosts.get(dailyCosts.size() / 2 - 1) + dailyCosts.get(dailyCosts.size() / 2)) / 2.0);
 
-        double totalLoggedExpenses = expenses.stream().mapToDouble(e -> e.getAmount().doubleValue()).sum();
-        double avgPlannedBudget = trips.isEmpty() ? 0.0
-                : trips.stream().mapToDouble(t -> t.getPlannedBudget().doubleValue()).average().orElse(0.0);
-
         Map<String, Object> kpis = new LinkedHashMap<>();
         kpis.put("total_destinations", dests.size());
         kpis.put("domestic_destinations", domesticCount);
         kpis.put("international_destinations", intlCount);
-        kpis.put("total_trips", trips.size());
+        kpis.put("total_trips", totalTrips);
         kpis.put("saved_bookmarks", savedCount);
         kpis.put("avg_rating", round2(avgRating));
         kpis.put("median_daily_cost_inr", Math.round(medianDailyCost));
@@ -109,12 +105,12 @@ public class AnalyticsController {
                 Map.of("tier", "Luxury (>₹16k/day)", "count", tierLuxury)
         );
 
-        // Monthly trips trend (live from trips table)
+        // Monthly trips trend (SQL GROUP BY aggregate)
         int[] monthlyTrips = new int[12];
-        for (Trip t : trips) {
-            if (t.getStartDate() != null) {
-                int m = t.getStartDate().getMonthValue() - 1;
-                if (m >= 0 && m < 12) monthlyTrips[m]++;
+        for (Object[] row : tripRepository.countTripsByMonth()) {
+            if (row[0] instanceof Number monthNum && row[1] instanceof Number cnt) {
+                int idx = monthNum.intValue() - 1;
+                if (idx >= 0 && idx < 12) monthlyTrips[idx] = cnt.intValue();
             }
         }
         // Also count best-season destination coverage per month
@@ -128,14 +124,16 @@ public class AnalyticsController {
             seasonalTrends.add(m);
         }
 
-        // Expense breakdown (live from expenses table)
-        Map<String, Double> expSums = expenses.stream().collect(
-                Collectors.groupingBy(Expense::getCategory, Collectors.summingDouble(e -> e.getAmount().doubleValue()))
-        );
-        List<Map<String, Object>> expenseBreakdown = expSums.entrySet().stream()
-                .map(e -> Map.<String, Object>of("category", e.getKey(), "amount", Math.round(e.getValue())))
-                .sorted((a, b) -> Long.compare((long) b.get("amount"), (long) a.get("amount")))
-                .toList();
+        // Expense breakdown (SQL GROUP BY aggregate)
+        List<Map<String, Object>> expenseBreakdown = new ArrayList<>();
+        for (Object[] row : expenseRepository.sumAmountByCategory()) {
+            if (row[0] != null && row[1] instanceof Number sumNum) {
+                expenseBreakdown.add(Map.of(
+                        "category", String.valueOf(row[0]),
+                        "amount", Math.round(sumNum.doubleValue())
+                ));
+            }
+        }
 
         // Top destinations
         List<Map<String, Object>> topDestinations = dests.stream()

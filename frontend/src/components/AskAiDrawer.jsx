@@ -344,14 +344,14 @@ export default function AskAiDrawer({
             messages.map((msg, idx) =>
             msg.role === 'user' ? (
               <div key={idx} className="flex justify-end">
-                <div className="max-w-[85%] rounded-3xl rounded-tr-sm bg-[#0D5C54] px-5 py-3 text-[15px] leading-relaxed text-white shadow-sm">
+                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#0D5C54] px-5 py-3 text-[15px] leading-relaxed text-white shadow-sm">
                   {msg.content}
                 </div>
               </div>
             ) : (
               <div key={idx} className="flex justify-start">
                 <div className="w-full max-w-[96%] space-y-1.5">
-                  <div className="rounded-3xl rounded-tl-sm border border-[#E8E4DC] bg-white px-5 py-4 text-[15px] shadow-sm">
+                  <div className="rounded-2xl rounded-tl-sm border border-[#E8E4DC] bg-white px-5 py-4 text-[15px] shadow-sm">
                     <ChatMarkdown content={msg.content} />
                   </div>
                   {msg.context && <ChatContextCard context={msg.context} onNavigate={onClose} />}

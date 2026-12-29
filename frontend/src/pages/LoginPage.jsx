@@ -26,8 +26,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-4 py-12">
-      <Link to="/" className="mb-7 flex items-center gap-2.5 text-2xl font-bold text-[#0F172A]">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] px-4 py-8">
+      <Link to="/" className="mb-6 flex items-center gap-2.5 text-2xl font-bold text-[#0F172A]">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
           <Compass className="h-5 w-5" />
         </span>
@@ -36,7 +36,7 @@ export default function LoginPage() {
         </span>
       </Link>
 
-      <div className="card w-full max-w-md p-8 shadow-editorial">
+      <div className="card w-full max-w-md p-5 sm:p-6 shadow-editorial">
         <h1 className="font-editorial text-4xl font-normal text-[#0F172A]">Welcome back</h1>
         <p className="mt-1.5 text-sm text-[#57534E]">
           Sign in to access your saved trips, preferences, and smart plans.
@@ -88,7 +88,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+          <button type="submit" disabled={loading} className="btn-primary h-10 w-full">
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>

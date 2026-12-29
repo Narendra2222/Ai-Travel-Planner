@@ -9,6 +9,8 @@ Phase 6 Data Science Pipeline:
 from datetime import datetime, timezone
 from pathlib import Path
 import json
+import os
+import tempfile
 
 import matplotlib
 matplotlib.use("Agg")
@@ -99,74 +101,83 @@ def clean_trips(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return df, report
 
 
+def _save_fig_atomic(fig, target: Path, dpi: int = 140) -> None:
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.stem}_", suffix=target.suffix, dir=target.parent)
+    os.close(fd)
+    try:
+        fig.savefig(tmp_name, dpi=dpi)
+        os.replace(tmp_name, target)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.remove(tmp_name)
+        raise
+    finally:
+        plt.close(fig)
+
+
 def generate_charts(dest_df: pd.DataFrame, trips_df: pd.DataFrame) -> list[str]:
-    plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": "#cbd5e1"})
     generated = []
+    with plt.rc_context({"font.family": "DejaVu Sans", "axes.edgecolor": "#cbd5e1"}):
+        # 1. Popularity & Avg Daily Cost by Category
+        cat_stats = (
+            dest_df.groupby("category")
+            .agg(avg_popularity=("popularity_score", "mean"), avg_cost=("avg_daily_cost_inr", "mean"))
+            .sort_values("avg_popularity", ascending=False)
+        )
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        bars = ax.bar(cat_stats.index, cat_stats["avg_popularity"], color=NAVY, width=0.58)
+        ax.set_title("Average Destination Popularity by Category", fontsize=13, fontweight="bold", color=NAVY, pad=12)
+        ax.set_ylabel("Popularity Score (0–100)")
+        ax.set_ylim(0, 108)
+        ax.grid(axis="y", linestyle="--", alpha=0.4)
+        for b in bars:
+            h = b.get_height()
+            ax.text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}", ha="center", fontsize=9, fontweight="bold", color=NAVY)
+        fig.tight_layout()
+        _save_fig_atomic(fig, CHARTS_DIR / "popularity_by_category.png", dpi=140)
+        generated.append("popularity_by_category.png")
 
-    # 1. Popularity & Avg Daily Cost by Category
-    cat_stats = (
-        dest_df.groupby("category")
-        .agg(avg_popularity=("popularity_score", "mean"), avg_cost=("avg_daily_cost_inr", "mean"))
-        .sort_values("avg_popularity", ascending=False)
-    )
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    bars = ax.bar(cat_stats.index, cat_stats["avg_popularity"], color=NAVY, width=0.58)
-    ax.set_title("Average Destination Popularity by Category", fontsize=13, fontweight="bold", color=NAVY, pad=12)
-    ax.set_ylabel("Popularity Score (0–100)")
-    ax.set_ylim(0, 108)
-    ax.grid(axis="y", linestyle="--", alpha=0.4)
-    for b in bars:
-        h = b.get_height()
-        ax.text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}", ha="center", fontsize=9, fontweight="bold", color=NAVY)
-    fig.tight_layout()
-    fig.savefig(CHARTS_DIR / "popularity_by_category.png", dpi=140)
-    plt.close(fig)
-    generated.append("popularity_by_category.png")
+        # 2. Travel Budget Distribution (Trips)
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        budgets_k = trips_df["total_budget_inr"] / 1000.0
+        ax.hist(budgets_k, bins=22, color=BLUE, edgecolor="white", alpha=0.92)
+        median_k = float(np.median(budgets_k))
+        ax.axvline(median_k, color=AMBER, linestyle="--", linewidth=2, label=f"Median: ₹{median_k:.1f}k")
+        ax.set_title("Trip Total Budget Distribution (INR Thousands)", fontsize=13, fontweight="bold", color=NAVY, pad=12)
+        ax.set_xlabel("Total Trip Budget (₹ Thousands)")
+        ax.set_ylabel("Number of Trips")
+        ax.legend()
+        ax.grid(axis="y", linestyle="--", alpha=0.4)
+        fig.tight_layout()
+        _save_fig_atomic(fig, CHARTS_DIR / "budget_distribution.png", dpi=140)
+        generated.append("budget_distribution.png")
 
-    # 2. Travel Budget Distribution (Trips)
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    budgets_k = trips_df["total_budget_inr"] / 1000.0
-    ax.hist(budgets_k, bins=22, color=BLUE, edgecolor="white", alpha=0.92)
-    median_k = float(np.median(budgets_k))
-    ax.axvline(median_k, color=AMBER, linestyle="--", linewidth=2, label=f"Median: ₹{median_k:.1f}k")
-    ax.set_title("Trip Total Budget Distribution (INR Thousands)", fontsize=13, fontweight="bold", color=NAVY, pad=12)
-    ax.set_xlabel("Total Trip Budget (₹ Thousands)")
-    ax.set_ylabel("Number of Trips")
-    ax.legend()
-    ax.grid(axis="y", linestyle="--", alpha=0.4)
-    fig.tight_layout()
-    fig.savefig(CHARTS_DIR / "budget_distribution.png", dpi=140)
-    plt.close(fig)
-    generated.append("budget_distribution.png")
+        # 3. Seasonal Tourism Trends (Monthly Trip Volume)
+        monthly = trips_df["travel_month"].value_counts().reindex(MONTH_ORDER, fill_value=0)
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        ax.plot(monthly.index, monthly.values, marker="o", color=TEAL, linewidth=2.5, markersize=6)
+        ax.fill_between(monthly.index, monthly.values, color=TEAL, alpha=0.14)
+        ax.set_title("Seasonal Tourism Volume by Month", fontsize=13, fontweight="bold", color=NAVY, pad=12)
+        ax.set_ylabel("Recorded Trips")
+        ax.grid(axis="y", linestyle="--", alpha=0.4)
+        fig.tight_layout()
+        _save_fig_atomic(fig, CHARTS_DIR / "seasonal_trends.png", dpi=140)
+        generated.append("seasonal_trends.png")
 
-    # 3. Seasonal Tourism Trends (Monthly Trip Volume)
-    monthly = trips_df["travel_month"].value_counts().reindex(MONTH_ORDER, fill_value=0)
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    ax.plot(monthly.index, monthly.values, marker="o", color=TEAL, linewidth=2.5, markersize=6)
-    ax.fill_between(monthly.index, monthly.values, color=TEAL, alpha=0.14)
-    ax.set_title("Seasonal Tourism Volume by Month", fontsize=13, fontweight="bold", color=NAVY, pad=12)
-    ax.set_ylabel("Recorded Trips")
-    ax.grid(axis="y", linestyle="--", alpha=0.4)
-    fig.tight_layout()
-    fig.savefig(CHARTS_DIR / "seasonal_trends.png", dpi=140)
-    plt.close(fig)
-    generated.append("seasonal_trends.png")
-
-    # 4. Destination Rating vs Avg Daily Cost
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    dom = dest_df[dest_df["is_domestic"] == 1]
-    intl = dest_df[dest_df["is_domestic"] == 0]
-    ax.scatter(dom["avg_daily_cost_inr"] / 1000.0, dom["rating"], s=dom["popularity_score"] * 1.4, color=TEAL, alpha=0.82, label="Domestic (India)")
-    ax.scatter(intl["avg_daily_cost_inr"] / 1000.0, intl["rating"], s=intl["popularity_score"] * 1.4, color=NAVY, alpha=0.82, label="International")
-    ax.set_title("Destination Rating vs. Daily Cost (Bubble = Popularity)", fontsize=13, fontweight="bold", color=NAVY, pad=12)
-    ax.set_xlabel("Average Daily Cost (₹ Thousands)")
-    ax.set_ylabel("Average Rating (1–5)")
-    ax.legend()
-    ax.grid(True, linestyle="--", alpha=0.4)
-    fig.tight_layout()
-    fig.savefig(CHARTS_DIR / "rating_vs_cost.png", dpi=140)
-    plt.close(fig)
-    generated.append("rating_vs_cost.png")
+        # 4. Destination Rating vs Avg Daily Cost
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        dom = dest_df[dest_df["is_domestic"] == 1]
+        intl = dest_df[dest_df["is_domestic"] == 0]
+        ax.scatter(dom["avg_daily_cost_inr"] / 1000.0, dom["rating"], s=dom["popularity_score"] * 1.4, color=TEAL, alpha=0.82, label="Domestic (India)")
+        ax.scatter(intl["avg_daily_cost_inr"] / 1000.0, intl["rating"], s=intl["popularity_score"] * 1.4, color=NAVY, alpha=0.82, label="International")
+        ax.set_title("Destination Rating vs. Daily Cost (Bubble = Popularity)", fontsize=13, fontweight="bold", color=NAVY, pad=12)
+        ax.set_xlabel("Average Daily Cost (₹ Thousands)")
+        ax.set_ylabel("Average Rating (1–5)")
+        ax.legend()
+        ax.grid(True, linestyle="--", alpha=0.4)
+        fig.tight_layout()
+        _save_fig_atomic(fig, CHARTS_DIR / "rating_vs_cost.png", dpi=140)
+        generated.append("rating_vs_cost.png")
 
     return generated
 
@@ -278,8 +289,16 @@ def run_pipeline() -> dict:
         "matplotlib_charts": charts,
     }
 
-    with open(REPORTS_DIR / "analytics_summary.json", "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
+    summary_path = REPORTS_DIR / "analytics_summary.json"
+    fd, tmp_name = tempfile.mkstemp(prefix=".analytics_summary_", suffix=".json", dir=REPORTS_DIR)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
+        os.replace(tmp_name, summary_path)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.remove(tmp_name)
+        raise
 
     print("EDA pipeline complete. Saved analytics_summary.json and charts:", charts)
     return summary

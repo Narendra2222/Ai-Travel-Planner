@@ -8,14 +8,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Promotes an already-registered user matching ADMIN_EMAIL (app.admin.email) to ROLE_ADMIN.
+ * Disabled by default; requires explicit opt-in via app.admin.promote-enabled=true (ADMIN_PROMOTE_ENABLED=true).
  * No email or password is hardcoded in source control.
  */
 @Component
+@ConditionalOnProperty(name = "app.admin.promote-enabled", havingValue = "true")
 public class AdminPromotionRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminPromotionRunner.class);

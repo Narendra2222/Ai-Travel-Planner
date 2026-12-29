@@ -278,7 +278,7 @@ export default function MapsWeatherPage() {
       <form onSubmit={handleWorldSearch} className="card mb-4 p-3.5 sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Globe className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-navy-500" />
+            <Globe className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]" />
             <input
               type="text"
               value={worldQuery}
@@ -305,18 +305,18 @@ export default function MapsWeatherPage() {
         </div>
 
         {worldResults.length > 0 && (
-          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50">
+          <ul className="mt-3 divide-y divide-[#E8E4DC]/70 rounded-xl border border-[#E8E4DC]/70 bg-[#FAF9F6]">
             {worldResults.map((place, idx) => (
               <li key={idx} className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
                 <button
                   type="button"
                   onClick={() => selectWorldwidePlace(place)}
-                  className="min-w-0 flex-1 text-left text-sm font-medium text-navy-900 hover:text-navy-600 sm:truncate"
+                  className="min-w-0 flex-1 text-left text-sm font-medium text-[#0F172A] hover:text-[#0D5C54] sm:truncate"
                 >
                   {place.displayName}
                 </button>
                 <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-[#57534E]">
                     {Number(place.latitude).toFixed(2)}, {Number(place.longitude).toFixed(2)}
                   </span>
                   {isAdmin && (
@@ -380,7 +380,7 @@ export default function MapsWeatherPage() {
           ))}
         </div>
 
-        <button onClick={handleShowAll} className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-700 hover:underline sm:hidden">
+        <button onClick={handleShowAll} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D5C54] hover:underline sm:hidden">
           <Maximize2 className="h-3.5 w-3.5" /> Fit all pins
         </button>
       </div>
@@ -430,11 +430,11 @@ export default function MapsWeatherPage() {
                     </Tooltip>
                     <Popup>
                       <div className="min-w-[160px] space-y-1.5">
-                        <p className="text-sm font-bold text-slate-900">{d.name}</p>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-sm font-bold text-[#0F172A]">{d.name}</p>
+                        <p className="text-xs text-[#57534E]">
                           {d.country} · {d.category} · Best: {d.bestSeason}
                         </p>
-                        <p className="text-xs font-semibold text-slate-800">
+                        <p className="text-xs font-semibold text-[#1E293B]">
                           ₹{Number(d.avgDailyCost).toLocaleString('en-IN')} / day
                         </p>
                         <div className="flex gap-1.5 pt-1">
@@ -484,7 +484,7 @@ export default function MapsWeatherPage() {
         {/* Live Weather + Distance */}
         <div className="min-w-0 space-y-5 lg:col-span-4">
           <div className="card space-y-4">
-            <h2 className="flex items-center gap-2 text-base font-bold text-navy-900">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#0F172A]">
               <CloudSun className="h-5 w-5 text-amber-500" /> Live Weather
             </h2>
 
@@ -510,7 +510,7 @@ export default function MapsWeatherPage() {
             </select>
 
             {weatherLoading && (
-              <div className="flex items-center py-6 text-sm text-slate-500">
+              <div className="flex items-center py-6 text-sm text-[#57534E]">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading forecast...
               </div>
             )}
@@ -521,16 +521,16 @@ export default function MapsWeatherPage() {
 
             {weather?.current && (
               <>
-                <div className="rounded-2xl bg-navy-900 p-4 text-white">
-                  <p className="text-xs uppercase tracking-wider text-navy-200">
+                <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
+                  <p className="text-xs uppercase tracking-wider text-[#D3CDC2]">
                     {selected?.name} · Right Now
                   </p>
-                  <p className="mt-1 font-display text-3xl font-extrabold">
+                  <p className="mt-1 font-display text-3xl font-bold">
                     {weather.current.temperature_2m != null
                       ? `${weather.current.temperature_2m}°C`
                       : '—'}
                   </p>
-                  <div className="mt-3 flex gap-4 text-xs text-navy-100">
+                  <div className="mt-3 flex gap-4 text-xs text-[#E8E4DC]">
                     <span className="flex items-center gap-1">
                       <Droplets className="h-3.5 w-3.5" />{' '}
                       {weather.current.relative_humidity_2m != null
@@ -548,11 +548,11 @@ export default function MapsWeatherPage() {
 
                 {Array.isArray(weather.daily?.time) && (
                   <div className="space-y-1.5 text-xs">
-                    <p className="font-semibold text-slate-500">5-Day Forecast</p>
+                    <p className="font-semibold text-[#57534E]">5-Day Forecast</p>
                     {weather.daily.time.map((day, idx) => (
-                      <div key={day} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-                        <span className="font-medium text-navy-900">{day}</span>
-                        <span className="text-slate-600">
+                      <div key={day} className="flex items-center justify-between rounded-lg bg-[#FAF9F6] px-3 py-2">
+                        <span className="font-medium text-[#0F172A]">{day}</span>
+                        <span className="text-[#57534E]">
                           {weather.daily.temperature_2m_min?.[idx] ?? '—'}° /{' '}
                           {weather.daily.temperature_2m_max?.[idx] ?? '—'}°C
                         </span>
@@ -568,7 +568,7 @@ export default function MapsWeatherPage() {
           </div>
 
           <div className="card space-y-3">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-navy-900">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
               <Navigation className="h-4 w-4 text-teal-600" /> Distance Estimator
             </h3>
             <select
@@ -585,11 +585,11 @@ export default function MapsWeatherPage() {
               ))}
             </select>
             {selected && compareWith && (
-              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
-                <span className="flex items-center gap-1 text-slate-600">
+              <div className="flex items-center justify-between rounded-xl bg-[#FAF9F6] px-3.5 py-2.5 text-sm">
+                <span className="flex items-center gap-1 text-[#57534E]">
                   <MapPin className="h-3.5 w-3.5" /> Straight-line
                 </span>
-                <strong className="text-navy-900">{distanceKm.toLocaleString('en-IN')} km</strong>
+                <strong className="text-[#0F172A]">{distanceKm.toLocaleString('en-IN')} km</strong>
               </div>
             )}
           </div>

@@ -254,7 +254,7 @@ export default function TripPlannerModal({
       />
 
       {/* Modal card — bottom sheet on phone, centered dialog on tablet/desktop */}
-      <div className="relative z-10 flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[#E8E4DC] bg-[#FAF9F6] shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-3xl">
+      <div className="relative z-10 flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[#E8E4DC] bg-[#FAF9F6] shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-2xl">
         {/* Photo Header */}
         <div className="relative h-44 shrink-0 overflow-hidden bg-[#0B3A36] sm:h-52">
           {activeDest?.imageUrl && !imgErr ? (
@@ -296,7 +296,7 @@ export default function TripPlannerModal({
             </div>
 
             <div className="rounded-2xl border border-white/20 bg-[#0F172A]/60 px-3.5 py-2 text-right backdrop-blur-md">
-              <p className="text-[10px] font-medium uppercase tracking-wider text-white/70">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
                 Est. Total
               </p>
               <p className="text-lg font-bold text-white">{formatINR(estTotal)}</p>
@@ -504,7 +504,7 @@ export default function TripPlannerModal({
                           )}
                           <div className="min-w-0 flex-1">
                             {item.imageUrl && (
-                              <span className="mb-0.5 inline-block text-[10px] font-semibold uppercase tracking-wide text-[#0D5C54]">
+                              <span className="mb-0.5 inline-block text-[11px] font-semibold uppercase tracking-wide text-[#0D5C54]">
                                 {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
                               </span>
                             )}

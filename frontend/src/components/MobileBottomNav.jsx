@@ -27,7 +27,7 @@ export default function MobileBottomNav() {
               <span className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-lg ring-4 ring-[#FAF9F6]">
                 <Icon className="h-5 w-5" />
               </span>
-              <span className="mt-1 text-[10px] font-semibold text-[#0D5C54]">{label}</span>
+              <span className="mt-1 text-[11px] font-semibold leading-none text-[#0D5C54]">{label}</span>
             </NavLink>
           ) : (
             <NavLink
@@ -35,7 +35,7 @@ export default function MobileBottomNav() {
               to={to}
               end={Boolean(end)}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition-all duration-150 active:scale-90 ${
+                `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium leading-none transition-all duration-150 active:scale-90 ${
                   isActive ? 'text-[#0D5C54] font-semibold' : 'text-[#57534E] hover:text-[#0F172A]'
                 }`
               }

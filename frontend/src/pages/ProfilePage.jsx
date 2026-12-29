@@ -194,7 +194,7 @@ export default function ProfilePage() {
               {[1, 2].map((n) => (
                 <div
                   key={n}
-                  className="overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#FAF9F6]"
+                  className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6]"
                 >
                   <div className="aspect-[4/3] animate-pulse bg-[#E8E4DC]/60" />
                   <div className="space-y-2.5 p-4">
@@ -205,7 +205,7 @@ export default function ProfilePage() {
               ))}
             </div>
           ) : saved.length === 0 ? (
-            <div className="mt-5 rounded-3xl border border-dashed border-[#D3CDC2] bg-[#FAF9F6] px-6 py-10 text-center">
+            <div className="mt-5 rounded-2xl border border-dashed border-[#D3CDC2] bg-[#FAF9F6] px-6 py-10 text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
                 <Bookmark className="h-5 w-5" />
               </span>
@@ -275,7 +275,7 @@ export default function ProfilePage() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#FAF9F6]"
+                className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6]"
               >
                 <div className="aspect-[16/10] animate-pulse bg-[#E8E4DC]/60" />
                 <div className="space-y-2.5 p-4">
@@ -286,7 +286,7 @@ export default function ProfilePage() {
             ))}
           </div>
         ) : trips.length === 0 ? (
-          <div className="mt-5 rounded-3xl border border-dashed border-[#D3CDC2] bg-[#FAF9F6] px-6 py-10 text-center">
+          <div className="mt-5 rounded-2xl border border-dashed border-[#D3CDC2] bg-[#FAF9F6] px-6 py-10 text-center">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
               <CalendarPlus className="h-5 w-5" />
             </span>

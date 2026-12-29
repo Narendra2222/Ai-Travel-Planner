@@ -80,15 +80,15 @@ function EmptyTripsIllustration() {
 function DashboardSkeleton() {
   return (
     <div className="space-y-6 animate-pulse">
-      <div className="h-44 rounded-2xl bg-slate-200/70" />
+      <div className="h-44 rounded-2xl bg-[#E8E4DC]/70" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 rounded-xl bg-slate-200/70" />
+          <div key={i} className="h-28 rounded-xl bg-[#E8E4DC]/70" />
         ))}
       </div>
       <div className="grid gap-6 xl:grid-cols-12">
-        <div className="h-72 rounded-xl bg-slate-200/70 xl:col-span-8" />
-        <div className="h-72 rounded-xl bg-slate-200/70 xl:col-span-4" />
+        <div className="h-72 rounded-xl bg-[#E8E4DC]/70 xl:col-span-8" />
+        <div className="h-72 rounded-xl bg-[#E8E4DC]/70 xl:col-span-4" />
       </div>
     </div>
   );
@@ -97,8 +97,6 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const role = String(user?.role || '').toUpperCase();
-  const isAdmin = role === 'ADMIN' || role === 'ROLE_ADMIN';
   const firstName = (user?.name || 'Traveler').trim().split(/\s+/)[0];
 
   const [trips, setTrips] = useState([]);
@@ -272,37 +270,6 @@ export default function DashboardPage() {
       .slice(0, 4);
   }, [catalog, preferences]);
 
-  // Real notifications fed to DashboardLayout header bell
-  const headerNotifications = useMemo(() => {
-    const list = [];
-    if (stats.upcomingTrips.length > 0) {
-      const next = stats.upcomingTrips[0];
-      list.push({
-        id: `upcoming-${next.id}`,
-        title: `Upcoming trip: ${next.destinationName}`,
-        detail: `Departs ${formatShortDate(next.startDate)} · ${next.numTravelers} traveler${next.numTravelers > 1 ? 's' : ''}`,
-        to: `/trips/${next.id}`,
-      });
-    }
-    if (stats.totalPlannedBudget > 0 && stats.remainingBudget < 0) {
-      list.push({
-        id: 'budget-alert',
-        title: 'Expenses exceeded planned budget',
-        detail: `${formatCurrency(Math.abs(stats.remainingBudget))} over estimated total.`,
-        to: '/budget',
-      });
-    }
-    if (stats.savedCount > 0) {
-      list.push({
-        id: 'saved-count',
-        title: `${stats.savedCount} saved destination${stats.savedCount > 1 ? 's' : ''}`,
-        detail: 'Ready to turn into a day-by-day itinerary.',
-        to: '/profile',
-      });
-    }
-    return list;
-  }, [stats]);
-
   const handleDeleteTrip = async (tripId, title) => {
     setActionMsg('');
     try {
@@ -380,7 +347,7 @@ export default function DashboardPage() {
       ) : (
         <div className="space-y-4">
           {/* 1. Compact Scenic Personalized Hero Card */}
-          <section className="relative overflow-hidden rounded-3xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
+          <section className="relative overflow-hidden rounded-2xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
             {/* Scenic photo on the right with crisp edge fade */}
             {heroDestination?.imageUrl && !heroImgFailed && (
               <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 md:block lg:w-[52%]">
@@ -437,7 +404,7 @@ export default function DashboardPage() {
             <Link to="/profile" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#57534E]">Total Trips</p>
-                <p className="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A] sm:text-[26px]">
+                <p className="mt-1.5 font-display text-2xl font-bold text-[#0F172A] sm:text-[26px]">
                   {stats.totalTrips}
                 </p>
                 <p className="mt-1 truncate text-[11px] text-[#57534E]">
@@ -454,7 +421,7 @@ export default function DashboardPage() {
             <Link to="/profile" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#57534E]">Saved Destinations</p>
-                <p className="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A] sm:text-[26px]">
+                <p className="mt-1.5 font-display text-2xl font-bold text-[#0F172A] sm:text-[26px]">
                   {stats.savedCount}
                 </p>
                 <p className="mt-1 truncate text-[11px] text-[#57534E]">
@@ -471,7 +438,7 @@ export default function DashboardPage() {
             <Link to="/itinerary" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#57534E]">Upcoming Trips</p>
-                <p className="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A] sm:text-[26px]">
+                <p className="mt-1.5 font-display text-2xl font-bold text-[#0F172A] sm:text-[26px]">
                   {stats.upcomingCount}
                 </p>
                 <p className="mt-1 truncate text-[11px] text-[#57534E]">
@@ -488,7 +455,7 @@ export default function DashboardPage() {
             <Link to="/budget" className="card-interactive flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#57534E]">Total Travel Expenses</p>
-                <p className="mt-1.5 truncate font-display text-xl font-extrabold text-[#0F172A] sm:text-[26px]">
+                <p className="mt-1.5 truncate font-display text-xl font-bold text-[#0F172A] sm:text-[26px]">
                   {formatCurrency(stats.totalExpenses)}
                 </p>
                 <p className="mt-1 truncate text-[11px] text-[#57534E]">
@@ -507,7 +474,7 @@ export default function DashboardPage() {
           <section className="grid gap-4 xl:grid-cols-12">
             {/* Left: Your Upcoming Trips */}
             <div className="card flex min-w-0 flex-col xl:col-span-8">
-              <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E8E4DC]/70">
                 <div>
                   <h2 className="font-display text-base font-bold text-[#0F172A] sm:text-[17px]">
                     Your Upcoming Trips
@@ -565,7 +532,7 @@ export default function DashboardPage() {
             <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
               {/* Budget Overview */}
               <div className="card flex-1">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E8E4DC]/70">
                   <h2 className="font-display text-base font-bold text-[#0F172A]">Budget Overview</h2>
                   <Link
                     to="/budget"
@@ -588,10 +555,10 @@ export default function DashboardPage() {
                       {formatCurrency(stats.totalExpenses)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-2">
+                  <div className="flex items-center justify-between border-t border-[#E8E4DC]/70 pt-2">
                     <span className="text-xs font-semibold text-[#1E293B]">Remaining Budget</span>
                     <span
-                      className={`font-display text-base font-extrabold ${
+                      className={`font-display text-base font-bold ${
                         stats.remainingBudget < 0 ? 'text-rose-600' : 'text-[#0F172A]'
                       }`}
                     >
@@ -608,7 +575,7 @@ export default function DashboardPage() {
                       <span>Budget used</span>
                       <span>{budgetUsedPct}%</span>
                     </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F4F2ED]">
                       <div
                         className={`h-full rounded-full transition-all ${
                           stats.remainingBudget < 0 ? 'bg-rose-500' : 'bg-[#0D5C54]'
@@ -685,7 +652,7 @@ export default function DashboardPage() {
               </div>
 
               {/* AI Travel Assistant Quick Access */}
-              <div className="rounded-3xl border border-[#D2E7E3] bg-[#EAF4F2] p-5 text-[#0F172A] shadow-card">
+              <div className="rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2] p-5 text-[#0F172A] shadow-card">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0D5C54] text-white">
                   <Sparkles className="h-5 w-5" />
                 </span>
@@ -733,7 +700,7 @@ export default function DashboardPage() {
                   return (
                     <article
                       key={dest.id}
-                      className="group flex flex-col overflow-hidden rounded-xl border border-[#E8E4DC] bg-white shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover"
+                      className="group flex flex-col overflow-hidden rounded-xl border border-[#E8E4DC] bg-white shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-[#D3CDC2] hover:shadow-card-hover"
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F172A]">
                         <PlaceImage
@@ -744,7 +711,7 @@ export default function DashboardPage() {
                           aspectClass="h-full w-full"
                           imgClassName="transition duration-300 group-hover:scale-105"
                         />
-                        <span className="absolute left-2.5 top-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#0F172A] shadow-sm">
+                        <span className="absolute left-2.5 top-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#0F172A] shadow-sm">
                           {dest.category}
                         </span>
                         <button
@@ -774,7 +741,7 @@ export default function DashboardPage() {
                           {dest.description}
                         </p>
 
-                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E8E4DC]/70 pt-3">
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-[#0F172A]">
                               {dest.avgDailyCost != null

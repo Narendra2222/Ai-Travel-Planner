@@ -278,7 +278,7 @@ export default function BudgetPlannerPage() {
 
         <div className="min-w-0 space-y-6 lg:col-span-6">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-3xl bg-[#0B3A36] p-6 text-white shadow-editorial">
+            <div className="rounded-2xl bg-[#0B3A36] p-6 text-white shadow-editorial">
               <div className="flex items-center justify-between text-[#BFE2DC]">
                 <span className="text-xs font-semibold uppercase tracking-wider">Estimated Total</span>
                 <Wallet className="h-4 w-4" />

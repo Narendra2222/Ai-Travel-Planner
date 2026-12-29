@@ -171,7 +171,7 @@ export default function ChatContextCard({ context, onNavigate }) {
                         href={p.mapsUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0D5C54] ring-1 ring-[#D2E7E3]"
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] ring-1 ring-[#D2E7E3]"
                       >
                         <Navigation className="h-2.5 w-2.5" /> Map
                       </a>
@@ -181,7 +181,7 @@ export default function ChatContextCard({ context, onNavigate }) {
                         href={p.wikiUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-semibold text-[#57534E] ring-1 ring-[#E8E4DC]"
+                        className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] ring-1 ring-[#E8E4DC]"
                       >
                         Wiki
                       </a>

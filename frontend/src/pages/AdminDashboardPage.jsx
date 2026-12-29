@@ -317,12 +317,12 @@ export default function AdminDashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
         {cards.map(({ label, key, icon: Icon }) => (
-          <div key={key} className="card p-4 sm:p-6">
+          <div key={key} className="card">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-500 sm:text-sm">{label}</span>
-              <Icon className="h-4 w-4 shrink-0 text-navy-700 sm:h-5 sm:w-5" />
+              <span className="text-xs font-medium text-[#57534E] sm:text-sm">{label}</span>
+              <Icon className="h-4 w-4 shrink-0 text-[#0D5C54] sm:h-5 sm:w-5" />
             </div>
-            <p className="mt-2 font-display text-2xl font-bold text-navy-900 sm:mt-3 sm:text-3xl">
+            <p className="mt-2 font-display text-2xl font-bold text-[#0F172A] sm:mt-3 sm:text-3xl">
               {stats ? stats[key] : '—'}
             </p>
             <p className="mt-1 hidden text-xs text-[#57534E] sm:block">Live catalog count</p>
@@ -333,14 +333,14 @@ export default function AdminDashboardPage() {
       {/* 1-Click Dynamic Quick Add */}
       <form
         onSubmit={handleQuickAdd}
-        className="card mt-6 border-2 border-teal-200 bg-gradient-to-r from-teal-50/60 to-navy-50/60"
+        className="card mt-6 border-2 border-teal-200 bg-gradient-to-r from-teal-50/60 to-[#FAF9F6]/60"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex-1">
-            <h2 className="flex items-center gap-2 text-base font-bold text-navy-900">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#0F172A]">
               <Sparkles className="h-4 w-4 shrink-0 text-teal-600" /> Quick Add Any Destination
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#57534E]">
               Type any city — GPS, travel details, daily cost, and a real photo fill in automatically.
             </p>
           </div>
@@ -369,10 +369,10 @@ export default function AdminDashboardPage() {
       <form onSubmit={handleSubmit} className="card mt-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-navy-900">
+            <h2 className="text-lg font-bold text-[#0F172A]">
               {editingId ? `Update Destination (#${editingId})` : 'Add New Destination'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#57534E]">
               Enter a name and click Auto-fill GPS to fetch coordinates automatically.
             </p>
           </div>
@@ -398,19 +398,19 @@ export default function AdminDashboardPage() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Destination Name *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Destination Name *</label>
             <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g., Tokyo" className="input-field" required />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">State / Region</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">State / Region</label>
             <input type="text" value={form.stateOrRegion} onChange={(e) => setForm({ ...form, stateOrRegion: e.target.value })} className="input-field" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Country *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Country *</label>
             <input type="text" value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value, domestic: e.target.value.toLowerCase() === 'india' })} className="input-field" required />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Category *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Category *</label>
             <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input-field">
               <option>Heritage</option>
               <option>Beach</option>
@@ -421,31 +421,31 @@ export default function AdminDashboardPage() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Best Season *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Best Season *</label>
             <input type="text" value={form.bestSeason} onChange={(e) => setForm({ ...form, bestSeason: e.target.value })} className="input-field" required />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Avg Daily Cost (₹) *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Avg Daily Cost (₹) *</label>
             <input type="number" min="0" step="any" value={form.avgDailyCost} onChange={(e) => setForm({ ...form, avgDailyCost: e.target.value })} className="input-field" required />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Latitude *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Latitude *</label>
             <input type="number" step="any" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} className="input-field" required />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Longitude *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Longitude *</label>
             <input type="number" step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} className="input-field" required />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Ideal Days *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Ideal Days *</label>
             <input type="number" min="1" max="60" value={form.idealDurationDays} onChange={(e) => setForm({ ...form, idealDurationDays: e.target.value })} className="input-field" required />
           </div>
           <div className="sm:col-span-2 lg:col-span-3">
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Description *</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Description *</label>
             <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field" required />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">
               {editingId
                 ? 'Image URL (optional — leave blank to keep current photo)'
                 : 'Image URL (optional — leave blank to auto-fetch a real photo)'}
@@ -453,7 +453,7 @@ export default function AdminDashboardPage() {
             <input type="url" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} placeholder="https://... (max 500 chars)" className="input-field" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Tags (comma-separated)</label>
+            <label className="mb-1 block text-xs font-semibold text-[#57534E]">Tags (comma-separated)</label>
             <input type="text" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="input-field" />
           </div>
         </div>
@@ -470,10 +470,10 @@ export default function AdminDashboardPage() {
       <div className="card mt-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-navy-900">
+            <h2 className="text-base font-bold text-[#0F172A]">
               Manage Destinations ({destinations.length})
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#57534E]">
               {destinations.filter((d) => !d.imageUrl).length > 0
                 ? `${destinations.filter((d) => !d.imageUrl).length} place(s) missing photos.`
                 : 'Every destination has a photo attached.'}
@@ -509,9 +509,9 @@ export default function AdminDashboardPage() {
                 .includes(catalogSearch.trim().toLowerCase())
             )
             .map((d) => (
-            <li key={d.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+            <li key={d.id} className="rounded-xl border border-[#E8E4DC]/70 bg-[#FAF9F6] p-3">
               <div className="flex items-center gap-3">
-                <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200">
+                <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg border border-[#E8E4DC]">
                   <PlaceImage
                     src={d.imageUrl}
                     name={d.name}
@@ -521,11 +521,11 @@ export default function AdminDashboardPage() {
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold text-navy-900">{d.name}</p>
-                  <p className="truncate text-xs text-slate-500">
+                  <p className="truncate font-bold text-[#0F172A]">{d.name}</p>
+                  <p className="truncate text-xs text-[#57534E]">
                     {d.country} · {d.category}
                   </p>
-                  <p className="mt-0.5 text-xs font-semibold text-navy-800">
+                  <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">
                     ₹{Number(d.avgDailyCost).toLocaleString('en-IN')} / day
                   </p>
                 </div>
@@ -547,7 +547,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => handleEdit(d)}
-                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-navy-900 active:scale-95"
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-[#E8E4DC] bg-white px-2 text-xs font-semibold text-[#0F172A] active:scale-95"
                 >
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </button>
@@ -577,7 +577,7 @@ export default function AdminDashboardPage() {
         <div className="mt-4 hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-[#E8E4DC]/70 text-xs uppercase tracking-wider text-[#78716C]">
                 <th className="pb-2.5">Photo</th>
                 <th className="pb-2.5">Name</th>
                 <th className="pb-2.5">Country</th>
@@ -586,7 +586,7 @@ export default function AdminDashboardPage() {
                 <th className="pb-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E8E4DC]/70">
               {destinations
                 .filter((d) =>
                   `${d.name || ''} ${d.country || ''} ${d.category || ''}`
@@ -596,7 +596,7 @@ export default function AdminDashboardPage() {
                 .map((d) => (
                 <tr key={d.id}>
                   <td className="py-2 pr-3">
-                    <div className="h-9 w-14 overflow-hidden rounded-lg border border-slate-200">
+                    <div className="h-9 w-14 overflow-hidden rounded-lg border border-[#E8E4DC]">
                       <PlaceImage
                         src={d.imageUrl}
                         name={d.name}
@@ -606,9 +606,9 @@ export default function AdminDashboardPage() {
                       />
                     </div>
                   </td>
-                  <td className="py-2.5 font-semibold text-navy-900">{d.name}</td>
-                  <td className="py-2.5 text-slate-600">{d.country}</td>
-                  <td className="py-2.5 text-slate-600">{d.category}</td>
+                  <td className="py-2.5 font-semibold text-[#0F172A]">{d.name}</td>
+                  <td className="py-2.5 text-[#57534E]">{d.country}</td>
+                  <td className="py-2.5 text-[#57534E]">{d.category}</td>
                   <td className="py-2.5 text-right">₹{Number(d.avgDailyCost).toLocaleString('en-IN')}</td>
                   <td className="py-2.5 text-right">
                     <div className="inline-flex items-center gap-1">
@@ -616,7 +616,7 @@ export default function AdminDashboardPage() {
                         type="button"
                         onClick={() => handleFetchSinglePhoto(d)}
                         disabled={fetchingPhotoId === d.id}
-                        className="rounded-lg p-1.5 text-slate-500 hover:bg-teal-50 hover:text-teal-700"
+                        className="rounded-lg p-1.5 text-[#57534E] hover:bg-teal-50 hover:text-teal-700"
                         title="Auto-fetch real photo"
                       >
                         {fetchingPhotoId === d.id ? (
@@ -625,7 +625,7 @@ export default function AdminDashboardPage() {
                           <ImagePlus className="h-4 w-4" />
                         )}
                       </button>
-                      <button onClick={() => handleEdit(d)} className="rounded-lg p-1.5 text-slate-500 hover:bg-navy-50 hover:text-navy-900" title="Edit destination">
+                      <button onClick={() => handleEdit(d)} className="rounded-lg p-1.5 text-[#57534E] hover:bg-[#F4F2ED] hover:text-[#0F172A]" title="Edit destination">
                         <Pencil className="h-4 w-4" />
                       </button>
                       {confirmDeleteId === d.id ? (
@@ -646,7 +646,7 @@ export default function AdminDashboardPage() {
                           </button>
                         </div>
                       ) : (
-                        <button onClick={() => setConfirmDeleteId(d.id)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete destination">
+                        <button onClick={() => setConfirmDeleteId(d.id)} className="rounded-lg p-1.5 text-[#78716C] hover:bg-rose-50 hover:text-rose-600" title="Delete destination">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       )}

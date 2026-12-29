@@ -512,15 +512,21 @@ export default function ChatbotPage() {
                 <History className="h-4 w-4 text-[#0D5C54]" />
                 <span>History</span>
                 {threads.length > 0 && (
-                  <span className="rounded-full bg-[#EAF4F2] px-1.5 py-0.5 text-[10px] font-bold text-[#0D5C54]">
+                  <span className="rounded-full bg-[#EAF4F2] px-1.5 py-0.5 text-[11px] font-bold text-[#0D5C54]">
                     {threads.length}
                   </span>
                 )}
               </button>
 
-              <h1 className="truncate text-[15px] font-bold text-[#0F172A] sm:text-base">
-                {activeThreadTitle}
-              </h1>
+              {messages.length === 0 && !sending ? (
+                <p className="truncate font-display text-[15px] font-bold text-[#0F172A] sm:text-base">
+                  {activeThreadTitle}
+                </p>
+              ) : (
+                <h1 className="truncate font-display text-[15px] font-bold text-[#0F172A] sm:text-base">
+                  {activeThreadTitle}
+                </h1>
+              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -576,10 +582,10 @@ export default function ChatbotPage() {
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0D5C54] text-white shadow-editorial">
                     <Sparkles className="h-6 w-6" />
                   </span>
-                  <h2 className="mt-4 font-editorial text-4xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-5xl xl:text-6xl">
+                  <h1 className="mt-4 font-editorial text-4xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-5xl xl:text-6xl">
                     Where would you like to{' '}
                     <span className="italic text-[#0D5C54]">go?</span>
-                  </h2>
+                  </h1>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#57534E] sm:text-[15px]">
                     Ask about any destination, budget, food trail, or tap the GPS icon for places near
                     you—backed by live weather, real hotels, photos, and Wikipedia.

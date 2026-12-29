@@ -121,7 +121,7 @@ export default function SavedTripCard({
 
         {/* Status badge */}
         <span
-          className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold shadow-sm backdrop-blur-md ${statusStyle.badge}`}
+          className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur-md ${statusStyle.badge}`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
           {statusStyle.label}
@@ -157,7 +157,7 @@ export default function SavedTripCard({
 
         {/* Bottom-left duration & stops pill */}
         <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-white">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0F172A]/55 px-2.5 py-0.5 text-[10.5px] font-medium backdrop-blur-md">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0F172A]/55 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-md">
             <Route className="h-3 w-3 text-[#86EFAC]" />
             {days ? `${days} day${days > 1 ? 's' : ''}` : 'Flexible'}
             {stopCount > 0 ? ` · ${stopCount} stop${stopCount > 1 ? 's' : ''}` : ''}
@@ -181,7 +181,7 @@ export default function SavedTripCard({
         </Link>
 
         {/* Meta chips */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-1 text-[10.5px] font-medium text-[#57534E]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#57534E]">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2 py-0.5 ring-1 ring-[#E8E4DC]">
             <CalendarDays className="h-3 w-3 text-[#0D5C54]" />
             {formatTripDate(trip.startDate)} → {formatTripDate(trip.endDate, true)}
@@ -221,7 +221,7 @@ export default function SavedTripCard({
           ) : (
             <div className="flex items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-2.5">
               <div className="min-w-0">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[#57534E]">
                   Planned budget
                 </p>
                 <p className="truncate text-[14px] font-bold leading-tight text-[#0F172A]">

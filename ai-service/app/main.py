@@ -1,17 +1,32 @@
 from pathlib import Path
+from collections import deque
+import hmac
 import json
 import logging
 import os
 import sys
 import threading
+import time
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 logger = logging.getLogger("voyageai.ai")
 _analytics_lock = threading.Lock()
+_rate_lock = threading.Lock()
+_rate_buckets: dict[tuple[str, str], deque[float]] = {}
+_RATE_WINDOW_S = 60.0
+_MAX_RATE_KEYS = 2000
+_RATE_RULES: dict[str, int] = {
+    "/api/analytics/refresh": 2,
+    "/api/dl/predict": 10,
+    "/api/ai/chat": 25,
+    "/api/ai/itinerary": 25,
+    "/api/ai/nearby-places": 25,
+    "/api/ml/recommend": 30,
+}
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -57,6 +72,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    path = request.url.path
+    limit = _RATE_RULES.get(path)
+    if limit is not None and request.method != "OPTIONS":
+        now = time.monotonic()
+        ip = _client_ip(request)
+        key = (ip, path)
+        with _rate_lock:
+            if len(_rate_buckets) > _MAX_RATE_KEYS:
+                stale = [k for k, dq in _rate_buckets.items() if not dq or now - dq[-1] > _RATE_WINDOW_S]
+                for k in stale:
+                    del _rate_buckets[k]
+            dq = _rate_buckets.setdefault(key, deque())
+            while dq and now - dq[0] > _RATE_WINDOW_S:
+                dq.popleft()
+            if len(dq) >= limit:
+                return JSONResponse(
+                    status_code=429,
+                    headers={"Retry-After": "60"},
+                    content={"detail": "Too many requests. Please wait a minute and try again."},
+                )
+            dq.append(now)
+    return await call_next(request)
+
 ml_service = MLRecommendationService()
 dl_service = DeepLearningImageService()
 ai_service = AITravelAssistantService(ml_service)
@@ -96,7 +144,12 @@ def get_chart_image(chart_name: str):
 
 
 @app.post("/api/analytics/refresh")
-def refresh_analytics():
+def refresh_analytics(request: Request):
+    internal_key = os.getenv("INTERNAL_API_KEY", "").strip()
+    if internal_key:
+        provided = request.headers.get("x-internal-key", "")
+        if not hmac.compare_digest(provided, internal_key):
+            raise HTTPException(status_code=403, detail="Forbidden.")
     import run_eda
     if not _analytics_lock.acquire(blocking=False):
         raise HTTPException(status_code=429, detail="Analytics refresh is already running. Please try again shortly.")

@@ -331,7 +331,7 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
         }`}
       >
         <div className="space-y-1 px-4 pb-5 pt-3">
-          <p className="px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
+          <p className="px-4 pb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
             More Tools
           </p>
 
@@ -398,7 +398,7 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           <div className="my-2 border-t border-[#E8E4DC] pt-3 space-y-1">
             {isAuthenticated ? (
               <>
-                <p className="px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
+                <p className="px-4 pb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
                   Account ({firstName})
                 </p>
                 <Link

@@ -249,7 +249,7 @@ function HomeDestinationCard({ destination, isSaved, onToggleSave, onAskAi, onPl
       exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2, ease: EASE } }}
       whileHover={{ y: -6 }}
       transition={{ duration: 0.38, ease: EASE, layout: { duration: 0.36, ease: EASE } }}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition-shadow duration-300 hover:border-[#D3CDC2] hover:shadow-card-hover will-change-transform"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card transition-shadow duration-300 hover:border-[#D3CDC2] hover:shadow-card-hover will-change-transform"
     >
       <div
         onClick={() => onPlanTrip?.(destination)}
@@ -808,7 +808,7 @@ export default function HomePage() {
 
                 <motion.h1
                   variants={HERO_ITEM}
-                  className="mt-3 font-editorial text-[38px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:mt-4 sm:text-[58px] lg:text-[66px]"
+                  className="mt-3 font-editorial text-[38px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:mt-4 sm:text-[58px] lg:text-[60px]"
                 >
                   Plan every trip{' '}
                   <span className="block italic text-[#0D5C54]">without the stress.</span>
@@ -898,7 +898,7 @@ export default function HomePage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
                   {/* Tall aspect-[4/5] auto-rotating spotlight card */}
                   <div className="flex min-w-0 flex-col gap-2.5 sm:col-span-7">
-                    <div className="group relative aspect-[4/3] overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-editorial transition-shadow duration-500 hover:shadow-card-hover sm:aspect-[4/5]">
+                    <div className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-editorial transition-shadow duration-500 hover:shadow-card-hover sm:aspect-[4/5]">
                       <button
                         type="button"
                         onClick={() => openPlanner(heroPrimary, dynamicPlan.days)}
@@ -1058,7 +1058,7 @@ export default function HomePage() {
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0D5C54]">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#0D5C54]">
                             Up next
                           </p>
                           <p className="truncate text-sm font-bold text-[#0F172A]">
@@ -1080,7 +1080,7 @@ export default function HomePage() {
                       onClick={() =>
                         heroSecondary ? goToSlide(safeSlideIdx + 1) : openPlanner(null, 4)
                       }
-                      className="group relative hidden aspect-[4/3] w-full overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-card transition-shadow duration-300 hover:shadow-card-hover sm:block"
+                      className="group relative hidden aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E8E4DC] bg-[#0B3A36] text-left shadow-card transition-shadow duration-300 hover:shadow-card-hover sm:block"
                     >
                       <AnimatePresence mode="sync" initial={false}>
                         {heroSecondary && isValidPhotoUrl(heroSecondary.imageUrl) ? (
@@ -1109,7 +1109,7 @@ export default function HomePage() {
                       </AnimatePresence>
 
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/25 to-transparent" />
-                      <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0D5C54] backdrop-blur-md">
+                      <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0D5C54] backdrop-blur-md">
                         Up next
                       </span>
 
@@ -1149,10 +1149,10 @@ export default function HomePage() {
                     <motion.div
                       animate={{ y: [0, -5, 0] }}
                       transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
-                      className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-editorial sm:p-5 will-change-transform"
+                      className="rounded-2xl border border-[#E8E4DC] bg-white p-4 shadow-editorial sm:p-5 will-change-transform"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="whitespace-nowrap rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0D5C54]">
+                        <span className="whitespace-nowrap rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0D5C54]">
                           Sample {dynamicPlan.days}-Day Plan
                         </span>
                         <CalendarDays className="h-4 w-4 shrink-0 text-[#0D5C54]" />
@@ -1460,7 +1460,7 @@ export default function HomePage() {
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.62, delay: 0.14, ease: EASE }}
                 whileHover={{ y: -4 }}
-                className="flex min-w-0 flex-col justify-between rounded-3xl bg-[#0F172A] p-6 text-white shadow-editorial sm:p-8 lg:col-span-5 will-change-transform"
+                className="flex min-w-0 flex-col justify-between rounded-2xl bg-[#0F172A] p-6 text-white shadow-editorial sm:p-8 lg:col-span-5 will-change-transform"
               >
                 <div>
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-[#99D1C9]">
@@ -1469,7 +1469,7 @@ export default function HomePage() {
                   <h3 className="mt-5 font-editorial text-3xl text-white sm:text-[34px]">
                     Live Rupee Budgeting
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                  <p className="mt-2 text-sm leading-relaxed text-[#D3CDC2]">
                     See exactly how stays, meals, transit, and a safety buffer add up before you book
                     a single ticket.
                   </p>
@@ -1477,14 +1477,14 @@ export default function HomePage() {
 
                 <div className="mt-7">
                   <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-medium text-slate-300">Typical trip split</span>
+                    <span className="text-xs font-medium text-[#D3CDC2]">Typical trip split</span>
                     <span className="text-sm font-bold text-white">100% transparent</span>
                   </div>
                   <div className="mt-3 flex h-3 w-full gap-1 overflow-hidden rounded-full bg-white/10 p-0.5">
                     {[
                       { w: 'w-[42%]', bg: 'bg-[#16766C]', title: 'Stays 42%', d: 0.08 },
                       { w: 'w-[26%]', bg: 'bg-[#99D1C9]', title: 'Food 26%', d: 0.18 },
-                      { w: 'w-[22%]', bg: 'bg-slate-400', title: 'Transit 22%', d: 0.28 },
+                      { w: 'w-[22%]', bg: 'bg-[#A8A29E]', title: 'Transit 22%', d: 0.28 },
                       { w: 'w-[10%]', bg: 'bg-[#D97706]', title: 'Buffer 10%', d: 0.38 },
                     ].map((seg) => (
                       <motion.span
@@ -1498,7 +1498,7 @@ export default function HomePage() {
                       />
                     ))}
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-300">
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#D3CDC2]">
                     <span>● Stays 42%</span>
                     <span>● Food 26%</span>
                     <span>● Transit 22%</span>
@@ -1526,7 +1526,7 @@ export default function HomePage() {
               >
                 <Link
                   to="/maps-weather"
-                  className="group block h-full rounded-3xl border border-[#E8E4DC] bg-white p-6 shadow-card transition-shadow hover:shadow-card-hover"
+                  className="group block h-full rounded-2xl border border-[#E8E4DC] bg-white p-6 shadow-card transition-shadow hover:shadow-card-hover"
                 >
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FAF9F6] text-[#D97706] ring-1 ring-[#E8E4DC] transition-transform duration-300 group-hover:scale-105">
                     <CloudSun className="h-5 w-5" />
@@ -1551,7 +1551,7 @@ export default function HomePage() {
               >
                 <Link
                   to="/image-recognition"
-                  className="group block h-full rounded-3xl border border-[#E8E4DC] bg-white p-6 shadow-card transition-shadow hover:shadow-card-hover"
+                  className="group block h-full rounded-2xl border border-[#E8E4DC] bg-white p-6 shadow-card transition-shadow hover:shadow-card-hover"
                 >
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FAF9F6] text-[#0F172A] ring-1 ring-[#E8E4DC] transition-transform duration-300 group-hover:scale-105">
                     <Camera className="h-5 w-5" />
@@ -1577,7 +1577,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => openAskAi('', null)}
-                  className="group block h-full w-full rounded-3xl border border-[#D2E7E3] bg-[#EAF4F2] p-6 text-left shadow-card transition-shadow hover:shadow-card-hover"
+                  className="group block h-full w-full rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2] p-6 text-left shadow-card transition-shadow hover:shadow-card-hover"
                 >
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0D5C54] text-white transition-transform duration-300 group-hover:scale-105">
                     <MessageSquare className="h-5 w-5" />
@@ -1815,7 +1815,7 @@ export default function HomePage() {
                     </ResponsiveContainer>
 
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#57534E]">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#57534E]">
                         Estimated Total
                       </span>
                       <span className="mt-0.5 font-editorial text-3xl text-[#0F172A]">
@@ -1850,7 +1850,7 @@ export default function HomePage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.65, ease: EASE }}
-            className="relative overflow-hidden rounded-3xl bg-[#0B3A36] px-6 py-10 text-center text-white shadow-editorial sm:px-10 sm:py-12"
+            className="relative overflow-hidden rounded-2xl bg-[#0B3A36] px-6 py-10 text-center text-white shadow-editorial sm:px-10 sm:py-12"
           >
             {/* Subtle 18s drifting radial light shimmer */}
             <motion.div

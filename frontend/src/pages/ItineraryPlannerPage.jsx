@@ -295,7 +295,7 @@ function getStopCategoryMeta(item) {
   if (/\b(temple|mandir|shrine|samadhi|church|mosque|masjid|fort|palace|museum|monument|statue|heritage|chavadi|cottage|ashram|ghat)\b/.test(hay)) {
     return { Icon: Landmark, bg: 'bg-[#EAF4F2] text-[#0D5C54] ring-[#D2E7E3]' };
   }
-  return { Icon: Compass, bg: 'bg-slate-100 text-[#0F172A] ring-slate-200' };
+  return { Icon: Compass, bg: 'bg-[#F4F2ED] text-[#0F172A] ring-[#E8E4DC]' };
 }
 
 function StopThumbnail({ item, city, country, step }) {
@@ -406,7 +406,7 @@ function StopThumbnail({ item, city, country, step }) {
         </div>
       )}
 
-      <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D5C54] text-[10px] font-bold text-white shadow">
+      <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D5C54] text-[11px] font-bold text-white shadow">
         {step}
       </span>
     </div>
@@ -865,7 +865,7 @@ export default function ItineraryPlannerPage() {
       {plan && (
         <div className="min-w-0 space-y-6">
           {/* Destination Header Banner Card */}
-          <div className="min-w-0 overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card">
             <div className="relative min-h-[250px] w-full overflow-hidden rounded-t-3xl bg-[#0B3A36] sm:h-60 sm:min-h-0">
               <PlaceImage
                 src={catalogMatch?.imageUrl}
@@ -1011,7 +1011,7 @@ export default function ItineraryPlannerPage() {
           </div>
 
           {plan.ai_narrative && (
-            <div className="rounded-3xl border border-[#D2E7E3] bg-[#EAF4F2]/70 p-5 text-sm leading-relaxed text-[#0F172A]">
+            <div className="rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2]/70 p-5 text-sm leading-relaxed text-[#0F172A]">
               <strong className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0D5C54]">
                 <Sparkles className="h-3.5 w-3.5" /> Trip Summary
               </strong>
@@ -1069,7 +1069,7 @@ export default function ItineraryPlannerPage() {
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-[#0F172A]">{h.name}</p>
                       {h.tier && h.tier.toUpperCase() !== 'HOTEL' && (
-                        <span className="shrink-0 rounded-full border border-[#E8E4DC] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0D5C54]">
+                        <span className="shrink-0 rounded-full border border-[#E8E4DC] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0D5C54]">
                           {h.tier}
                         </span>
                       )}
@@ -1104,7 +1104,7 @@ export default function ItineraryPlannerPage() {
                           <div className="flex items-start justify-between gap-2">
                             <p className="font-semibold leading-snug text-[#0F172A]">{h.name}</p>
                             {showBadge && (
-                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#D2E7E3] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0D5C54]">
+                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#D2E7E3] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0D5C54]">
                                 {h.stars ? (
                                   <>
                                     <Star className="h-2.5 w-2.5 fill-[#D97706] text-[#D97706]" />

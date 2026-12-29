@@ -61,7 +61,7 @@ function getTimeSlotMeta(slot) {
   if (s.includes('even') || s.includes('night') || s.includes('dinner') || s.includes('sunset')) {
     return {
       Icon: Sunset,
-      cls: 'bg-slate-100 text-[#0F172A] border-slate-200',
+      cls: 'bg-[#F4F2ED] text-[#0F172A] border-[#E8E4DC]',
     };
   }
   return {
@@ -82,15 +82,15 @@ function cleanWeatherText(raw) {
 function TripDetailSkeleton() {
   return (
     <div className="space-y-6 animate-pulse">
-      <div className="h-64 rounded-3xl bg-[#E8E4DC]/70 sm:h-80" />
+      <div className="h-64 rounded-2xl bg-[#E8E4DC]/70 sm:h-80" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 rounded-3xl bg-[#E8E4DC]/60" />
+          <div key={i} className="h-28 rounded-2xl bg-[#E8E4DC]/60" />
         ))}
       </div>
       <div className="grid gap-5 md:grid-cols-2">
-        <div className="h-72 rounded-3xl bg-[#E8E4DC]/60" />
-        <div className="h-72 rounded-3xl bg-[#E8E4DC]/60" />
+        <div className="h-72 rounded-2xl bg-[#E8E4DC]/60" />
+        <div className="h-72 rounded-2xl bg-[#E8E4DC]/60" />
       </div>
     </div>
   );
@@ -383,7 +383,7 @@ export default function TripDetailPage() {
       ) : (
         <div className="min-w-0 space-y-4">
           {/* 1. Editorial Destination Hero Photo Banner */}
-          <section className="relative overflow-hidden rounded-3xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
+          <section className="relative overflow-hidden rounded-2xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
             <div className="relative min-h-[260px] sm:min-h-[320px]">
               <div aria-hidden="true" className="pointer-events-none absolute inset-0">
                 <PlaceImage
@@ -401,7 +401,7 @@ export default function TripDetailPage() {
               />
 
               {/* Content overlay */}
-              <div className="relative z-10 flex min-h-[260px] flex-col justify-between p-5 sm:min-h-[320px] sm:p-7">
+              <div className="relative z-10 flex min-h-[260px] flex-col justify-between p-5 sm:min-h-[320px] sm:p-5">
                 {/* Top action bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link
@@ -470,7 +470,7 @@ export default function TripDetailPage() {
                     </span>
                     {tripDays && (
                       <span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                        {tripDays} day{tripDays > 1 ? 's' : ''} · {trip.itinerary?.length || 0} stops
+                        {tripDays} day{tripDays > 1 ? 's' : ''} · {trip.itinerary?.length || 0} stop{(trip.itinerary?.length || 0) === 1 ? '' : 's'}
                       </span>
                     )}
                   </div>
@@ -507,7 +507,7 @@ export default function TripDetailPage() {
           {editing && tripForm && (
             <form
               onSubmit={handleUpdateTrip}
-              className="rounded-3xl border border-[#D2E7E3] bg-white p-5 shadow-card sm:p-6"
+              className="rounded-2xl border border-[#D2E7E3] bg-white p-4 shadow-card sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-4">
                 <div>
@@ -674,7 +674,7 @@ export default function TripDetailPage() {
 
           {/* 3. Editorial KPI Strip */}
           <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+            <div className="rounded-2xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
                 <Wallet className="h-4 w-4" />
               </span>
@@ -689,7 +689,7 @@ export default function TripDetailPage() {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+            <div className="rounded-2xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-50 text-[#B45309]">
                 <TrendingUp className="h-4 w-4" />
               </span>
@@ -704,7 +704,7 @@ export default function TripDetailPage() {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+            <div className="rounded-2xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
               <span
                 className={`inline-flex h-9 w-9 items-center justify-center rounded-2xl ${
                   remaining >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
@@ -727,7 +727,7 @@ export default function TripDetailPage() {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+            <div className="rounded-2xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
                 <CloudSun className="h-4 w-4" />
               </span>
@@ -742,7 +742,7 @@ export default function TripDetailPage() {
 
           {/* 4. Visual Budget Progress Bar */}
           {plannedBudget > 0 && (
-            <section className="rounded-3xl border border-[#E8E4DC] bg-white p-5 shadow-card">
+            <section className="rounded-2xl border border-[#E8E4DC] bg-white p-5 shadow-card">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold uppercase tracking-wider text-[#57534E]">
                   Budget Utilization
@@ -785,7 +785,7 @@ export default function TripDetailPage() {
 
           {/* 5. Trip Notes / AI Overview */}
           {trip.notes && (
-            <section className="rounded-3xl border border-[#D2E7E3] bg-[#EAF4F2]/65 p-5 sm:p-6">
+            <section className="rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2]/65 p-5 sm:p-6">
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0D5C54]">
                 <StickyNote className="h-3.5 w-3.5" /> Trip Summary &amp; Notes
               </p>
@@ -849,7 +849,7 @@ export default function TripDetailPage() {
             )}
 
             {dayEntries.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-[#D3CDC2] bg-white px-6 py-10 text-center">
+              <div className="rounded-2xl border border-dashed border-[#D3CDC2] bg-white px-6 py-10 text-center">
                 <p className="text-sm font-bold text-[#0F172A]">No day-by-day stops saved yet</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs text-[#57534E]">
                   Open Trip Planner to generate curated stops and real routes for{' '}
@@ -877,7 +877,7 @@ export default function TripDetailPage() {
                   return (
                     <article
                       key={day}
-                      className="min-w-0 overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-6"
+                      className="min-w-0 overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-6"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-3.5">
                         <div className="flex items-center gap-2.5">
@@ -924,7 +924,7 @@ export default function TripDetailPage() {
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                                     <span
-                                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${slotMeta.cls}`}
+                                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${slotMeta.cls}`}
                                     >
                                       <SlotIcon className="h-3 w-3" />
                                       {item.timeSlot}
@@ -977,7 +977,7 @@ export default function TripDetailPage() {
           </section>
 
           {/* 7. Modern Trip Expenses Tracker */}
-          <section className="rounded-3xl border border-[#E8E4DC] bg-white p-5 shadow-card sm:p-6">
+          <section className="rounded-2xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-4">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">

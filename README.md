@@ -61,18 +61,18 @@ Open **http://localhost:5173**.
 
 ---
 
-## Feature & Honesty Matrix
+## Feature & Status Matrix
 
 | Domain | Module | Status |
 |---|---|---|
-| **Full-Stack** | React 14-page UI, Spring Boot REST API, MySQL 13-table schema | **Live & Verified** |
-| **Security** | BCrypt passwords, JWT auth, RBAC (`ROLE_USER` / `ROLE_ADMIN`), env-based secrets | **Live & Verified** |
-| **Data Science** | Pandas/NumPy cleaning, EDA, 4 Matplotlib PNGs, Recharts `/analytics` dashboard | **Live & Verified** *(synthetic benchmark dataset clearly labeled)* |
-| **Machine Learning** | K-Means, Random Forest, XGBoost, Item-Based Collaborative Filtering (`.joblib`) | **Trained & Live** *(real metrics reported transparently)* |
-| **Deep Learning** | CNN / MobileNetV2 (`TensorFlow / Keras`) dataset prep, training & inference | **Pipeline Ready — `NOT_TRAINED`** *(supply real photos + install `tensorflow-cpu`)* |
-| **AI / LLM** | Configurable Gemini/OpenAI chatbot + hybrid ML/budget/weather itinerary engine | **Hybrid Engine Live; Chatbot `NOT_CONFIGURED`** *(until API key added in `.env`)* |
-| **Maps & Weather** | Leaflet markers from MySQL GPS + Haversine distance + Open-Meteo 5-day forecast | **Live** |
-| **Budget & Expenses** | Interactive calculator + Recharts pie chart + MySQL trip expense CRUD | **Live & Verified** |
+| **Full-Stack** | React 16-page UI (editorial `Plus Jakarta Sans` + `Inter` + `Instrument Serif`), Spring Boot REST API, MySQL 13-table schema | **Live & Verified** |
+| **Security** | BCrypt passwords, JWT auth, RBAC (`ROLE_USER` / `ROLE_ADMIN`), standard-user-only signup, rate-limited search & AI endpoints | **Live & Verified** |
+| **Data Science** | Pandas/NumPy cleaning, EDA, atomic Matplotlib PNGs, live SQL-aggregate `/analytics` dashboard | **Live & Verified** *(EDA benchmark dataset clearly labeled; `/analytics` uses live MySQL)* |
+| **Machine Learning** | K-Means, Random Forest, XGBoost, Item-Based Collaborative Filtering (`.joblib`) | **Trained & Live** |
+| **Vision / Photo Finder** | Gemini Vision landmark recognition with MobileNetV2 pipeline fallback | **Live & Verified** *(Gemini Vision configured in production)* |
+| **AI / LLM** | Open-canvas Gemini (`gemini-3.1-flash-lite`) travel assistant + live weather/hotel/route itinerary engine | **Live & Verified** |
+| **Maps & Weather** | Leaflet markers from MySQL GPS + Geoapify/Nominatim geocoding + Haversine distance + Open-Meteo 5-day forecast | **Live & Verified** |
+| **Budget & Expenses** | Interactive calculator + Recharts charts + MySQL trip expense CRUD | **Live & Verified** |
 
 ---
 

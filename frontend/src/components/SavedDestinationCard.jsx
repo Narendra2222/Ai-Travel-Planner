@@ -41,12 +41,12 @@ export default function SavedDestinationCard({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0F172A]/80 via-[#0F172A]/25 to-transparent"
         />
 
-        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-[#0F172A] shadow-sm backdrop-blur-md">
+        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#0F172A] shadow-sm backdrop-blur-md">
           {destination.category || 'Getaway'}
         </span>
 
         {seasonLabel && (
-          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#0F172A]/55 px-2.5 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-md">
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#0F172A]/55 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">
             <Sun className="h-3 w-3 text-[#FCD34D]" />
             {seasonLabel}
           </span>
@@ -85,7 +85,7 @@ export default function SavedDestinationCard({
           </div>
 
           {destination.rating != null && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D97706]/20 bg-[#FEF3C7]/70 px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D97706]/20 bg-[#FEF3C7]/70 px-2 py-0.5 text-[11px] font-semibold text-[#B45309]">
               <Star className="h-2.5 w-2.5 fill-[#D97706] text-[#D97706]" />
               {Number(destination.rating).toFixed(1)}
             </span>
@@ -107,7 +107,7 @@ export default function SavedDestinationCard({
                   <span className="text-[13.5px] font-bold text-[#0F172A]">
                     {formatINR(destination.avgDailyCost)}
                   </span>
-                  <span className="ml-0.5 text-[10.5px] font-medium text-[#57534E]">/ day</span>
+                  <span className="ml-0.5 text-[11px] font-medium text-[#57534E]">/ day</span>
                 </>
               ) : (
                 <span className="text-[11px] font-medium text-[#57534E]">Flexible budget</span>
