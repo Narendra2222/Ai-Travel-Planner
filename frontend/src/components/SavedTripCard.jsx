@@ -99,7 +99,7 @@ export default function SavedTripCard({
   const stopCount = Array.isArray(trip.itinerary) ? trip.itinerary.length : 0;
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-[#D3CDC2] hover:shadow-card-hover">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D3CDC2] hover:shadow-card-hover">
       {/* Photo header */}
       <Link
         to={`/trips/${trip.id}`}
@@ -166,13 +166,13 @@ export default function SavedTripCard({
       </Link>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <Link to={`/trips/${trip.id}`} className="block min-w-0">
-          <h3 className="truncate text-[16px] font-bold tracking-tight text-[#0F172A] transition-colors group-hover:text-[#0D5C54]">
+          <h3 className="truncate font-display text-[15px] font-bold tracking-tight text-[#0F172A] transition-colors group-hover:text-[#0D5C54]">
             {trip.title}
           </h3>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-[#57534E]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]/80" />
+          <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#57534E]">
+            <MapPin className="h-3 w-3 shrink-0 text-[#0D5C54]/80" />
             <span className="truncate">
               {trip.destinationName}
               {trip.country ? `, ${trip.country}` : ''}
@@ -181,59 +181,59 @@ export default function SavedTripCard({
         </Link>
 
         {/* Meta chips */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#57534E]">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2.5 py-1 ring-1 ring-[#E8E4DC]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1 text-[10.5px] font-medium text-[#57534E]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2 py-0.5 ring-1 ring-[#E8E4DC]">
             <CalendarDays className="h-3 w-3 text-[#0D5C54]" />
             {formatTripDate(trip.startDate)} → {formatTripDate(trip.endDate, true)}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2.5 py-1 ring-1 ring-[#E8E4DC]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2 py-0.5 ring-1 ring-[#E8E4DC]">
             <Users className="h-3 w-3 text-[#0D5C54]" />
             {trip.numTravelers || 1} traveler{(trip.numTravelers || 1) > 1 ? 's' : ''}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2.5 py-1 ring-1 ring-[#E8E4DC]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2 py-0.5 ring-1 ring-[#E8E4DC]">
             <TransportIcon className="h-3 w-3 text-[#0D5C54]" />
             {transportLabel}
           </span>
         </div>
 
         {/* Footer */}
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-3">
           {confirmingDelete ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2.5">
-              <span className="text-xs font-semibold text-rose-700">Delete this trip?</span>
-              <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-2">
+              <span className="text-[11.5px] font-semibold text-rose-700">Delete this trip?</span>
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => onConfirmDelete?.(trip)}
-                  className="inline-flex h-8 items-center rounded-full bg-rose-600 px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-rose-700 active:scale-95"
+                  className="inline-flex h-7 items-center rounded-full bg-rose-600 px-3 text-[11px] font-semibold text-white transition hover:bg-rose-700 active:scale-95"
                 >
                   Delete
                 </button>
                 <button
                   type="button"
                   onClick={() => onCancelDelete?.()}
-                  className="inline-flex h-8 items-center rounded-full border border-[#E8E4DC] bg-white px-3 text-[11.5px] font-semibold text-[#57534E] transition hover:text-[#0F172A]"
+                  className="inline-flex h-7 items-center rounded-full border border-[#E8E4DC] bg-white px-2.5 text-[11px] font-semibold text-[#57534E] transition hover:text-[#0F172A]"
                 >
                   Cancel
                 </button>
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-3.5">
+            <div className="flex items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-2.5">
               <div className="min-w-0">
-                <p className="text-[10.5px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
                   Planned budget
                 </p>
-                <p className="truncate text-[15px] font-bold text-[#0F172A]">
+                <p className="truncate text-[14px] font-bold leading-tight text-[#0F172A]">
                   {formatTripINR(trip.plannedBudget)}
                 </p>
               </div>
 
               <Link
                 to={`/trips/${trip.id}`}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0F172A] px-4 text-xs font-semibold text-white transition hover:bg-[#0D5C54] active:scale-95"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#0F172A] px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-[#0D5C54] active:scale-95"
               >
-                View Trip <ArrowRight className="h-3.5 w-3.5" />
+                View Trip <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
           )}

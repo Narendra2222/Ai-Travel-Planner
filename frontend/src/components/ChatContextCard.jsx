@@ -33,7 +33,7 @@ export default function ChatContextCard({ context, onNavigate }) {
   };
 
   return (
-    <div className="mt-5 space-y-4 rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+    <div className="mt-3 space-y-3 rounded-2xl border border-[#E8E4DC] bg-white p-3.5 shadow-card sm:p-4">
       {/* Top summary strip */}
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
         {context.imageUrl && isSafeHttpUrl(context.imageUrl) && (

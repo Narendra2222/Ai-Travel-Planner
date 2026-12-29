@@ -368,7 +368,7 @@ export default function TripDetailPage() {
       {loading ? (
         <TripDetailSkeleton />
       ) : !trip ? (
-        <div className="card py-16 text-center">
+        <div className="card py-10 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
             <Compass className="h-6 w-6" />
           </span>
@@ -381,7 +381,7 @@ export default function TripDetailPage() {
           </Link>
         </div>
       ) : (
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-4">
           {/* 1. Editorial Destination Hero Photo Banner */}
           <section className="relative overflow-hidden rounded-3xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
             <div className="relative min-h-[260px] sm:min-h-[320px]">

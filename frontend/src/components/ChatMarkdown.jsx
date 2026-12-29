@@ -86,7 +86,7 @@ function splitTableRow(line) {
 export default function ChatMarkdown({ content, size = 'md' }) {
   if (!content) return null;
   const isLg = size === 'lg';
-  const bodyCls = isLg ? 'text-[15.5px] leading-[1.78] sm:text-[16.5px]' : 'text-sm leading-relaxed';
+  const bodyCls = isLg ? 'text-[15px] leading-[1.66] sm:text-[15.5px]' : 'text-[13.5px] leading-relaxed';
   const lines = String(content).replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
   let i = 0;
@@ -102,7 +102,7 @@ export default function ChatMarkdown({ content, size = 'md' }) {
 
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      blocks.push(<hr key={`hr-${i}`} className="my-5 border-[#E8E4DC]" />);
+      blocks.push(<hr key={`hr-${i}`} className="my-3.5 border-[#E8E4DC]" />);
       i++;
       continue;
     }
@@ -114,15 +114,15 @@ export default function ChatMarkdown({ content, size = 'md' }) {
       const text = hMatch[2];
       const cls = isLg
         ? level === 1
-          ? 'mt-6 mb-2.5 text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl'
+          ? 'mt-4 mb-1.5 font-display text-lg font-bold tracking-tight text-[#0F172A] sm:text-xl'
           : level === 2
-          ? 'mt-6 mb-2 text-lg font-bold tracking-tight text-[#0F172A] sm:text-[19px]'
-          : 'mt-5 mb-1.5 text-base font-bold text-[#0F172A] sm:text-[17px]'
+          ? 'mt-4 mb-1 font-display text-[17px] font-bold tracking-tight text-[#0F172A] sm:text-[18px]'
+          : 'mt-3.5 mb-1 font-display text-[15.5px] font-bold text-[#0F172A]'
         : level === 1
-        ? 'mt-3 mb-1.5 text-base font-extrabold text-[#0F172A]'
+        ? 'mt-2.5 mb-1 font-display text-[15px] font-bold text-[#0F172A]'
         : level === 2
-        ? 'mt-3 mb-1 text-[15px] font-bold text-[#0F172A]'
-        : 'mt-2.5 mb-1 text-sm font-bold text-[#0F172A]';
+        ? 'mt-2.5 mb-1 font-display text-sm font-bold text-[#0F172A]'
+        : 'mt-2 mb-0.5 font-display text-[13.5px] font-bold text-[#0F172A]';
       blocks.push(
         <h4 key={`h-${i}`} className={cls}>
           {renderInline(text, `h-${i}`)}
@@ -144,15 +144,15 @@ export default function ChatMarkdown({ content, size = 'md' }) {
       blocks.push(
         <div
           key={`tbl-${i}`}
-          className={`my-4 overflow-x-auto rounded-2xl border border-[#E8E4DC] bg-white shadow-sm`}
+          className="my-3 overflow-x-auto rounded-xl border border-[#E8E4DC] bg-white shadow-sm"
         >
-          <table className={`w-full min-w-[320px] border-collapse text-left ${isLg ? 'text-[13.5px] sm:text-sm' : 'text-xs'}`}>
+          <table className={`w-full min-w-[320px] border-collapse text-left ${isLg ? 'text-[13px] sm:text-[13.5px]' : 'text-xs'}`}>
             <thead className="bg-[#F5F3EE] text-[#0F172A]">
               <tr>
                 {header.map((col, ci) => (
                   <th
                     key={ci}
-                    className={`border-b border-[#E8E4DC] font-semibold ${isLg ? 'px-4 py-3' : 'px-3 py-2'}`}
+                    className={`border-b border-[#E8E4DC] font-semibold ${isLg ? 'px-3.5 py-2' : 'px-2.5 py-1.5'}`}
                   >
                     {renderInline(col, `th-${i}-${ci}`)}
                   </th>
@@ -165,7 +165,7 @@ export default function ChatMarkdown({ content, size = 'md' }) {
                   {row.map((cell, ci) => (
                     <td
                       key={ci}
-                      className={`text-[#292524] ${isLg ? 'px-4 py-3' : 'px-3 py-2'}`}
+                      className={`text-[#292524] ${isLg ? 'px-3.5 py-2' : 'px-2.5 py-1.5'}`}
                     >
                       {renderInline(cell, `td-${i}-${ri}-${ci}`)}
                     </td>
@@ -189,7 +189,7 @@ export default function ChatMarkdown({ content, size = 'md' }) {
       blocks.push(
         <ul
           key={`ul-${i}`}
-          className={`my-3 list-disc space-y-2 pl-5 text-[#292524] marker:text-[#0D5C54] ${bodyCls}`}
+          className={`my-1.5 list-disc space-y-1 pl-5 text-[#292524] marker:text-[#0D5C54] ${bodyCls}`}
         >
           {items.map((item, idx) => (
             <li key={idx} className="pl-0.5">
@@ -211,7 +211,7 @@ export default function ChatMarkdown({ content, size = 'md' }) {
       blocks.push(
         <ol
           key={`ol-${i}`}
-          className={`my-3 list-decimal space-y-2 pl-6 text-[#292524] marker:font-semibold marker:text-[#0D5C54] ${bodyCls}`}
+          className={`my-1.5 list-decimal space-y-1 pl-5 text-[#292524] marker:font-semibold marker:text-[#0D5C54] ${bodyCls}`}
         >
           {items.map((item, idx) => (
             <li key={idx} className="pl-0.5">
@@ -235,7 +235,7 @@ export default function ChatMarkdown({ content, size = 'md' }) {
       i++;
     }
     blocks.push(
-      <p key={`p-${i}`} className={`my-2.5 text-[#292524] ${bodyCls}`}>
+      <p key={`p-${i}`} className={`my-1.5 text-[#292524] ${bodyCls}`}>
         {renderInline(paraLines.join(' '), `p-${i}`)}
       </p>
     );

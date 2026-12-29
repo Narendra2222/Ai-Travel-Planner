@@ -4,7 +4,7 @@ import { Compass } from 'lucide-react';
 export default function Footer() {
   return (
     <footer className="border-t border-[#E8E4DC] bg-[#FAF9F6] text-[#57534E]">
-      <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-3 px-4 py-5 sm:px-6 md:flex-row md:py-6 lg:px-8">
+      <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-2 px-4 py-3.5 sm:px-5 md:flex-row md:py-4 lg:px-6">
         <Link to="/" className="hidden items-center gap-2 text-[#0F172A] md:flex">
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0D5C54] text-white">
             <Compass className="h-3.5 w-3.5" />

@@ -294,7 +294,7 @@ export default function ImageRecognitionPage() {
           )}
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl bg-[#FAF9F6] py-14 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-[#FAF9F6] py-8 text-center">
               <Loader2 className="h-7 w-7 animate-spin text-[#0D5C54]" />
               <p className="mt-3 text-sm font-semibold text-[#0F172A]">Looking at your photo...</p>
               <p className="mt-0.5 text-xs text-[#57534E]">This usually takes a few seconds.</p>

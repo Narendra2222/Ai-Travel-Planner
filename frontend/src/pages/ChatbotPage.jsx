@@ -568,30 +568,30 @@ export default function ChatbotPage() {
           <div
             ref={scrollAreaRef}
             onScroll={handleCanvasScroll}
-            className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 lg:px-10 lg:py-10"
+            className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6"
           >
-            <div className="mx-auto max-w-4xl space-y-9 xl:max-w-[980px] 2xl:max-w-[1060px]">
+            <div className="mx-auto max-w-4xl space-y-5 xl:max-w-[980px] 2xl:max-w-[1060px]">
               {messages.length === 0 && !sending ? (
-                <div className="flex flex-col items-center justify-center py-8 text-center sm:py-16">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#0D5C54] text-white shadow-editorial">
-                    <Sparkles className="h-8 w-8" />
+                <div className="flex flex-col items-center justify-center py-5 text-center sm:py-10">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0D5C54] text-white shadow-editorial">
+                    <Sparkles className="h-6 w-6" />
                   </span>
-                  <h2 className="mt-7 font-editorial text-5xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-6xl xl:text-7xl">
+                  <h2 className="mt-4 font-editorial text-4xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-5xl xl:text-6xl">
                     Where would you like to{' '}
                     <span className="italic text-[#0D5C54]">go?</span>
                   </h2>
-                  <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-lg">
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#57534E] sm:text-[15px]">
                     Ask about any destination, budget, food trail, or tap the GPS icon for places near
                     you—backed by live weather, real hotels, photos, and Wikipedia.
                   </p>
 
-                  <div className="mt-10 grid w-full max-w-3xl gap-3.5 sm:grid-cols-2">
+                  <div className="mt-6 grid w-full max-w-3xl gap-2.5 sm:grid-cols-2">
                     {STARTER_CARDS.map(({ icon: Icon, title, prompt }) => (
                       <button
                         key={title}
                         type="button"
                         onClick={() => handleQuickPrompt(prompt)}
-                        className="group flex items-start gap-3.5 rounded-3xl border border-[#E8E4DC] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2]/40 hover:shadow-card active:scale-[0.98]"
+                        className="group flex items-start gap-3 rounded-2xl border border-[#E8E4DC] bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2]/40 hover:shadow-card active:scale-[0.98]"
                       >
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
                           <Icon className="h-5 w-5" />
@@ -611,7 +611,7 @@ export default function ChatbotPage() {
                   if (msg.role === 'user') {
                     return (
                       <div key={idx} className="flex justify-end">
-                        <div className="max-w-[88%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-[#EAE6DE] px-5 py-3.5 text-[15.5px] leading-relaxed text-[#0F172A] sm:max-w-[72%] sm:text-[16px]">
+                        <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#EAE6DE] px-4 py-2.5 text-[14.5px] leading-snug text-[#0F172A] sm:max-w-[72%] sm:text-[15px]">
                           {msg.content}
                         </div>
                       </div>
@@ -619,17 +619,17 @@ export default function ChatbotPage() {
                   }
                   return (
                     <article key={idx} className="min-w-0">
-                      <div className="mb-2.5 flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
-                          <Sparkles className="h-4 w-4" />
+                      <div className="mb-1.5 flex items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
+                          <Sparkles className="h-3.5 w-3.5" />
                         </span>
-                        <span className="text-sm font-bold tracking-tight text-[#0F172A]">
+                        <span className="font-display text-[13.5px] font-bold tracking-tight text-[#0F172A]">
                           VoyageAI
                         </span>
                       </div>
 
                       {/* Open, unboxed editorial response directly on canvas */}
-                      <div className="min-w-0 sm:pl-[42px]">
+                      <div className="min-w-0 sm:pl-9">
                         <ChatMarkdown content={msg.content} size="lg" />
 
                         {msg.context && <ChatContextCard context={msg.context} />}

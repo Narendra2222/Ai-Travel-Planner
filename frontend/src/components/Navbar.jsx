@@ -115,36 +115,36 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
     location.pathname === link.to || (link.aliases || []).includes(location.pathname);
 
   const pillClass = (active) =>
-    `inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] transition-all duration-150 xl:px-3.5 xl:text-[13px] ${
+    `inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[12.5px] font-medium transition-all duration-150 xl:px-3 ${
       active
         ? 'bg-[#0F172A] font-semibold text-white shadow-sm'
-        : 'font-medium text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0F172A]'
+        : 'text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0F172A]'
     }`;
 
   return (
     <header
-      className="sticky top-0 z-50 h-[72px] w-full shrink-0 border-b border-[#E8E4DC] backdrop-blur-md"
-      style={{ backgroundColor: 'rgba(250, 249, 246, 0.88)' }}
+      className="sticky top-0 z-50 h-[62px] w-full shrink-0 border-b border-[#E8E4DC] backdrop-blur-md"
+      style={{ backgroundColor: 'rgba(250, 249, 246, 0.9)' }}
     >
-      <nav className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <nav className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-2 px-4 sm:px-5 lg:px-6">
         {/* Left: VoyageAI compass logo mark */}
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2 whitespace-nowrap transition-opacity hover:opacity-85"
+          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-opacity hover:opacity-85"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
-            <Compass className="h-[18px] w-[18px]" strokeWidth={2.1} />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
+            <Compass className="h-[16px] w-[16px]" strokeWidth={2.2} />
           </span>
-          <span className="text-[18px] font-bold tracking-tight text-[#0F172A] xl:text-[19px]">
+          <span className="font-display text-[17px] font-bold tracking-tight text-[#0F172A] xl:text-[18px]">
             Voyage
-            <span className="font-editorial ml-0.5 text-[22px] font-normal italic tracking-normal text-[#0D5C54]">
+            <span className="font-editorial ml-0.5 text-[21px] font-normal italic tracking-normal text-[#0D5C54]">
               AI
             </span>
           </span>
         </Link>
 
-        {/* Center: Compact white pill nav container with ONLY 5 core user-friendly pages */}
-        <div className="hidden items-center gap-0.5 rounded-full border border-[#E8E4DC] bg-white p-1 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)] lg:flex xl:gap-1">
+        {/* Center: Compact white pill nav container */}
+        <div className="hidden items-center gap-0.5 rounded-full border border-[#E8E4DC] bg-white p-0.5 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.08)] lg:flex">
           {CENTER_LINKS.map((link) => (
             <Link
               key={link.to}
@@ -160,13 +160,13 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
         </div>
 
         {/* Right: Ask AI soft-teal pill + New Trip + ONE profile dropdown */}
-        <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap lg:flex xl:gap-2.5">
+        <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap lg:flex">
           <button
             type="button"
             onClick={handleAskAi}
             onMouseEnter={() => prefetchRoute('/chatbot')}
             onFocus={() => prefetchRoute('/chatbot')}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3.5 text-[13px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-[0.98]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3 text-[12.5px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-[0.98]"
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
             <span>Ask AI</span>
@@ -175,9 +175,9 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           <button
             type="button"
             onClick={handleNewTrip}
-            className="inline-flex h-10 items-center gap-1 rounded-full bg-[#0D5C54] px-3 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98] xl:px-4 xl:text-[13px]"
+            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#0D5C54] px-3 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
           >
-            <Plus className="h-4 w-4 shrink-0" />
+            <Plus className="h-3.5 w-3.5 shrink-0" />
             <span>New Trip</span>
           </button>
 
@@ -186,13 +186,13 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
               to="/dashboard"
               title="Dashboard"
               aria-label="Open Dashboard"
-              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition active:scale-[0.98] xl:px-3.5 xl:text-[13px] ${
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition active:scale-[0.98] xl:px-3 ${
                 location.pathname === '/dashboard'
                   ? 'border-[#0F172A] bg-[#0F172A] text-white'
                   : 'border-[#E8E4DC] bg-white text-[#0F172A] hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54]'
               }`}
             >
-              <LayoutDashboard className="h-4 w-4 shrink-0" />
+              <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden xl:inline">Dashboard</span>
             </Link>
           )}
@@ -204,12 +204,12 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E8E4DC] bg-white pl-1.5 pr-3 text-[13px] font-semibold text-[#0F172A] transition hover:border-[#D3CDC2] active:scale-[0.98]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white pl-1 pr-2.5 text-[12.5px] font-semibold text-[#0F172A] transition hover:border-[#D3CDC2] active:scale-[0.98]"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-bold text-white">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-[11px] font-bold leading-none text-white">
                   {initial}
                 </span>
-                <span className="max-w-[92px] truncate">{firstName}</span>
+                <span className="max-w-[84px] truncate">{firstName}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 shrink-0 text-[#57534E] transition-transform ${
                     menuOpen ? 'rotate-180' : ''
@@ -327,7 +327,7 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
       {/* Mobile collapsible menu — ONLY extra tools & account (zero repetition with bottom bar) */}
       <div
         className={`overflow-y-auto border-b border-[#E8E4DC] bg-[#FAF9F6] shadow-lg transition-all duration-200 ease-out pb-safe lg:hidden ${
-          mobileOpen ? 'max-h-[calc(100dvh-72px)] opacity-100' : 'max-h-0 overflow-hidden border-b-0 opacity-0'
+          mobileOpen ? 'max-h-[calc(100dvh-62px)] opacity-100' : 'max-h-0 overflow-hidden border-b-0 opacity-0'
         }`}
       >
         <div className="space-y-1 px-4 pb-5 pt-3">

@@ -752,7 +752,7 @@ export default function DestinationExplorerPage() {
 
         {/* Upgraded Inline Near Me Panel */}
         {showNearby && (
-          <section className="animate-fade-in-up mb-8 overflow-hidden rounded-3xl border border-[#D2E7E3] bg-white p-5 shadow-editorial sm:p-6">
+          <section className="animate-fade-in-up mb-5 overflow-hidden rounded-2xl border border-[#D2E7E3] bg-white p-4 shadow-editorial sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="h-16 w-20 shrink-0 overflow-hidden rounded-2xl border border-[#E8E4DC]">
@@ -1012,7 +1012,7 @@ export default function DestinationExplorerPage() {
             </button>
           </div>
         ) : (
-          <div className="space-y-10">
+          <div className="space-y-6">
             {destinations.length > 0 && (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {destinations.map((dest, idx) => (

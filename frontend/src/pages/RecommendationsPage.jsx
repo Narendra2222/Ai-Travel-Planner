@@ -157,7 +157,7 @@ export default function RecommendationsPage() {
       )}
 
       {/* Clean, friendly preferences form */}
-      <form onSubmit={handlePredict} className="card mb-8 space-y-6">
+      <form onSubmit={handlePredict} className="card mb-5 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="sp-budget" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
@@ -259,7 +259,7 @@ export default function RecommendationsPage() {
           ))}
         </div>
       ) : !results ? (
-        <div className="card flex flex-col items-center justify-center py-14 text-center">
+        <div className="card flex flex-col items-center justify-center py-8 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF4F2] text-[#0D5C54]">
             <Compass className="h-6 w-6" />
           </span>

@@ -11,15 +11,15 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-[#FAF9F6] text-[#0F172A] font-sans overflow-x-hidden;
+    @apply bg-[#FAF9F6] text-[#0F172A] font-sans text-[14.5px] leading-[1.55] overflow-x-hidden;
   }
   h1, h2, h3, h4 {
-    @apply tracking-tight;
+    @apply font-display tracking-[-0.02em];
   }
   .font-editorial {
     font-family: "Instrument Serif", Georgia, Cambria, "Times New Roman", serif;
     font-weight: 400;
-    letter-spacing: 0.005em;
+    letter-spacing: 0;
   }
 }
 
@@ -27,28 +27,28 @@
   .font-editorial {
     font-family: "Instrument Serif", Georgia, Cambria, "Times New Roman", serif;
     font-weight: 400;
-    letter-spacing: 0.005em;
+    letter-spacing: 0;
   }
   .btn-primary {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-[#0D5C54] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#09423C] hover:shadow active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/30 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full bg-[#0D5C54] px-4 py-1.5 text-[13px] font-semibold leading-none text-white shadow-sm transition-all duration-150 hover:bg-[#09423C] hover:shadow active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/30 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-dark {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-[#0F172A] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#0D5C54] hover:shadow active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/30 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-1.5 text-[13px] font-semibold leading-none text-white shadow-sm transition-all duration-150 hover:bg-[#0D5C54] hover:shadow active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/30 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-blue {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-[#0D5C54] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#09423C] hover:shadow active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/30 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full bg-[#0D5C54] px-4 py-1.5 text-[13px] font-semibold leading-none text-white shadow-sm transition-all duration-150 hover:bg-[#09423C] hover:shadow active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/30 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-soft-teal {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full bg-[#EAF4F2] px-4 py-2 text-sm font-semibold text-[#0D5C54] transition-all duration-150 hover:bg-[#D2E7E3] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/25 focus:ring-offset-1;
+    @apply inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full bg-[#EAF4F2] px-3.5 py-1.5 text-[13px] font-semibold leading-none text-[#0D5C54] transition-all duration-150 hover:bg-[#D2E7E3] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/25 focus:ring-offset-1;
   }
   .btn-secondary {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-[#E8E4DC] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-all duration-150 hover:border-[#D3CDC2] hover:bg-[#FAF9F6] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/20 focus:ring-offset-1;
+    @apply inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-3.5 py-1.5 text-[13px] font-semibold leading-none text-[#0F172A] transition-all duration-150 hover:border-[#D3CDC2] hover:bg-[#FAF9F6] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/20 focus:ring-offset-1;
   }
   .input-field {
-    @apply w-full min-h-[42px] rounded-2xl border border-[#E8E4DC] bg-white px-3.5 py-2.5 text-base sm:text-sm text-[#0F172A] placeholder-[#57534E]/60 transition focus:border-[#0D5C54] focus:outline-none focus:ring-2 focus:ring-[#EAF4F2];
+    @apply w-full min-h-[38px] rounded-xl border border-[#E8E4DC] bg-white px-3 py-2 text-base sm:text-[13.5px] text-[#0F172A] placeholder-[#57534E]/60 transition focus:border-[#0D5C54] focus:outline-none focus:ring-2 focus:ring-[#EAF4F2];
   }
   .card {
-    @apply rounded-3xl border border-[#E8E4DC] bg-white p-5 sm:p-6 shadow-card transition-all duration-200;
+    @apply rounded-2xl border border-[#E8E4DC] bg-white p-4 sm:p-5 shadow-card transition-all duration-200;
   }
   .card-interactive {
     @apply card hover:-translate-y-0.5 hover:border-[#D3CDC2] hover:shadow-card-hover;

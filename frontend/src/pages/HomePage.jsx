@@ -421,9 +421,9 @@ function LiveStatsStrip({ catalog }) {
     <section
       ref={ref}
       aria-label="Catalog highlights"
-      className="mx-auto w-full max-w-[1320px] px-4 pt-10 sm:px-6 lg:px-8"
+      className="mx-auto w-full max-w-[1320px] px-4 pt-5 sm:px-5 lg:px-6"
     >
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-4">
         {items.map(({ icon: Icon, raw, format, label, accent }, idx) => (
           <motion.div
             key={label}
@@ -431,17 +431,17 @@ function LiveStatsStrip({ catalog }) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.55, delay: idx * 0.07, ease: EASE }}
-            whileHover={{ y: -3 }}
-            className="flex items-center gap-3.5 rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-sm transition-shadow hover:shadow-card sm:p-5 will-change-transform"
+            whileHover={{ y: -2 }}
+            className="flex items-center gap-3 rounded-2xl border border-[#E8E4DC] bg-white p-3.5 shadow-sm transition-shadow hover:shadow-card sm:p-4 will-change-transform"
           >
-            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${accent}`}>
-              <Icon className="h-5 w-5" />
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${accent}`}>
+              <Icon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="font-editorial text-2xl leading-none text-[#0F172A] sm:text-3xl">
+              <p className="font-editorial text-2xl leading-none text-[#0F172A] sm:text-[26px]">
                 <AnimatedNumber value={raw} formatter={format} duration={1.05} active={inView} />
               </p>
-              <p className="mt-1 truncate text-[11px] font-medium text-[#57534E] sm:text-xs">
+              <p className="mt-0.5 truncate text-[11px] font-medium text-[#57534E]">
                 {label}
               </p>
             </div>
@@ -773,8 +773,8 @@ export default function HomePage() {
             }}
           />
 
-          <div className="relative mx-auto max-w-[1320px] px-4 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20 lg:pt-14">
-            <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="relative mx-auto max-w-[1320px] px-4 pb-6 pt-5 sm:px-5 sm:pb-10 sm:pt-7 lg:px-6 lg:pb-12 lg:pt-8">
+            <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
               {/* Left column staggered entrance */}
               <motion.div
                 variants={HERO_STAGGER}
@@ -808,7 +808,7 @@ export default function HomePage() {
 
                 <motion.h1
                   variants={HERO_ITEM}
-                  className="mt-4 font-editorial text-[40px] font-normal leading-[1.04] tracking-normal text-[#0F172A] sm:mt-6 sm:text-[66px] lg:text-[74px]"
+                  className="mt-3 font-editorial text-[38px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:mt-4 sm:text-[58px] lg:text-[66px]"
                 >
                   Plan every trip{' '}
                   <span className="block italic text-[#0D5C54]">without the stress.</span>
@@ -816,7 +816,7 @@ export default function HomePage() {
 
                 <motion.p
                   variants={HERO_ITEM}
-                  className="mt-4 max-w-lg text-[15px] leading-relaxed text-[#57534E] sm:mt-5 sm:text-[17px]"
+                  className="mt-3 max-w-lg text-[14.5px] leading-relaxed text-[#57534E] sm:text-[15.5px]"
                 >
                   Curated destinations with real photography, honest rupee budgets, live weather, and
                   calm day-by-day plans—updated automatically as you explore.
@@ -826,7 +826,7 @@ export default function HomePage() {
                 <motion.form
                   variants={HERO_ITEM}
                   onSubmit={handleHeroSearch}
-                  className="mt-7 flex w-full max-w-xl min-w-0 flex-col gap-2 rounded-2xl border border-[#E8E4DC] bg-white p-2 shadow-editorial transition-all duration-300 focus-within:border-[#0D5C54]/50 focus-within:shadow-[0_4px_14px_rgba(13,92,84,0.12),0_18px_45px_-20px_rgba(15,23,42,0.18)] focus-within:ring-4 focus-within:ring-[#EAF4F2] sm:flex-row sm:items-center"
+                  className="mt-5 flex w-full max-w-xl min-w-0 flex-col gap-1.5 rounded-2xl border border-[#E8E4DC] bg-white p-1.5 shadow-editorial transition-all duration-300 focus-within:border-[#0D5C54]/50 focus-within:shadow-[0_4px_14px_rgba(13,92,84,0.12),0_18px_45px_-20px_rgba(15,23,42,0.18)] focus-within:ring-4 focus-within:ring-[#EAF4F2] sm:flex-row sm:items-center"
                 >
                   <div className="flex flex-1 items-center gap-2.5 px-3">
                     <Search className="h-4 w-4 shrink-0 text-[#57534E]" />
@@ -1213,8 +1213,8 @@ export default function HomePage() {
         {/* ================================================================
             2. DESTINATION CARDS (layoutId Filter Pills + AnimatePresence Grid)
         ================================================================ */}
-        <section id="explore" className="scroll-mt-20 py-12 sm:py-16 lg:py-20">
-          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
+        <section id="explore" className="scroll-mt-16 py-8 sm:py-10 lg:py-12">
+          <div className="mx-auto max-w-[1320px] px-4 sm:px-5 lg:px-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -1311,11 +1311,11 @@ export default function HomePage() {
 
             {/* Responsive 3-column grid with AnimatePresence + layout */}
             {loading ? (
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
-                    className="h-[360px] animate-pulse rounded-3xl border border-[#E8E4DC] bg-white/70"
+                    className="h-[340px] animate-pulse rounded-2xl border border-[#E8E4DC] bg-white/70"
                   />
                 ))}
               </div>
@@ -1324,7 +1324,7 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, ease: EASE }}
-                className="mt-8 rounded-3xl border border-[#E8E4DC] bg-white p-12 text-center"
+                className="mt-5 rounded-2xl border border-[#E8E4DC] bg-white p-8 text-center"
               >
                 <p className="font-editorial text-3xl text-[#0F172A]">No matches found</p>
                 <p className="mt-2 text-sm text-[#57534E]">
@@ -1357,7 +1357,7 @@ export default function HomePage() {
             ) : (
               <motion.div
                 layout
-                className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
               >
                 <AnimatePresence mode="popLayout">
                   {displayedCards.map((dest) => (
@@ -1375,10 +1375,10 @@ export default function HomePage() {
             )}
 
             {catalog.length > displayedCards.length && (
-              <div className="mt-10 text-center">
-                <Link to="/destinations" className="group btn-secondary px-6 py-2.5 text-sm">
+              <div className="mt-6 text-center">
+                <Link to="/destinations" className="group btn-secondary px-5 py-2 text-[13px]">
                   Browse all {catalog.length} destinations
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
               </div>
             )}
@@ -1388,8 +1388,8 @@ export default function HomePage() {
         {/* ================================================================
             3. UNIFIED 12-COL BENTO GRID (Scroll-Triggered Stagger Reveals)
         ================================================================ */}
-        <section id="features" className="scroll-mt-20 py-10 sm:py-16 lg:py-20">
-          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
+        <section id="features" className="scroll-mt-16 py-8 sm:py-10 lg:py-12">
+          <div className="mx-auto max-w-[1320px] px-4 sm:px-5 lg:px-6">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -1397,23 +1397,23 @@ export default function HomePage() {
               transition={{ duration: 0.62, ease: EASE }}
               className="max-w-2xl"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0D5C54]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0D5C54]">
                 Thoughtfully Designed
               </p>
-              <h2 className="mt-1.5 font-editorial text-4xl leading-tight text-[#0F172A] sm:text-5xl">
+              <h2 className="mt-1 font-editorial text-3xl leading-tight text-[#0F172A] sm:text-4xl lg:text-[44px]">
                 Everything you need, <span className="italic text-[#0D5C54]">nothing noisy.</span>
               </h2>
             </motion.div>
 
-            <div className="mt-10 grid gap-5 lg:grid-cols-12">
+            <div className="mt-6 grid gap-4 lg:grid-cols-12">
               {/* Large 7-col card */}
               <motion.div
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.62, delay: 0.06, ease: EASE }}
-                whileHover={{ y: -4 }}
-                className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#E8E4DC] bg-white p-6 shadow-card transition-shadow hover:shadow-card-hover sm:p-8 lg:col-span-7 will-change-transform"
+                whileHover={{ y: -3 }}
+                className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#E8E4DC] bg-white p-5 shadow-card transition-shadow hover:shadow-card-hover sm:p-6 lg:col-span-7 will-change-transform"
               >
                 <div>
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
@@ -1596,21 +1596,21 @@ export default function HomePage() {
         {/* ================================================================
             4. INTERACTIVE BUDGET ESTIMATOR (layoutId Tier + Animated ₹ Numbers)
         ================================================================ */}
-        <section id="budget" className="scroll-mt-20 py-10 sm:py-14 lg:py-20">
-          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
+        <section id="budget" className="scroll-mt-16 py-8 sm:py-10 lg:py-12">
+          <div className="mx-auto max-w-[1320px] px-4 sm:px-5 lg:px-6">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 'some' }}
               transition={{ duration: 0.62, ease: EASE }}
-              className="rounded-3xl border border-[#E8E4DC] bg-white p-6 shadow-editorial sm:p-8 lg:p-10"
+              className="rounded-2xl border border-[#E8E4DC] bg-white p-5 shadow-editorial sm:p-6 lg:p-7"
             >
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E8E4DC]/80 pb-6">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8E4DC]/80 pb-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0D5C54]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0D5C54]">
                     Interactive Estimator
                   </p>
-                  <h2 className="mt-1.5 font-editorial text-4xl leading-tight text-[#0F172A] sm:text-5xl">
+                  <h2 className="mt-1 font-editorial text-3xl leading-tight text-[#0F172A] sm:text-4xl lg:text-[44px]">
                     Plan your <span className="italic text-[#0D5C54]">rupee budget</span>
                   </h2>
                 </div>
@@ -1647,9 +1647,9 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="mt-8 grid items-center gap-8 lg:grid-cols-12">
+              <div className="mt-5 grid items-center gap-6 lg:grid-cols-12">
                 {/* Left Controls */}
-                <div className="min-w-0 space-y-6 lg:col-span-5">
+                <div className="min-w-0 space-y-4 lg:col-span-5">
                   <div>
                     <label
                       htmlFor="est-city"
@@ -1844,13 +1844,13 @@ export default function HomePage() {
         {/* ================================================================
             5. FINAL DEEP FOREST-TEAL CTA BANNER (Slow Shimmer + Magnetic Arrow)
         ================================================================ */}
-        <section className="mx-auto w-full max-w-[1320px] px-4 pb-10 pt-2 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20 lg:pt-4">
+        <section className="mx-auto w-full max-w-[1320px] px-4 pb-8 pt-2 sm:px-5 sm:pb-10 lg:px-6">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.65, ease: EASE }}
-            className="relative overflow-hidden rounded-3xl bg-[#0B3A36] px-6 py-12 text-center text-white shadow-editorial sm:px-12 sm:py-20"
+            className="relative overflow-hidden rounded-3xl bg-[#0B3A36] px-6 py-10 text-center text-white shadow-editorial sm:px-10 sm:py-12"
           >
             {/* Subtle 18s drifting radial light shimmer */}
             <motion.div

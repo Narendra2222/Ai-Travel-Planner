@@ -122,7 +122,7 @@ export default function TravelPreferencesPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-navy-700">
+        <div className="flex items-center justify-center py-10 text-navy-700">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading saved preferences...
         </div>
       ) : (

@@ -378,7 +378,7 @@ export default function DashboardPage() {
       {loading ? (
         <DashboardSkeleton />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* 1. Compact Scenic Personalized Hero Card */}
           <section className="relative overflow-hidden rounded-3xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
             {/* Scenic photo on the right with crisp edge fade */}
@@ -394,7 +394,7 @@ export default function DashboardPage() {
               </div>
             )}
 
-            <div className="relative z-10 flex flex-col justify-between gap-4 px-6 py-7 sm:px-8 sm:py-8 md:max-w-[60%] lg:max-w-[56%]">
+            <div className="relative z-10 flex flex-col justify-between gap-3 px-5 py-5 sm:px-6 sm:py-6 md:max-w-[60%] lg:max-w-[56%]">
               <div>
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#BFE2DC] backdrop-blur-sm">
                   <Sparkles className="h-3 w-3" />
@@ -504,7 +504,7 @@ export default function DashboardPage() {
           </section>
 
           {/* 3. Asymmetric Core Section: Upcoming Trips + Budget Overview + AI Assistant */}
-          <section className="grid gap-5 xl:grid-cols-12">
+          <section className="grid gap-4 xl:grid-cols-12">
             {/* Left: Your Upcoming Trips */}
             <div className="card flex min-w-0 flex-col xl:col-span-8">
               <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
@@ -562,7 +562,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Right Stack: Budget Overview + AI Travel Assistant Quick Access */}
-            <div className="flex min-w-0 flex-col gap-5 xl:col-span-4">
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
               {/* Budget Overview */}
               <div className="card flex-1">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
