@@ -1402,7 +1402,7 @@ class AITravelAssistantService:
             "air_distance_km": air_km,
             "duration_min": duration_min,
             "google_maps_url": (
-                f"https://www.google.com/maps/dir/?api=1&origin={lat1},{lon1}&destination={lat2},{lon2}&travelmode={gmode}"
+                f"https://www.google.com/maps/dir/?api=1&origin={lat1},{lon1}&destination={lat2},{lon2}&travelmode={gmode}&dir_action=navigate"
             ),
         }
 
@@ -1420,12 +1420,14 @@ class AITravelAssistantService:
 
         origin = f"{pts[0]['latitude']},{pts[0]['longitude']}"
         destination = f"{pts[-1]['latitude']},{pts[-1]['longitude']}"
-        middle = [f"{p['latitude']},{p['longitude']}" for p in pts[1:-1]]
-        gmaps_url = (
-            f"https://www.google.com/maps/dir/?api=1&origin={origin}&destination={destination}&travelmode={gmode}"
-        )
-        if middle:
-            gmaps_url += "&waypoints=" + "|".join(middle)
+        if len(pts) == 2:
+            gmaps_url = (
+                f"https://www.google.com/maps/dir/?api=1&origin={origin}&destination={destination}&travelmode={gmode}&dir_action=navigate"
+            )
+        else:
+            mode_code = "2" if norm_mode == "walk" else "0"
+            path_pts = "/".join(f"{p['latitude']},{p['longitude']}" for p in pts)
+            gmaps_url = f"https://www.google.com/maps/dir/{path_pts}/data=!4m2!4m1!3e{mode_code}"
 
         # 1. Primary: Geoapify Routing API
         if self.geoapify_key:

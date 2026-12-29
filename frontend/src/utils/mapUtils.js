@@ -59,93 +59,92 @@ export function buildGoogleMapsPlaceUrl(name, lat, lon, city = '', country = '')
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(unique.join(', '))}`;
 }
 
-export function buildGoogleMapsDirectionsUrl(from, to, mode = 'drive') {
+function encodeMapsPoint(pt) {
+  if (!pt) return '';
+  if (typeof pt === 'string') return encodeURIComponent(pt.trim());
+  const lat = pt.latitude ?? pt.lat;
+  const lon = pt.longitude ?? pt.lon;
+  if (isValidCoord(lat, lon)) {
+    // Keep comma raw so Google Maps & mobile intents always parse lat,lon reliably
+    return `${Number(lat)},${Number(lon)}`;
+  }
+  return encodeURIComponent(String(pt.locationName || pt.name || pt.activityTitle || '').trim());
+}
+
+export function buildGoogleMapsDirectionsUrl(from, to, mode = 'drive', { navigate = true } = {}) {
   const gmode = mode === 'walk' ? 'walking' : 'driving';
-  const formatPoint = (pt) => {
-    if (!pt) return '';
-    if (typeof pt === 'string') return pt.trim();
-    if (isValidCoord(pt.latitude ?? pt.lat, pt.longitude ?? pt.lon)) {
-      return `${pt.latitude ?? pt.lat},${pt.longitude ?? pt.lon}`;
-    }
-    return String(pt.locationName || pt.name || pt.activityTitle || '').trim();
-  };
-  const origin = formatPoint(from);
-  const dest = formatPoint(to);
+  const origin = encodeMapsPoint(from);
+  const dest = encodeMapsPoint(to);
   if (!origin || !dest) return '';
-  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=${gmode}`;
+  const nav = navigate ? '&dir_action=navigate' : '';
+  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=${gmode}${nav}`;
 }
 
 export function buildGoogleMapsMultiStopUrl(stops = [], mode = 'drive') {
   const gmode = mode === 'walk' ? 'walking' : 'driving';
-  const pts = stops
-    .map((s) => {
-      if (isValidCoord(s.latitude ?? s.lat, s.longitude ?? s.lon)) {
-        return `${s.latitude ?? s.lat},${s.longitude ?? s.lon}`;
-      }
-      return String(s.locationName || s.name || s.activityTitle || '').trim();
-    })
-    .filter(Boolean);
+  const modeCode = mode === 'walk' ? '2' : '0'; // 0 = driving, 2 = walking
+  const pts = stops.map(encodeMapsPoint).filter(Boolean);
 
   if (pts.length === 0) return '';
   if (pts.length === 1) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pts[0])}`;
+    return `https://www.google.com/maps/search/?api=1&query=${pts[0]}`;
   }
-  const origin = pts[0];
-  const dest = pts[pts.length - 1];
-  const middle = pts.slice(1, -1);
-  let url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=${gmode}`;
-  if (middle.length > 0) {
-    url += `&waypoints=${encodeURIComponent(middle.join('|'))}`;
+  if (pts.length === 2) {
+    // Direct 2-point turn-by-turn directions
+    return `https://www.google.com/maps/dir/?api=1&origin=${pts[0]}&destination=${pts[1]}&travelmode=${gmode}&dir_action=navigate`;
   }
-  return url;
+  // 3+ stops: path format opens Google Maps directly in full multi-stop Directions mode
+  // (all stops listed in exact order with blue route line & Start button on Android, iOS, and Web)
+  return `https://www.google.com/maps/dir/${pts.join('/')}/data=!4m2!4m1!3e${modeCode}`;
 }
 
 /**
  * Builds an embeddable Google Maps iframe URL.
  * Uses the official Maps Embed API v1 when VITE_GOOGLE_MAPS_API_KEY is set,
- * otherwise uses Google Maps' public embed endpoint (no API key needed).
+ * otherwise uses Google Maps' public embed endpoint with raw lat,lon & literal +to: waypoints.
  */
 export function buildGoogleMapsEmbedUrl({ from, to, waypoints = [], query, lat, lon, mode = 'drive', zoom = 14 } = {}) {
   const gmode = mode === 'walk' ? 'walking' : 'driving';
-  const toParam = (pt) => {
+  const toRaw = (pt) => {
     if (!pt) return '';
     if (typeof pt === 'string') return pt.trim();
-    if (isValidCoord(pt.latitude ?? pt.lat, pt.longitude ?? pt.lon)) {
-      return `${pt.latitude ?? pt.lat},${pt.longitude ?? pt.lon}`;
+    const la = pt.latitude ?? pt.lat;
+    const lo = pt.longitude ?? pt.lon;
+    if (isValidCoord(la, lo)) {
+      return `${Number(la)},${Number(lo)}`;
     }
     return String(pt.locationName || pt.name || pt.activityTitle || '').trim();
   };
 
-  const originStr = toParam(from);
-  const destStr = toParam(to);
+  const originStr = toRaw(from);
+  const destStr = toRaw(to);
 
   if (GOOGLE_MAPS_API_KEY) {
     if (originStr && destStr) {
       let url = `https://www.google.com/maps/embed/v1/directions?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destStr)}&mode=${gmode}`;
-      const wpList = waypoints.map(toParam).filter(Boolean);
+      const wpList = waypoints.map(toRaw).filter(Boolean);
       if (wpList.length > 0) {
         url += `&waypoints=${encodeURIComponent(wpList.join('|'))}`;
       }
       return url;
     }
-    const q = isValidCoord(lat, lon) ? `${lat},${lon}` : String(query || '').trim();
+    const q = isValidCoord(lat, lon) ? `${Number(lat)},${Number(lon)}` : String(query || '').trim();
     if (q) {
       return `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&q=${encodeURIComponent(q)}&zoom=${zoom}`;
     }
   }
 
-  // Keyless Google Maps embed URLs (real Google Maps tiles + pins + route)
+  // Keyless Google Maps embed URLs — keep commas and +to: literal so Google renders full blue directions!
   if (originStr && destStr) {
     const dirFlag = mode === 'walk' ? 'w' : 'd';
-    const wpList = waypoints.map(toParam).filter(Boolean);
-    const daddr = wpList.length > 0
-      ? [...wpList, destStr].join('+to:')
-      : destStr;
-    return `https://maps.google.com/maps?saddr=${encodeURIComponent(originStr)}&daddr=${encodeURIComponent(daddr)}&dirflg=${dirFlag}&output=embed`;
+    const encS = encodeMapsPoint(from);
+    const encStops = [...waypoints, to].map(encodeMapsPoint).filter(Boolean);
+    const daddr = encStops.join('+to:');
+    return `https://maps.google.com/maps?saddr=${encS}&daddr=${daddr}&dirflg=${dirFlag}&output=embed`;
   }
 
   if (isValidCoord(lat, lon)) {
-    return `https://maps.google.com/maps?q=${encodeURIComponent(`${lat},${lon}`)}&z=${zoom}&output=embed`;
+    return `https://maps.google.com/maps?q=${Number(lat)},${Number(lon)}&z=${zoom}&output=embed`;
   }
 
   if (query) {

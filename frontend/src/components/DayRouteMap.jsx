@@ -283,14 +283,23 @@ export default function DayRouteMap({
   }, [internalRoute, pins]);
 
   const multiStopMapsUrl = useMemo(() => {
-    if (internalRoute?.google_maps_url && travelMode === (internalRoute.mode || 'drive')) {
-      return internalRoute.google_maps_url;
-    }
     return buildGoogleMapsMultiStopUrl(
       pins.map((p) => ({ latitude: p.lat, longitude: p.lon, locationName: p.locationName })),
       travelMode
     );
-  }, [internalRoute, pins, travelMode]);
+  }, [pins, travelMode]);
+
+  // Always compute active directions link matching the current leg/stop selection
+  const activeDirectionsUrl = useMemo(() => {
+    if (activeLegIdx !== null && legs[activeLegIdx]) {
+      return legs[activeLegIdx].google_maps_url;
+    }
+    if (activeStopIdx !== null && mergedItems[activeStopIdx]) {
+      const stopLeg = legs.find((l) => l.fromIdx === activeStopIdx) || legs.find((l) => l.toIdx === activeStopIdx);
+      if (stopLeg) return stopLeg.google_maps_url;
+    }
+    return multiStopMapsUrl;
+  }, [activeLegIdx, activeStopIdx, legs, mergedItems, multiStopMapsUrl]);
 
   // Determine focused Leaflet points when a user clicks a stop or leg
   const focusPoints = useMemo(() => {
@@ -308,7 +317,7 @@ export default function DayRouteMap({
     return null;
   }, [activeLegIdx, activeStopIdx, legs, mergedItems]);
 
-  // Build Google Maps Embed URL matching current selection
+  // Build Google Maps Embed URL — ALWAYS prefer real directions (saddr -> daddr) over pin-only preview!
   const googleEmbedUrl = useMemo(() => {
     if (activeLegIdx !== null && legs[activeLegIdx]) {
       const l = legs[activeLegIdx];
@@ -319,6 +328,17 @@ export default function DayRouteMap({
       });
     }
     if (activeStopIdx !== null && mergedItems[activeStopIdx]) {
+      // Show live Google Maps directions INTO or FROM the selected stop rather than a lonely pin preview
+      const connectedLeg =
+        legs.find((l) => l.toIdx === activeStopIdx) ||
+        legs.find((l) => l.fromIdx === activeStopIdx);
+      if (connectedLeg) {
+        return buildGoogleMapsEmbedUrl({
+          from: { latitude: connectedLeg.fromLat, longitude: connectedLeg.fromLon },
+          to: { latitude: connectedLeg.toLat, longitude: connectedLeg.toLon },
+          mode: travelMode,
+        });
+      }
       const p = mergedItems[activeStopIdx];
       return buildGoogleMapsEmbedUrl({
         lat: p.lat,
@@ -414,15 +434,15 @@ export default function DayRouteMap({
             </button>
           </div>
 
-          {multiStopMapsUrl && (
+          {activeDirectionsUrl && (
             <a
-              href={multiStopMapsUrl}
+              href={activeDirectionsUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-2.5 py-1 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-95 sm:hidden"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0D5C54] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#09423C] active:scale-95 sm:hidden"
             >
               <Navigation className="h-3 w-3 shrink-0" />
-              Open
+              Directions
               <ExternalLink className="h-2.5 w-2.5 shrink-0" />
             </a>
           )}
@@ -462,15 +482,15 @@ export default function DayRouteMap({
           )}
 
           {loadingRoute && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D5C54]" />}
-          {multiStopMapsUrl && (
+          {activeDirectionsUrl && (
             <a
-              href={multiStopMapsUrl}
+              href={activeDirectionsUrl}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-2.5 py-1 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-95 sm:inline-flex"
+              className="hidden items-center gap-1 rounded-full bg-[#0D5C54] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#09423C] active:scale-95 sm:inline-flex"
             >
               <Navigation className="h-3 w-3 shrink-0" />
-              <span>Open Day {dayNumber} in Google Maps</span>
+              <span>Start Day {dayNumber} Directions</span>
               <ExternalLink className="h-2.5 w-2.5 shrink-0" />
             </a>
           )}
@@ -687,7 +707,7 @@ export default function DayRouteMap({
                   onClick={() => setViewMode('google')}
                   className="inline-flex h-7 items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 text-[11px] font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
                 >
-                  <MapIcon className="h-3 w-3" /> Preview
+                  <MapIcon className="h-3 w-3" /> Route Map
                 </button>
               )}
               <a
@@ -696,7 +716,7 @@ export default function DayRouteMap({
                 rel="noreferrer"
                 className="inline-flex h-7 items-center gap-1 rounded-full bg-[#0D5C54] px-2.5 text-[11px] font-semibold text-white hover:bg-[#09423C]"
               >
-                <Navigation className="h-3 w-3" /> Directions
+                <Navigation className="h-3 w-3" /> Start Directions
               </a>
               <button
                 type="button"
@@ -797,17 +817,21 @@ export default function DayRouteMap({
         </div>
       )}
 
-      {/* Subtle footer helper when in Google Maps mode */}
-      {viewMode === 'google' && multiStopMapsUrl && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E4DC] bg-white px-3 py-1.5 text-[11px] text-[#57534E]">
-          <span>Click any stop or leg pill above to switch Google Maps to that exact location or route.</span>
+      {/* Footer bar when in Google Maps mode */}
+      {viewMode === 'google' && activeDirectionsUrl && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E4DC] bg-white px-3 py-2 text-[11px] text-[#57534E]">
+          <span>
+            {legs.length > 0
+              ? 'Tap any leg pill (1→2, 2→3) above to switch live route, or launch turn-by-turn navigation.'
+              : 'Open in Google Maps app for turn-by-turn navigation.'}
+          </span>
           <a
-            href={multiStopMapsUrl}
+            href={activeDirectionsUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-[#0D5C54] hover:underline"
+            className="inline-flex items-center gap-1 rounded-full bg-[#0D5C54] px-3 py-1 font-semibold text-white hover:bg-[#09423C]"
           >
-            Open full app <ExternalLink className="h-2.5 w-2.5" />
+            <Navigation className="h-3 w-3" /> Start in Google Maps <ExternalLink className="h-2.5 w-2.5" />
           </a>
         </div>
       )}
