@@ -843,8 +843,15 @@ class AITravelAssistantService:
     def geoapify_key(self) -> str:
         return os.getenv("GEOAPIFY_API_KEY", "").strip()
 
-    async def _geocode_place(self, name: str) -> Optional[tuple[float, float, str]]:
+    async def _geocode_place(
+        self,
+        name: str,
+        bias_lat: Optional[float] = None,
+        bias_lon: Optional[float] = None,
+    ) -> Optional[tuple[float, float, str]]:
         cache_key = re.sub(r"\s+", " ", (name or "").strip().lower())
+        if bias_lat is not None and bias_lon is not None:
+            cache_key = f"{cache_key}@{round(bias_lat, 2)},{round(bias_lon, 2)}"
         if not cache_key:
             return None
         with self._cache_lock:
@@ -856,16 +863,19 @@ class AITravelAssistantService:
         # 1. Primary: Geoapify Geocoding API when configured
         if self.geoapify_key:
             try:
+                params = {
+                    "text": name,
+                    "format": "json",
+                    "lang": "en",
+                    "limit": "1",
+                    "apiKey": self.geoapify_key,
+                }
+                if bias_lat is not None and bias_lon is not None:
+                    params["bias"] = f"proximity:{bias_lon},{bias_lat}"
                 async with httpx.AsyncClient(timeout=8.0) as client:
                     r = await client.get(
                         "https://api.geoapify.com/v1/geocode/search",
-                        params={
-                            "text": name,
-                            "format": "json",
-                            "lang": "en",
-                            "limit": "1",
-                            "apiKey": self.geoapify_key,
-                        },
+                        params=params,
                     )
                     if r.status_code == 200:
                         hits = r.json().get("results") or []
@@ -874,13 +884,17 @@ class AITravelAssistantService:
                             result = (float(h["lat"]), float(h["lon"]), str(h.get("country") or ""))
             except Exception:
                 pass
-        # 2. Fallback: OpenStreetMap Nominatim
+        # 2. Fallback: OpenStreetMap Nominatim (with optional viewbox bias)
         if result is None:
             try:
+                n_params = {"q": name, "format": "jsonv2", "addressdetails": "1", "limit": "1"}
+                if bias_lat is not None and bias_lon is not None:
+                    d = 0.45
+                    n_params["viewbox"] = f"{bias_lon - d},{bias_lat + d},{bias_lon + d},{bias_lat - d}"
                 async with httpx.AsyncClient(timeout=6.0) as client:
                     r = await client.get(
                         "https://nominatim.openstreetmap.org/search",
-                        params={"q": name, "format": "jsonv2", "addressdetails": "1", "limit": "1"},
+                        params=n_params,
                         headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"},
                     )
                     if r.status_code == 200 and r.json():
@@ -1594,23 +1608,36 @@ class AITravelAssistantService:
             resolved_stops.append(entry)
             if s.latitude is None or s.longitude is None:
                 base = (s.location_name or s.name).strip()
-                query = base if (city and city.lower() in base.lower()) else ", ".join(p for p in [base, city, country] if p)
-                to_geocode.append((entry, query))
+                parts = [base]
+                if city and city.lower() not in base.lower():
+                    parts.append(city)
+                if country and country.lower() not in base.lower():
+                    parts.append(country)
+                query = ", ".join(p for p in parts if p)
+                alt_name = re.sub(r"^(visit|explore|darshan at|shri|sri|lunch at|dinner at)\s+", "", s.name.split(",")[0].split("&")[0].strip(), flags=re.IGNORECASE)
+                alt_query = ", ".join(p for p in [alt_name, city, country] if p)
+                to_geocode.append((entry, query, alt_query))
 
         if to_geocode:
             geo_sem = asyncio.Semaphore(5)
 
-            async def _safe_geo(q: str):
+            async def _safe_geo(q: str, alt_q: str):
                 async with geo_sem:
-                    return await self._geocode_place(q)
+                    hit = await self._geocode_place(q, bias_lat=c_lat, bias_lon=c_lon)
+                    if hit is not None and (c_lat is None or c_lon is None or haversine_km(c_lat, c_lon, hit[0], hit[1]) <= 80.0):
+                        return hit
+                    if alt_q and alt_q.lower() != q.lower():
+                        alt_hit = await self._geocode_place(alt_q, bias_lat=c_lat, bias_lon=c_lon)
+                        if alt_hit is not None and (c_lat is None or c_lon is None or haversine_km(c_lat, c_lon, alt_hit[0], alt_hit[1]) <= 80.0):
+                            return alt_hit
+                    return None
 
-            results = await asyncio.gather(*(_safe_geo(q) for _, q in to_geocode))
-            for (entry, _), geo in zip(to_geocode, results):
+            results = await asyncio.gather(*(_safe_geo(q, alt_q) for _, q, alt_q in to_geocode))
+            for (entry, _, _), geo in zip(to_geocode, results):
                 if geo:
                     g_lat, g_lon, _ = geo
-                    if c_lat is None or c_lon is None or haversine_km(c_lat, c_lon, g_lat, g_lon) <= 80.0:
-                        entry["latitude"] = round(g_lat, 6)
-                        entry["longitude"] = round(g_lon, 6)
+                    entry["latitude"] = round(g_lat, 6)
+                    entry["longitude"] = round(g_lon, 6)
 
         route_task = self._compute_day_route(resolved_stops, mode=req.mode)
         origin_task = None
