@@ -8,7 +8,6 @@ import {
   LogIn,
   UserPlus,
   Sparkles,
-  Plus,
   ChevronDown,
   Bookmark,
   Camera,
@@ -49,7 +48,7 @@ function prefetchRoute(path) {
   loader().catch(() => prefetchedRoutes.delete(path));
 }
 
-export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
+export default function Navbar({ onOpenAskAi }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -102,15 +101,6 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
     }
   };
 
-  const handleNewTrip = () => {
-    setMobileOpen(false);
-    if (onOpenPlanner) {
-      onOpenPlanner();
-    } else {
-      navigate('/itinerary');
-    }
-  };
-
   const isLinkActive = (link) =>
     location.pathname === link.to || (link.aliases || []).includes(location.pathname);
 
@@ -159,7 +149,7 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           ))}
         </div>
 
-        {/* Right: Ask AI soft-teal pill + New Trip + ONE profile dropdown */}
+        {/* Right: Ask AI soft-teal pill + ONE profile dropdown */}
         <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap lg:flex">
           <button
             type="button"
@@ -170,15 +160,6 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
             <span>Ask AI</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleNewTrip}
-            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#0D5C54] px-3.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
-          >
-            <Plus className="h-3.5 w-3.5 shrink-0" />
-            <span>New Trip</span>
           </button>
 
           {isAuthenticated ? (
