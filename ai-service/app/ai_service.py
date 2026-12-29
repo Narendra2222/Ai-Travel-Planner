@@ -1,11 +1,15 @@
 import asyncio
+from collections import OrderedDict
 import itertools
 import json
 import math
 import os
 import re
+import threading
 from typing import List, Optional
 from urllib.parse import quote_plus
+
+MAX_CACHE_ENTRIES = 500
 
 import httpx
 from pydantic import BaseModel, Field
@@ -65,7 +69,7 @@ class ChatMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
-    history: List[ChatMessage] = Field(default_factory=list)
+    history: List[ChatMessage] = Field(default_factory=list, max_length=50)
     latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
     longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
     destination_hint: Optional[str] = Field(default=None, max_length=120)
@@ -74,7 +78,7 @@ class ChatRequest(BaseModel):
 class ItineraryRequest(BaseModel):
     starting_location: str = Field(default="Bengaluru", min_length=1, max_length=120)
     destination: Optional[str] = Field(default=None, max_length=120)
-    budget_inr: float = Field(default=45000, gt=0)
+    budget_inr: float = Field(default=45000, gt=0, le=1e9, allow_inf_nan=False)
     num_travelers: int = Field(default=2, ge=1, le=50)
     duration_days: int = Field(default=4, ge=1, le=14)
     region_preference: str = Field(default="DOMESTIC")
@@ -97,23 +101,37 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    a = min(1.0, max(0.0, math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2))
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
 
 
 class AITravelAssistantService:
     def __init__(self, ml_service):
         self.ml_service = ml_service
-        self._photo_cache: dict[str, Optional[str]] = {}
-        self._wiki_cache: dict[str, Optional[dict]] = {}
-        self._wiki_client = (
-            wikipediaapi.Wikipedia(
+        self._photo_cache: OrderedDict[str, Optional[str]] = OrderedDict()
+        self._wiki_cache: OrderedDict[str, Optional[dict]] = OrderedDict()
+        self._cache_lock = threading.Lock()
+        self._wiki_local = threading.local()
+
+    def _get_thread_wiki_client(self):
+        if wikipediaapi is None:
+            return None
+        client = getattr(self._wiki_local, "client", None)
+        if client is None:
+            client = wikipediaapi.Wikipedia(
                 user_agent="VoyageAI-SmartTravelPlanner/1.0 (https://voyageai-travel-planner-pi.vercel.app)",
                 language="en",
             )
-            if wikipediaapi is not None
-            else None
-        )
+            self._wiki_local.client = client
+        return client
+
+    def _lru_put(self, cache: OrderedDict, key: str, value):
+        with self._cache_lock:
+            if key in cache:
+                cache.move_to_end(key)
+            cache[key] = value
+            while len(cache) > MAX_CACHE_ENTRIES:
+                cache.popitem(last=False)
 
     @property
     def pexels_key(self) -> str:
@@ -183,7 +201,12 @@ class AITravelAssistantService:
                             continue
                         resp.raise_for_status()
                         data = resp.json()
-                        return data["candidates"][0]["content"]["parts"][0]["text"]
+                        candidates = data.get("candidates") or []
+                        parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
+                        text = parts[0].get("text") if parts and isinstance(parts[0], dict) else None
+                        if not isinstance(text, str) or not text.strip():
+                            raise RuntimeError("Empty AI response. Please try rephrasing your question.")
+                        return text
 
                     # OpenAI-compatible chat completions
                     base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
@@ -202,7 +225,11 @@ class AITravelAssistantService:
                         continue
                     resp.raise_for_status()
                     data = resp.json()
-                    return data["choices"][0]["message"]["content"]
+                    choices = data.get("choices") or []
+                    msg_content = (choices[0].get("message") or {}).get("content") if choices else None
+                    if not isinstance(msg_content, str) or not msg_content.strip():
+                        raise RuntimeError("Empty AI response. Please try rephrasing your question.")
+                    return msg_content
             except httpx.HTTPStatusError as exc:
                 last_err = RuntimeError(f"AI service returned HTTP {exc.response.status_code}. Please try again shortly.")
                 if exc.response.status_code in (429, 502, 503, 504) and attempt == 0:
@@ -226,7 +253,7 @@ class AITravelAssistantService:
             f"### {dest}{country} — Live Travel Snapshot",
             "*Our AI writer is briefly busy right now, so here are the verified live details pulled directly for you:*",
         ]
-        if ctx.get("weather", {}).get("summary"):
+        if (ctx.get("weather") or {}).get("summary"):
             lines.append(f"\n### Live Weather & Best Season\n- **Right now:** {ctx['weather']['summary']}")
             if ctx.get("best_season"):
                 lines.append(f"- **Best season:** {ctx['best_season']}")
@@ -249,7 +276,7 @@ class AITravelAssistantService:
             f"\n### Realistic Budget Estimate ({ctx['days']} days · {ctx['travelers']} travelers)\n"
             "| Item | Est. Cost (INR) |\n"
             "|---|---|\n"
-            f"| Stay ({ctx['rooms']} room, ~₹{int(ctx['room_per_night_inr']):,}/night) | Check live links below |\n"
+            f"| Stay ({ctx['rooms']} room{'s' if ctx['rooms'] != 1 else ''}, ~₹{int(ctx['room_per_night_inr']):,}/night) | Check live links below |\n"
             f"| Round-trip travel | ~₹{int(ctx['round_trip_transport_inr']):,} |\n"
             f"| **Total Estimated** | **~₹{int(ctx['estimated_total_inr']):,}** |\n"
             f"| **Per Person** | **~₹{int(ctx['estimated_per_person_inr']):,}** |\n\n"
@@ -393,6 +420,8 @@ class AITravelAssistantService:
                 "may", "june", "july", "august", "october", "november", "december", "january",
                 "february", "march", "september", "nature", "heritage", "culture", "adventure",
                 "family", "solo", "couple", "friends", "detail", "details", "brief", "short",
+                "go", "stay", "eat", "see", "book", "fact", "general", "plan", "find",
+                "get", "make", "give", "know", "tell", "show", "need", "want", "like", "here", "there",
             }
             patterns = [
                 r"(?:guide|plan|itinerary|trip|visit|travel|tour|hotels?|places?|food|about|explore)\s+(?:to|in|for|of|at|around|near)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})",
@@ -887,12 +916,13 @@ class AITravelAssistantService:
             except Exception:
                 pass
 
-        self._photo_cache[cache_key] = found
+        self._lru_put(self._photo_cache, cache_key, found)
         return found
 
     def _fetch_wiki_info_sync(self, place_name: str, city: str) -> Optional[dict]:
         """Fetches real concise landmark summary and Wikipedia URL via wikipedia-api."""
-        if self._wiki_client is None:
+        wiki_client = self._get_thread_wiki_client()
+        if wiki_client is None:
             return None
         clean = str(place_name or "").strip()
         if "," in clean:
@@ -915,7 +945,7 @@ class AITravelAssistantService:
 
         for title in candidates:
             try:
-                page = self._wiki_client.page(title)
+                page = wiki_client.page(title)
                 if not page.exists():
                     continue
                 raw_sum = " ".join((page.summary or "").split())
@@ -931,7 +961,7 @@ class AITravelAssistantService:
             except Exception:
                 continue
 
-        self._wiki_cache[cache_key] = result
+        self._lru_put(self._wiki_cache, cache_key, result)
         return result
 
     async def _reverse_geocode(self, lat: float, lon: float) -> dict:
@@ -1144,7 +1174,8 @@ class AITravelAssistantService:
             raw = (props.get("datasource") or {}).get("raw") or {}
             stars_raw = raw.get("stars")
             try:
-                stars = int(float(stars_raw)) if stars_raw else None
+                stars_f = float(stars_raw) if stars_raw else float("nan")
+                stars = int(stars_f) if math.isfinite(stars_f) else None
             except (TypeError, ValueError):
                 stars = None
             website = str(props.get("website") or raw.get("website") or "").strip()
@@ -1218,6 +1249,8 @@ class AITravelAssistantService:
                         if dist_m is not None and time_s is not None:
                             legs = []
                             for idx, leg in enumerate(raw_legs):
+                                if idx + 1 >= len(pts):
+                                    break
                                 legs.append({
                                     "from": pts[idx].get("locationName") or pts[idx].get("activityTitle"),
                                     "to": pts[idx + 1].get("locationName") or pts[idx + 1].get("activityTitle"),
@@ -1276,7 +1309,7 @@ class AITravelAssistantService:
                 transport_mode=req.transport_mode,
                 accommodation_tier=req.accommodation_tier,
                 season=req.season,
-                top_n=min(20, all_count),
+                top_n=all_count,
             )
         )
 
@@ -1393,9 +1426,14 @@ class AITravelAssistantService:
         tier_mult = {"BUDGET": 0.65, "MID_RANGE": 1.0, "BOUTIQUE": 1.35, "LUXURY": 1.95}.get(
             (req.accommodation_tier or "MID_RANGE").upper(), 1.0
         )
+        raw_dest_cost = dest_row.get("avg_daily_cost_inr") if dest_row is not None else None
+        try:
+            dest_cost_val = float(raw_dest_cost) if raw_dest_cost is not None else 0.0
+        except (TypeError, ValueError):
+            dest_cost_val = 0.0
         base_daily_pp = (
-            float(dest_row["avg_daily_cost_inr"])
-            if dest_row is not None and dest_row.get("avg_daily_cost_inr")
+            dest_cost_val
+            if math.isfinite(dest_cost_val) and dest_cost_val > 0
             else _country_base_daily(chosen["country"], dest_name)
         )
         nights = max(1, req.duration_days - 1) if req.duration_days > 1 else 1
@@ -1443,20 +1481,20 @@ class AITravelAssistantService:
         for day_num in range(1, req.duration_days + 1):
             if day_num == 1:
                 items = [
-                    {"dayNumber": 1, "timeSlot": "Morning", "activityTitle": f"Arrive in {dest_name} from {req.starting_location}", "activityDescription": "Check in and refresh after transit.", "locationName": dest_name, "estimatedCost": stay_share},
-                    {"dayNumber": 1, "timeSlot": "Afternoon", "activityTitle": f"Introductory walk in {dest_name}", "activityDescription": f"Explore nearby landmarks and enjoy local lunch.", "locationName": dest_name, "estimatedCost": food_share},
-                    {"dayNumber": 1, "timeSlot": "Evening", "activityTitle": acts[2], "activityDescription": "Relaxed evening orientation and dinner.", "locationName": dest_name, "estimatedCost": local_transit_share},
+                    {"dayNumber": 1, "timeSlot": "Morning", "activityTitle": f"Arrive in {dest_name} from {req.starting_location}"[:180], "activityDescription": "Check in and refresh after transit.", "locationName": dest_name[:150], "estimatedCost": stay_share},
+                    {"dayNumber": 1, "timeSlot": "Afternoon", "activityTitle": f"Introductory walk in {dest_name}"[:180], "activityDescription": f"Explore nearby landmarks and enjoy local lunch.", "locationName": dest_name[:150], "estimatedCost": food_share},
+                    {"dayNumber": 1, "timeSlot": "Evening", "activityTitle": acts[2][:180], "activityDescription": "Relaxed evening orientation and dinner.", "locationName": dest_name[:150], "estimatedCost": local_transit_share},
                 ]
             elif day_num == req.duration_days:
                 items = [
-                    {"dayNumber": day_num, "timeSlot": "Morning", "activityTitle": "Souvenir shopping & final sightseeing", "activityDescription": "Pick up local crafts and enjoy brunch.", "locationName": dest_name, "estimatedCost": food_share},
-                    {"dayNumber": day_num, "timeSlot": "Afternoon", "activityTitle": f"Check out & depart to {req.starting_location}", "activityDescription": "Transfer to airport/station with buffer time.", "locationName": dest_name, "estimatedCost": local_transit_share},
+                    {"dayNumber": day_num, "timeSlot": "Morning", "activityTitle": "Souvenir shopping & final sightseeing", "activityDescription": "Pick up local crafts and enjoy brunch.", "locationName": dest_name[:150], "estimatedCost": food_share},
+                    {"dayNumber": day_num, "timeSlot": "Afternoon", "activityTitle": f"Check out & depart to {req.starting_location}"[:180], "activityDescription": "Transfer to airport/station with buffer time.", "locationName": dest_name[:150], "estimatedCost": local_transit_share},
                 ]
             else:
                 items = [
-                    {"dayNumber": day_num, "timeSlot": "Morning", "activityTitle": acts[0], "activityDescription": f"Signature {cat.lower()} experience tailored to your preference.", "locationName": dest_name, "estimatedCost": activity_share},
-                    {"dayNumber": day_num, "timeSlot": "Afternoon", "activityTitle": acts[1], "activityDescription": "Balanced pace with local cuisine stop.", "locationName": dest_name, "estimatedCost": food_share},
-                    {"dayNumber": day_num, "timeSlot": "Evening", "activityTitle": acts[2], "activityDescription": "Unwind, photography, and dinner.", "locationName": dest_name, "estimatedCost": stay_share},
+                    {"dayNumber": day_num, "timeSlot": "Morning", "activityTitle": acts[0][:180], "activityDescription": f"Signature {cat.lower()} experience tailored to your preference.", "locationName": dest_name[:150], "estimatedCost": activity_share},
+                    {"dayNumber": day_num, "timeSlot": "Afternoon", "activityTitle": acts[1][:180], "activityDescription": "Balanced pace with local cuisine stop.", "locationName": dest_name[:150], "estimatedCost": food_share},
+                    {"dayNumber": day_num, "timeSlot": "Evening", "activityTitle": acts[2][:180], "activityDescription": "Unwind, photography, and dinner.", "locationName": dest_name[:150], "estimatedCost": stay_share},
                 ]
             days.append({"day": day_num, "items": items})
 
@@ -1472,13 +1510,13 @@ class AITravelAssistantService:
                     if p_idx < len(real_places):
                         pl = real_places[p_idx]
                         p_idx += 1
-                        cost_est = stay_share if (day_num == 1 and s_i == 0) else (local_transit_share if (day_num == req.duration_days and s_i == len(slots) - 1) else (food_share if slot == "Afternoon" else activity_share))
+                        cost_est = stay_share if (day_num == 1 and s_i == 0) else (local_transit_share if (day_num == req.duration_days and s_i == len(slots) - 1) else (stay_share if slot == "Evening" else (food_share if slot == "Afternoon" else activity_share)))
                         d_items.append({
                             "dayNumber": day_num,
                             "timeSlot": slot,
-                            "activityTitle": f"Visit {pl['name']}",
+                            "activityTitle": f"Visit {pl['name']}"[:180],
                             "activityDescription": pl["address"] or f"Explore {pl['name']} ({pl['category']}).",
-                            "locationName": f"{pl['name']}, {dest_name}"[:145],
+                            "locationName": f"{pl['name']}, {dest_name}"[:150],
                             "latitude": pl["latitude"],
                             "longitude": pl["longitude"],
                             "estimatedCost": cost_est,
@@ -1578,8 +1616,9 @@ class AITravelAssistantService:
                         raw_items = d_obj.get("items") or []
                         if not isinstance(raw_items, list) or not raw_items:
                             continue
+                        kept_items = raw_items[:4]
                         clean_items = []
-                        for idx, it in enumerate(raw_items[:4]):
+                        for idx, it in enumerate(kept_items):
                             if not isinstance(it, dict):
                                 continue
                             slot = str(it.get("timeSlot") or ["Morning", "Afternoon", "Evening"][min(idx, 2)]).strip()[:40]
@@ -1589,19 +1628,24 @@ class AITravelAssistantService:
                             if not title:
                                 continue
 
-                            # Match exact Geoapify coordinates when available
+                            # Match exact Geoapify coordinates when available (strict match avoids generic short words)
                             matched_place = real_places_by_name.get(loc.lower())
                             if not matched_place:
                                 loc_low = loc.lower()
                                 title_low = title.lower()
                                 for p_low, p_obj in real_places_by_name.items():
-                                    if p_low in loc_low or loc_low in p_low or p_low in title_low:
+                                    if len(p_low) >= 6 and (
+                                        re.search(rf"\b{re.escape(p_low)}\b", loc_low)
+                                        or re.search(rf"\b{re.escape(p_low)}\b", title_low)
+                                    ):
                                         matched_place = p_obj
                                         break
 
                             if d_num == 1 and slot.lower() == "morning":
                                 cost_est = stay_share
-                            elif d_num == req.duration_days and idx == len(raw_items) - 1:
+                            elif d_num == 1 and slot.lower() == "evening":
+                                cost_est = activity_share
+                            elif d_num == req.duration_days and idx == len(kept_items) - 1:
                                 cost_est = local_transit_share
                             else:
                                 cost_est = slot_cost_map.get(slot.lower(), activity_share)
@@ -1723,6 +1767,7 @@ class AITravelAssistantService:
             "country": chosen["country"],
             "category": cat,
             "best_season": chosen["best_season"],
+            "duration_days": req.duration_days,
             "latitude": lat,
             "longitude": lon,
             "suitability_percent": chosen["suitability_percent"],

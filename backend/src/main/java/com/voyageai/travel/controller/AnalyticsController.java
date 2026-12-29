@@ -174,6 +174,7 @@ public class AnalyticsController {
             String s = d.getBestSeason();
             if (s == null || !s.contains("-")) continue;
             String[] parts = s.split("-");
+            if (parts.length < 2) continue;
             int start = monthIndex(parts[0].trim());
             int end = monthIndex(parts[1].trim());
             if (start < 0 || end < 0) continue;

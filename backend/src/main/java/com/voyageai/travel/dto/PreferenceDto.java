@@ -15,6 +15,8 @@ public record PreferenceDto(
 
         @NotNull(message = "Budget amount is required.")
         @DecimalMin(value = "1.00", message = "Budget must be greater than zero.")
+        @DecimalMax(value = "9999999999.99")
+        @Digits(integer = 10, fraction = 2)
         BigDecimal budgetAmount,
 
         @NotNull

@@ -163,20 +163,25 @@ export default function AnalyticsPage() {
               <div className="mt-4 h-72 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie
-                      data={data.budget_tiers.filter((t) => t.count > 0)}
-                      dataKey="count"
-                      nameKey="tier"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={52}
-                      outerRadius={88}
-                      paddingAngle={3}
-                    >
-                      {data.budget_tiers.map((t, i) => (
-                        <Cell key={t.tier} fill={COLORS[i % COLORS.length]} />
-                      ))}
-                    </Pie>
+                    {(() => {
+                      const nonEmptyTiers = (data.budget_tiers || []).filter((t) => t.count > 0);
+                      return (
+                        <Pie
+                          data={nonEmptyTiers}
+                          dataKey="count"
+                          nameKey="tier"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={52}
+                          outerRadius={88}
+                          paddingAngle={3}
+                        >
+                          {nonEmptyTiers.map((t, i) => (
+                            <Cell key={t.tier} fill={COLORS[i % COLORS.length]} />
+                          ))}
+                        </Pie>
+                      );
+                    })()}
                     <Tooltip />
                     <Legend />
                   </PieChart>

@@ -64,7 +64,7 @@ export default function AdminDashboardPage() {
     setError('');
     setSuccess('');
     try {
-      const { data } = await apiClient.post('/admin/destinations/fill-images');
+      const { data } = await apiClient.post('/admin/destinations/fill-images', null, { timeout: 120000 });
       if (data.checked === 0) {
         setSuccess('All destinations already have photos!');
       } else {
@@ -103,9 +103,11 @@ export default function AdminDashboardPage() {
     setError('');
     setSuccess('');
     try {
-      const { data } = await apiClient.post('/admin/destinations/quick-add', {
-        query: quickName.trim(),
-      });
+      const { data } = await apiClient.post(
+        '/admin/destinations/quick-add',
+        { query: quickName.trim() },
+        { timeout: 60000 }
+      );
       setSuccess(
         `Added "${data.name}, ${data.country}" (${data.category}, ₹${Number(data.avgDailyCost).toLocaleString('en-IN')}/day, ${data.bestSeason})` +
           (data.imageUrl ? ' with a real photo' : '') +
@@ -270,6 +272,10 @@ export default function AdminDashboardPage() {
     try {
       await apiClient.delete(`/admin/destinations/${d.id}`);
       setSuccess(`Deleted "${d.name}".`);
+      if (editingId === d.id) {
+        setEditingId(null);
+        setForm(EMPTY_DEST);
+      }
       setConfirmDeleteId(null);
       loadAll();
     } catch (err) {
@@ -420,7 +426,7 @@ export default function AdminDashboardPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">Avg Daily Cost (₹) *</label>
-            <input type="number" min="0" step="100" value={form.avgDailyCost} onChange={(e) => setForm({ ...form, avgDailyCost: e.target.value })} className="input-field" required />
+            <input type="number" min="0" step="any" value={form.avgDailyCost} onChange={(e) => setForm({ ...form, avgDailyCost: e.target.value })} className="input-field" required />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">Latitude *</label>
@@ -440,7 +446,9 @@ export default function AdminDashboardPage() {
           </div>
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Image URL (optional — leave blank to auto-fetch a real photo)
+              {editingId
+                ? 'Image URL (optional — leave blank to keep current photo)'
+                : 'Image URL (optional — leave blank to auto-fetch a real photo)'}
             </label>
             <input type="url" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} placeholder="https://... (max 500 chars)" className="input-field" />
           </div>

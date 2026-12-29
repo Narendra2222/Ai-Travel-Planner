@@ -10,6 +10,9 @@ const aiClient = axios.create({
 aiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
+    }
     const rawDetail = error.response?.data?.detail;
     let detailMessage = '';
     if (typeof rawDetail === 'string') {
@@ -24,7 +27,10 @@ aiClient.interceptors.response.use(
       (error.code === 'ERR_NETWORK'
         ? 'Smart travel services are temporarily unavailable. Please try again in a moment.'
         : error.message || 'Request could not be completed. Please try again.');
-    return Promise.reject(new Error(message));
+    const err = new Error(message);
+    err.status = error.response?.status;
+    err.response = error.response;
+    return Promise.reject(err);
   }
 );
 

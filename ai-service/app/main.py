@@ -1,12 +1,17 @@
 from pathlib import Path
 import json
+import logging
 import os
 import sys
+import threading
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+
+logger = logging.getLogger("voyageai.ai")
+_analytics_lock = threading.Lock()
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -93,7 +98,12 @@ def get_chart_image(chart_name: str):
 @app.post("/api/analytics/refresh")
 def refresh_analytics():
     import run_eda
-    return run_eda.run_pipeline()
+    if not _analytics_lock.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="Analytics refresh is already running. Please try again shortly.")
+    try:
+        return run_eda.run_pipeline()
+    finally:
+        _analytics_lock.release()
 
 
 @app.get("/api/ml/metrics")
@@ -119,15 +129,31 @@ def get_dl_status():
 async def predict_destination_image(file: UploadFile = File(...)):
     if file.content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(status_code=400, detail="Unsupported file type. Upload JPG, PNG, or WEBP.")
-    content = await file.read()
-    if len(content) > MAX_IMAGE_BYTES:
-        raise HTTPException(status_code=400, detail="Image exceeds 10 MB size limit.")
+    chunks = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_IMAGE_BYTES:
+            raise HTTPException(status_code=400, detail="Image exceeds 10 MB size limit.")
+        chunks.append(chunk)
+    content = b"".join(chunks)
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
     if not dl_service.is_enabled:
         raise HTTPException(status_code=503, detail=dl_service.status()["instructions"])
     try:
         return await dl_service.predict(content, file.content_type or "image/jpeg")
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Could not analyze image: {exc}")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception:
+        logger.exception("Image analysis failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not analyze this image right now. Please try again shortly.",
+        )
 
 
 @app.get("/api/ai/status")

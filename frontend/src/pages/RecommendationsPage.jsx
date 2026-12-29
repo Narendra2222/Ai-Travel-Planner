@@ -167,7 +167,7 @@ export default function RecommendationsPage() {
               id="sp-budget"
               type="number"
               min="5000"
-              step="1000"
+              step="any"
               value={form.budget_inr}
               onChange={(e) => setForm({ ...form, budget_inr: Number(e.target.value) })}
               className="input-field font-medium"

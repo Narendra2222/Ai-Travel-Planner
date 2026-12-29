@@ -57,8 +57,9 @@ export default function ImageRecognitionPage() {
 
   const validateAndSelect = (selected) => {
     if (!selected) return;
-    if (!selected.type || !selected.type.startsWith('image/')) {
-      setError('Please choose a valid image file (JPG, PNG, or WEBP).');
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!selected.type || !allowed.includes(selected.type.toLowerCase())) {
+      setError('Please choose a valid JPG, PNG, or WEBP photo.');
       return;
     }
     if (selected.size > MAX_FILE_BYTES) {
@@ -253,7 +254,7 @@ export default function ImageRecognitionPage() {
               {file ? 'Change Photo' : 'Choose Photo'}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
                 className="hidden"
               />

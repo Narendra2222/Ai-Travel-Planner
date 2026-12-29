@@ -26,6 +26,7 @@ import PlaceImage from '../components/PlaceImage';
 import apiClient from '../api/apiClient';
 import aiClient from '../api/aiClient';
 import { useAuth } from '../context/AuthContext';
+import { isValidCoord } from '../utils/dateUtils';
 import { readDraft, writeDraft } from '../hooks/usePersistedState';
 
 const BASE_CATEGORIES = ['All', 'Adventure', 'Beach', 'Culture', 'Heritage', 'Mountain', 'Nature'];
@@ -178,6 +179,14 @@ export default function DestinationExplorerPage() {
   const [category, setCategory] = useState(() =>
     qParam ? 'All' : readDraft('explore_category', userId, 'All')
   );
+
+  useEffect(() => {
+    if (qParam) {
+      setQuery(qParam);
+      setCategory('All');
+      setDropdownOpen(false);
+    }
+  }, [qParam]);
   const [categories, setCategories] = useState(BASE_CATEGORIES);
   const [allCatalog, setAllCatalog] = useState([]);
   const [worldResults, setWorldResults] = useState(() =>
@@ -427,7 +436,9 @@ export default function DestinationExplorerPage() {
     [isAuthenticated, savedIds, navigate]
   );
 
-  const isAdmin = isAuthenticated && (user?.role === 'ADMIN' || user?.role === 'ROLE_ADMIN');
+  const isAdmin =
+    isAuthenticated &&
+    ['ADMIN', 'ROLE_ADMIN'].includes(String(user?.role || '').toUpperCase());
 
   const handleQuickAddWorld = async (place) => {
     setAddingPlace(place.displayName);
@@ -543,7 +554,7 @@ export default function DestinationExplorerPage() {
   const closestCatalog = useMemo(() => {
     if (!coords || allCatalog.length === 0) return [];
     return allCatalog
-      .filter((d) => Number.isFinite(Number(d.latitude)) && Number.isFinite(Number(d.longitude)))
+      .filter((d) => isValidCoord(d.latitude, d.longitude))
       .map((d) => ({
         ...d,
         distance_km: Math.round(

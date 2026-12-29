@@ -45,6 +45,7 @@ export default function AskAiDrawer({
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
+      isGreeting: true,
       content:
         "Hello! I'm **VoyageAI** with live weather, verified landmarks, real hotels, Wikipedia facts, and realistic INR budgets. Ask about any city or tap the GPS icon for places near you.",
     },
@@ -59,20 +60,29 @@ export default function AskAiDrawer({
   const [gps, setGps] = useState(null);
   const [locating, setLocating] = useState(false);
   const lastPromptSent = useRef('');
+  const reqIdRef = useRef(0);
   const bottomRef = useRef(null);
 
-  const sendMessage = async (text, gpsOverride = null) => {
+  useEffect(() => {
+    setThreads(loadThreads(userId));
+    setActiveThreadId(null);
+  }, [userId]);
+
+  const sendMessage = async (text, gpsOverride = null, forceFresh = false) => {
     const clean = String(text || '').trim().slice(0, 1800);
-    if (!clean || sending) return;
+    if (!clean) return;
+    if (!forceFresh && sending) return;
+    const reqId = ++reqIdRef.current;
     setError('');
     setInput('');
     const activeGps = gpsOverride || gps;
-    const historySnapshot = messages
-      .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content?.trim())
+    const baseMsgs = forceFresh ? [] : messages;
+    const historySnapshot = baseMsgs
+      .filter((m) => !m.isGreeting && (m.role === 'user' || m.role === 'assistant') && m.content?.trim())
       .slice(-8)
       .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 1800) }));
 
-    const nextWithUser = [...messages, { role: 'user', content: clean }];
+    const nextWithUser = [...baseMsgs, { role: 'user', content: clean }];
     setMessages(nextWithUser);
     setSending(true);
     try {
@@ -82,27 +92,30 @@ export default function AskAiDrawer({
         payload.longitude = activeGps.lon;
       }
       if (contextDestination?.name) {
-        payload.destination_hint = contextDestination.name;
+        payload.destination_hint = String(contextDestination.name).slice(0, 120);
       }
       const { data } = await aiClient.post('/api/ai/chat', payload, { timeout: 60000 });
+      if (reqIdRef.current !== reqId) return;
       const finalMsgs = [
         ...nextWithUser,
         { role: 'assistant', content: data.reply, context: data.context || null },
       ];
       setMessages(finalMsgs);
       const firstUser = finalMsgs.find((m) => m.role === 'user')?.content;
-      const tid = activeThreadId || createThread(deriveThreadTitle(firstUser)).id;
+      const tid = !forceFresh && activeThreadId ? activeThreadId : createThread(deriveThreadTitle(firstUser)).id;
       const saved = upsertThread(userId, {
         id: tid,
         title: deriveThreadTitle(firstUser),
-        messages: finalMsgs.filter((m) => !(m === messages[0] && m.content.startsWith('Hello!'))),
+        messages: finalMsgs.filter((m) => !m.isGreeting),
       });
       setThreads(saved);
       setActiveThreadId(tid);
     } catch (err) {
-      setError(err.message || 'Assistant is temporarily unavailable. Please try again.');
+      if (reqIdRef.current === reqId) {
+        setError(err.message || 'Assistant is temporarily unavailable. Please try again.');
+      }
     } finally {
-      setSending(false);
+      if (reqIdRef.current === reqId) setSending(false);
     }
   };
 
@@ -119,7 +132,7 @@ export default function AskAiDrawer({
         setGps(nextGps);
         setLocating(false);
         if (autoAsk) {
-          sendMessage('Best places to visit near me right now with weather and directions', nextGps);
+          sendMessage('Best places to visit near me right now with weather and directions', nextGps, true);
         }
       },
       () => {
@@ -132,10 +145,13 @@ export default function AskAiDrawer({
 
   // Auto-send when opened from a specific card's Ask AI button or Planner modal
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      lastPromptSent.current = '';
+      return;
+    }
     if (initialPrompt && initialPrompt !== lastPromptSent.current) {
       lastPromptSent.current = initialPrompt;
-      sendMessage(initialPrompt);
+      sendMessage(initialPrompt, null, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialPrompt]);
@@ -173,13 +189,16 @@ export default function AskAiDrawer({
       : DEFAULT_CHIPS);
 
   const handleReset = () => {
+    reqIdRef.current += 1;
     lastPromptSent.current = '';
+    setSending(false);
     setActiveThreadId(null);
     setShowHistory(false);
     setError('');
     setMessages([
       {
         role: 'assistant',
+        isGreeting: true,
         content: 'Started a fresh thread. Where are you thinking of going next?',
       },
     ]);

@@ -20,6 +20,7 @@ import {
 import DashboardLayout from '../components/DashboardLayout';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
+import { isValidCoord } from '../utils/dateUtils';
 import { readDraft, writeDraft } from '../hooks/usePersistedState';
 
 const CATEGORY_COLORS = {
@@ -61,9 +62,7 @@ function MapController({ destinations, flyTarget, fitSignal }) {
   // Fit map once so ALL destinations (India + International) are visible immediately
   useEffect(() => {
     if (destinations.length > 0 && (!initialFitted.current || fitSignal > 0)) {
-      const valid = destinations.filter(
-        (d) => Number.isFinite(Number(d.latitude)) && Number.isFinite(Number(d.longitude))
-      );
+      const valid = destinations.filter((d) => isValidCoord(d.latitude, d.longitude));
       if (valid.length > 0) {
         const bounds = L.latLngBounds(valid.map((d) => [Number(d.latitude), Number(d.longitude)]));
         map.fitBounds(bounds, { padding: [36, 36], maxZoom: 6 });
@@ -88,7 +87,9 @@ export default function MapsWeatherPage() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const userId = user?.id;
-  const isAdmin = isAuthenticated && (user?.role === 'ADMIN' || user?.role === 'ROLE_ADMIN');
+  const isAdmin =
+    isAuthenticated &&
+    ['ADMIN', 'ROLE_ADMIN'].includes(String(user?.role || '').toUpperCase());
   const [destinations, setDestinations] = useState([]);
   const [savingWorld, setSavingWorld] = useState('');
   const [worldMsg, setWorldMsg] = useState('');
@@ -144,26 +145,36 @@ export default function MapsWeatherPage() {
   }, [destinations]);
 
   useEffect(() => {
-    if (
-      !selected ||
-      !Number.isFinite(Number(selected.latitude)) ||
-      !Number.isFinite(Number(selected.longitude))
-    ) {
-      return;
+    if (!selected || !isValidCoord(selected.latitude, selected.longitude)) {
+      return undefined;
     }
+    const controller = new AbortController();
+    let active = true;
     setWeatherLoading(true);
     setWeatherError('');
     setWeather(null);
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${selected.latitude}&longitude=${selected.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto`;
 
-    fetch(url)
+    fetch(url, { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw new Error('Weather API error');
         return r.json();
       })
-      .then((data) => setWeather(data))
-      .catch(() => setWeatherError('Live weather could not be loaded right now.'))
-      .finally(() => setWeatherLoading(false));
+      .then((data) => {
+        if (active) setWeather(data);
+      })
+      .catch((err) => {
+        if (active && err?.name !== 'AbortError') {
+          setWeatherError('Live weather could not be loaded right now.');
+        }
+      })
+      .finally(() => {
+        if (active) setWeatherLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [selected]);
 
   const selectAndFocus = (dest) => {

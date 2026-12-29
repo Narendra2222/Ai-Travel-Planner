@@ -10,8 +10,8 @@ public class ExpenseDtos {
     public record CreateExpenseRequest(
             @NotBlank @Size(max = 50) String category,
             @NotBlank @Size(max = 255) String description,
-            @NotNull @DecimalMin("0.01") BigDecimal amount,
-            @Size(min = 3, max = 3) String currency,
+            @NotNull @DecimalMin("0.01") @DecimalMax("99999999.99") @Digits(integer = 8, fraction = 2) BigDecimal amount,
+            @Pattern(regexp = "^[A-Za-z]{3}$", message = "Currency must be a 3-letter code.") String currency,
             @NotNull LocalDate expenseDate,
             @Size(max = 40) String paymentMethod
     ) {}

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { addDaysISO, toLocalISO } from '../utils/dateUtils';
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -28,26 +29,19 @@ const MONTH_MAP = {
   jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
 };
 
-function addDaysISO(startStr, days) {
-  const d = new Date(`${startStr}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return startStr;
-  d.setDate(d.getDate() + Math.max(0, days - 1));
-  return d.toISOString().slice(0, 10);
-}
-
 function getBestStartDate(seasonStr) {
   const soon = new Date();
   soon.setDate(soon.getDate() + 10);
-  if (!seasonStr || !seasonStr.includes('-')) return soon.toISOString().slice(0, 10);
-  const [sRaw, eRaw] = seasonStr.split('-').map((s) => s.trim().slice(0, 3).toLowerCase());
+  if (!seasonStr || !/[-–]/.test(seasonStr)) return toLocalISO(soon);
+  const [sRaw, eRaw] = seasonStr.split(/[-–]/).map((s) => s.trim().slice(0, 3).toLowerCase());
   const sM = MONTH_MAP[sRaw];
   const eM = MONTH_MAP[eRaw];
-  if (sM === undefined || eM === undefined) return soon.toISOString().slice(0, 10);
+  if (sM === undefined || eM === undefined) return toLocalISO(soon);
   const curM = soon.getMonth();
   const inSeason = sM <= eM ? curM >= sM && curM <= eM : curM >= sM || curM <= eM;
-  if (inSeason) return soon.toISOString().slice(0, 10);
+  if (inSeason) return toLocalISO(soon);
   const year = sM > curM ? soon.getFullYear() : soon.getFullYear() + 1;
-  return new Date(year, sM, 10).toISOString().slice(0, 10);
+  return toLocalISO(new Date(year, sM, 10));
 }
 
 function formatINR(val) {
@@ -81,7 +75,9 @@ export default function TripPlannerModal({
   const [savedNotice, setSavedNotice] = useState('');
   const [savedTripId, setSavedTripId] = useState(null);
 
-  // Sync state when modal opens for a new destination
+  const genReqRef = useRef(0);
+
+  // Sync state when modal opens for a new destination (do NOT reset on catalog array identity changes)
   useEffect(() => {
     if (!open) return;
     const target = destination || catalog[0] || null;
@@ -94,7 +90,8 @@ export default function TripPlannerModal({
     setSavedNotice('');
     setSavedTripId(null);
     setImgErr(false);
-  }, [open, destination, initialDays, catalog]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, destination?.id, initialDays]);
 
   const activeDest = useMemo(() => {
     if (destination && (!selectedId || destination.id === Number(selectedId))) return destination;
@@ -141,6 +138,7 @@ export default function TripPlannerModal({
 
   const handleGenerate = async () => {
     if (!activeDest?.name) return;
+    const reqId = ++genReqRef.current;
     setGenerating(true);
     setError('');
     setSavedNotice('');
@@ -158,11 +156,11 @@ export default function TripPlannerModal({
         },
         { timeout: 60000 }
       );
-      setPlan(data);
+      if (genReqRef.current === reqId) setPlan(data);
     } catch (err) {
-      setError(err.message || 'Could not generate a live schedule right now.');
+      if (genReqRef.current === reqId) setError(err.message || 'Could not generate a live schedule right now.');
     } finally {
-      setGenerating(false);
+      if (genReqRef.current === reqId) setGenerating(false);
     }
   };
 
@@ -189,14 +187,15 @@ export default function TripPlannerModal({
         numTravelers: travelers,
         plannedBudget: estTotal,
         transportMode: 'FLIGHT',
-        weatherSummary:
+        weatherSummary: (
           (typeof plan?.weather?.summary === 'string'
             ? plan.weather.summary
                 .split(/[,·]/)
                 .map((s) => s.trim())
                 .filter((s) => s && !/\b(none|null|undefined|nan)\b/i.test(s))
                 .join(' · ')
-            : '') || `Best season: ${activeDest.bestSeason || 'Flexible'}`,
+            : '') || `Best season: ${activeDest.bestSeason || 'Flexible'}`
+        ).slice(0, 255),
         notes: plan?.ai_narrative || `Planned via VoyageAI Editorial Planner for ${activeDest.name}.`,
         itineraryItems: items,
       });

@@ -25,6 +25,7 @@ import PlaceImage from '../components/PlaceImage';
 import aiClient from '../api/aiClient';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
+import { addDaysISO, isValidCoord, toLocalISO } from '../utils/dateUtils';
 import { readDraft, writeDraft, removeDraft } from '../hooks/usePersistedState';
 import {
   getCachedPlaceImage,
@@ -45,32 +46,25 @@ function formatINR(val) {
   return `₹${Math.round(Number(val) || 0).toLocaleString('en-IN')}`;
 }
 
-function addDaysISO(startStr, days) {
-  const d = new Date(startStr);
-  d.setDate(d.getDate() + Math.max(0, days - 1));
-  return d.toISOString().slice(0, 10);
-}
-
-// Picks the next upcoming date inside the destination's best season (e.g., "Oct-Mar" or "Apr-Jun")
+// Picks the next upcoming date inside the destination's best season (e.g., "Oct-Mar" or "Apr–Jun")
 function getBestSeasonStartDate(seasonStr) {
   const now = new Date();
   const soon = new Date(now);
   soon.setDate(now.getDate() + 7);
-  if (!seasonStr || !seasonStr.includes('-')) return soon.toISOString().slice(0, 10);
+  if (!seasonStr || !/[-–]/.test(seasonStr)) return toLocalISO(soon);
 
-  const [startRaw, endRaw] = seasonStr.split('-').map((s) => s.trim().slice(0, 3).toLowerCase());
+  const [startRaw, endRaw] = seasonStr.split(/[-–]/).map((s) => s.trim().slice(0, 3).toLowerCase());
   const startM = MONTH_MAP[startRaw];
   const endM = MONTH_MAP[endRaw];
-  if (startM === undefined || endM === undefined) return soon.toISOString().slice(0, 10);
+  if (startM === undefined || endM === undefined) return toLocalISO(soon);
 
   const curM = soon.getMonth();
   const inSeason =
     startM <= endM ? curM >= startM && curM <= endM : curM >= startM || curM <= endM;
-  if (inSeason) return soon.toISOString().slice(0, 10);
+  if (inSeason) return toLocalISO(soon);
 
   const year = startM > curM ? soon.getFullYear() : soon.getFullYear() + 1;
-  const target = new Date(year, startM, 10);
-  return target.toISOString().slice(0, 10);
+  return toLocalISO(new Date(year, startM, 10));
 }
 
 function isBadWeatherToken(val) {
@@ -264,9 +258,7 @@ function normalizeDaySchedule(day) {
   }
 
   // Rebuild Google Maps URL in the updated stop order
-  const coordsItems = normalizedItems.filter(
-    (it) => Number.isFinite(Number(it.latitude)) && Number.isFinite(Number(it.longitude))
-  );
+  const coordsItems = normalizedItems.filter((it) => isValidCoord(it.latitude, it.longitude));
   let googleMapsUrl = day.route.google_maps_url;
   if (coordsItems.length >= 2) {
     const origin = `${coordsItems[0].latitude},${coordsItems[0].longitude}`;
@@ -282,6 +274,8 @@ function normalizeDaySchedule(day) {
     items: normalizedItems,
     route: {
       ...day.route,
+      source: 'haversine_estimate',
+      polyline: null,
       total_distance_km: Math.round(totalKm * 10) / 10 || day.route.total_distance_km,
       total_duration_min: totalMin || day.route.total_duration_min,
       legs,
@@ -430,7 +424,7 @@ function buildCostBreakdown(plan, numDays, numTravelers) {
     const stay =
       split.room_per_night_inr != null && split.nights != null
         ? Number(split.room_per_night_inr) * Math.max(1, Number(split.rooms) || 1) * Number(split.nights)
-        : (Number(split.accommodation_inr) || 0) * travelers;
+        : (Number(split.accommodation_inr) || 0) * days;
     const food = (Number(split.food_inr) || 0) * days;
     const activities = (Number(split.activities_inr) || 0) * days;
     const localTransit = (Number(split.local_transit_inr) || 0) * days;
@@ -489,7 +483,7 @@ export default function ItineraryPlannerPage() {
     costParam > 0 ? Math.round((costParam * initialDays * initialTravelers) / 100) * 100 : 45000;
   const initialDate = seasonParam
     ? getBestSeasonStartDate(seasonParam)
-    : new Date().toISOString().slice(0, 10);
+    : toLocalISO();
 
   const [form, setForm] = useState(() => {
     if (hasRouteParams) {
@@ -525,6 +519,8 @@ export default function ItineraryPlannerPage() {
       .catch(() => {});
   }, []);
 
+  const genReqRef = useRef(0);
+
   // Load matching typical hotel prices from backend whenever plan changes
   useEffect(() => {
     if (!plan?.destination || catalog.length === 0) {
@@ -538,10 +534,18 @@ export default function ItineraryPlannerPage() {
       setHotels([]);
       return;
     }
+    let active = true;
     apiClient
       .get(`/destinations/${match.id}/hotels`)
-      .then(({ data }) => setHotels(Array.isArray(data) ? data : []))
-      .catch(() => setHotels([]));
+      .then(({ data }) => {
+        if (active) setHotels(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (active) setHotels([]);
+      });
+    return () => {
+      active = false;
+    };
   }, [plan, catalog]);
 
   // Persist user's entered form & generated plan across tab switches / refreshes
@@ -588,34 +592,40 @@ export default function ItineraryPlannerPage() {
   };
 
   const runGenerate = async (payload) => {
+    const reqId = ++genReqRef.current;
     setLoading(true);
     setError('');
     setSavedMsg('');
     try {
       const { data } = await aiClient.post('/api/ai/itinerary', payload, { timeout: 60000 });
-      setPlan(data);
+      if (genReqRef.current === reqId) setPlan(data);
     } catch (err) {
-      setError(err.message);
+      if (genReqRef.current === reqId) setError(err.message);
     } finally {
-      setLoading(false);
+      if (genReqRef.current === reqId) setLoading(false);
     }
   };
 
-  // Auto-generate when arriving from Photo Finder or Explore (?auto=1)
+  // Auto-generate when arriving from Photo Finder or Explore (?auto=1) using fresh URL params
   useEffect(() => {
     if (autoParam && !autoRan.current) {
       autoRan.current = true;
+      const freshDays = daysParam > 0 ? Math.min(14, daysParam) : Number(form.duration_days) || 4;
+      const freshBudget =
+        costParam > 0 ? Math.round((costParam * freshDays * 2) / 100) * 100 : Number(form.budget_inr) || 45000;
+      const freshInterests = catParam && INTERESTS.includes(catParam) ? [catParam] : form.interests;
       runGenerate({
         starting_location: form.starting_location,
         destination: destParam.trim() || null,
-        budget_inr: Number(form.budget_inr),
-        num_travelers: Number(form.num_travelers),
-        duration_days: Number(form.duration_days),
+        budget_inr: freshBudget,
+        num_travelers: Number(form.num_travelers) || 2,
+        duration_days: freshDays,
         region_preference: 'BOTH',
-        interests: catParam && INTERESTS.includes(catParam) ? [catParam] : form.interests,
+        interests: freshInterests,
       });
     }
-  }, [autoParam, destParam, catParam]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoParam, destParam, catParam, daysParam, costParam]);
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -782,7 +792,7 @@ export default function ItineraryPlannerPage() {
             <input
               type="number"
               min="5000"
-              step="2500"
+              step="any"
               value={form.budget_inr}
               onChange={(e) => setForm({ ...form, budget_inr: Number(e.target.value) })}
               className="input-field"

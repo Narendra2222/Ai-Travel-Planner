@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -28,17 +30,23 @@ public class TripService {
     private final ItineraryItemRepository itineraryRepository;
     private final DestinationRepository destinationRepository;
     private final UserRepository userRepository;
+    private final GeocodingService geocodingService;
+    private final DestinationImageService destinationImageService;
 
     public TripService(
             TripRepository tripRepository,
             ItineraryItemRepository itineraryRepository,
             DestinationRepository destinationRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            GeocodingService geocodingService,
+            DestinationImageService destinationImageService
     ) {
         this.tripRepository = tripRepository;
         this.itineraryRepository = itineraryRepository;
         this.destinationRepository = destinationRepository;
         this.userRepository = userRepository;
+        this.geocodingService = geocodingService;
+        this.destinationImageService = destinationImageService;
     }
 
     private User requireUser(String email) {
@@ -81,13 +89,9 @@ public class TripService {
             throw new IllegalArgumentException("End date cannot be before start date.");
         }
         User user = requireUser(email);
-        Destination dest = destinationRepository.search(req.destinationName().trim(), null)
-                .stream()
-                .filter(d -> d.getName().equalsIgnoreCase(req.destinationName().trim()))
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Destination not found in catalog: " + req.destinationName()
-                ));
+        String cleanDestName = req.destinationName().trim();
+        Destination dest = destinationRepository.findFirstByNameIgnoreCase(cleanDestName)
+                .orElseGet(() -> createCatalogEntryForCustomTrip(cleanDestName, req));
 
         Trip trip = new Trip();
         trip.setUser(user);
@@ -99,18 +103,22 @@ public class TripService {
         trip.setNumTravelers(req.numTravelers());
         trip.setPlannedBudget(req.plannedBudget());
         trip.setTransportMode(req.transportMode());
-        trip.setWeatherSummary(req.weatherSummary());
+        trip.setWeatherSummary(req.weatherSummary() != null && req.weatherSummary().length() > 255
+                ? req.weatherSummary().substring(0, 255)
+                : req.weatherSummary());
         trip.setStatus("PLANNED");
         trip.setNotes(req.notes());
         Trip savedTrip = tripRepository.save(trip);
 
+        long totalDays = Math.max(1L, ChronoUnit.DAYS.between(req.startDate(), req.endDate()) + 1L);
         List<ItineraryItem> savedItems = new ArrayList<>();
         if (req.itineraryItems() != null) {
             int order = 1;
             for (TripDtos.ItineraryItemPayload p : req.itineraryItems()) {
+                int clampedDay = (int) Math.min(totalDays, Math.max(1, p.dayNumber()));
                 ItineraryItem item = new ItineraryItem();
                 item.setTrip(savedTrip);
-                item.setDayNumber(p.dayNumber());
+                item.setDayNumber(clampedDay);
                 item.setTimeSlot(p.timeSlot());
                 item.setActivityTitle(p.activityTitle());
                 item.setActivityDescription(p.activityDescription());
@@ -121,6 +129,61 @@ public class TripService {
             }
         }
         return TripDtos.TripResponse.from(savedTrip, savedItems);
+    }
+
+    private Destination createCatalogEntryForCustomTrip(String destName, TripDtos.CreateTripRequest req) {
+        String country = "International";
+        BigDecimal lat = BigDecimal.ZERO;
+        BigDecimal lon = BigDecimal.ZERO;
+        try {
+            List<GeocodingService.PlaceResult> hits = geocodingService.searchWorldwide(destName);
+            if (!hits.isEmpty()) {
+                GeocodingService.PlaceResult hit = hits.get(0);
+                if (hit.country() != null && !hit.country().isBlank()) {
+                    country = hit.country().trim().length() <= 100
+                            ? hit.country().trim()
+                            : hit.country().trim().substring(0, 100);
+                }
+                if (Double.isFinite(hit.latitude()) && Double.isFinite(hit.longitude())) {
+                    lat = BigDecimal.valueOf(hit.latitude()).setScale(6, RoundingMode.HALF_UP);
+                    lon = BigDecimal.valueOf(hit.longitude()).setScale(6, RoundingMode.HALF_UP);
+                }
+            }
+        } catch (Exception ignored) {
+            // Safe fallback lets custom trips save even when geocoding is temporarily unavailable
+        }
+
+        long days = Math.max(1L, ChronoUnit.DAYS.between(req.startDate(), req.endDate()) + 1L);
+        long travelers = Math.max(1L, req.numTravelers());
+        BigDecimal estDaily = req.plannedBudget()
+                .divide(BigDecimal.valueOf(days * travelers), 2, RoundingMode.HALF_UP);
+        if (estDaily.compareTo(new BigDecimal("500.00")) < 0) {
+            estDaily = new BigDecimal("3500.00");
+        }
+        if (estDaily.compareTo(new BigDecimal("99999999.99")) > 0) {
+            estDaily = new BigDecimal("99999999.99");
+        }
+
+        Destination d = new Destination();
+        d.setName(destName.length() <= 120 ? destName : destName.substring(0, 120));
+        d.setCountry(country);
+        d.setCategory("Culture");
+        d.setBestSeason("Oct-Mar");
+        d.setClimateType("Moderate");
+        d.setDescription("Custom destination added from a saved VoyageAI itinerary for " + destName + ".");
+        d.setAvgDailyCost(estDaily);
+        d.setIdealDurationDays((int) Math.min(30, days));
+        d.setLatitude(lat);
+        d.setLongitude(lon);
+        d.setRating(new BigDecimal("4.50"));
+        d.setPopularityScore(new BigDecimal("70.00"));
+        d.setDomestic(country.equalsIgnoreCase("India"));
+        try {
+            destinationImageService.findImageUrl(d.getName(), country)
+                    .filter(u -> u.length() <= 500)
+                    .ifPresent(d::setImageUrl);
+        } catch (Exception ignored) {}
+        return destinationRepository.save(d);
     }
 
     @Transactional

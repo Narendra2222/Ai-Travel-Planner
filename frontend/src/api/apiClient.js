@@ -89,8 +89,12 @@ apiClient.interceptors.response.use(
   (response) => {
     const method = (response.config?.method || 'get').toLowerCase();
     const url = response.config?.url || '';
-    if (method !== 'get' && (url.includes('/destinations') || url.includes('/trips'))) {
-      clearApiCache(url.includes('/destinations') ? '/destinations' : '');
+    if (
+      method !== 'get' &&
+      (url.includes('/destinations') || url.includes('/saved-destinations') || url.includes('/trips'))
+    ) {
+      clearApiCache('/destinations');
+      clearApiCache('/analytics/live');
     }
     return response;
   },
@@ -112,7 +116,15 @@ apiClient.interceptors.response.use(
         ? 'Unable to reach the travel service right now. Please make sure the server is running and try again.'
         : error.message || 'Something went wrong. Please try again.');
     const message = fieldDetails ? `${baseMessage} (${fieldDetails})` : baseMessage;
-    return Promise.reject(new Error(message));
+    const err = new Error(message);
+    err.status = error.response?.status;
+    err.response = error.response;
+    if (error.response?.status === 401 && error.config?.headers?.Authorization) {
+      try {
+        window.dispatchEvent(new CustomEvent('voyageai:unauthorized'));
+      } catch {}
+    }
+    return Promise.reject(err);
   }
 );
 

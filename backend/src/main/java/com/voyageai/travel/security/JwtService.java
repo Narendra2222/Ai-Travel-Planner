@@ -30,6 +30,9 @@ public class JwtService {
             @Value("${app.jwt.secret:}") String configuredSecret,
             @Value("${app.jwt.expiration-ms:86400000}") long expirationMs
     ) {
+        if (expirationMs <= 0) {
+            throw new IllegalStateException("app.jwt.expiration-ms must be greater than zero.");
+        }
         this.expirationMs = expirationMs;
         this.signingKey = buildSigningKey(configuredSecret);
     }

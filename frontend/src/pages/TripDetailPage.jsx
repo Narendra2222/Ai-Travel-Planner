@@ -39,6 +39,7 @@ import {
   formatTripDate,
   getTripDurationDays,
 } from '../components/SavedTripCard';
+import { toLocalISO } from '../utils/dateUtils';
 import apiClient from '../api/apiClient';
 
 const EXPENSE_META = {
@@ -120,21 +121,29 @@ export default function TripDetailPage() {
     category: 'Food',
     description: '',
     amount: '',
-    expenseDate: new Date().toISOString().slice(0, 10),
+    expenseDate: toLocalISO(),
     paymentMethod: 'UPI',
   });
   const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [savingExpense, setSavingExpense] = useState(false);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
     setError('');
+    setSuccess('');
+    setActiveDay('all');
+    setEditing(searchParams.get('edit') === '1');
+    setEditingExpenseId(null);
+    setConfirmDeleteTrip(false);
+    setConfirmDeleteExpId(null);
     Promise.all([
       apiClient.get(`/trips/${tripId}`),
       apiClient.get(`/trips/${tripId}/expenses`),
       apiClient.get('/destinations').catch(() => ({ data: [] })),
     ])
       .then(([tRes, eRes, dRes]) => {
+        if (!active) return;
         setTrip(tRes.data);
         setTripForm({
           title: tRes.data.title,
@@ -150,8 +159,16 @@ export default function TripDetailPage() {
         setExpenses(Array.isArray(eRes.data) ? eRes.data : []);
         setCatalog(Array.isArray(dRes.data) ? dRes.data : []);
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId]);
 
   const handleUpdateTrip = async (e) => {
@@ -216,7 +233,7 @@ export default function TripDetailPage() {
         category: 'Food',
         description: '',
         amount: '',
-        expenseDate: new Date().toISOString().slice(0, 10),
+        expenseDate: toLocalISO(),
         paymentMethod: 'UPI',
       });
     } catch (err) {
@@ -241,6 +258,10 @@ export default function TripDetailPage() {
     try {
       await apiClient.delete(`/trips/${tripId}/expenses/${id}`);
       setExpenses((prev) => prev.filter((x) => x.id !== id));
+      if (editingExpenseId === id) {
+        setEditingExpenseId(null);
+        setExpForm({ category: 'Food', description: '', amount: '', expenseDate: toLocalISO(), paymentMethod: 'UPI' });
+      }
       setSuccess('Expense removed.');
     } catch (err) {
       setError(err.message);
@@ -592,7 +613,7 @@ export default function TripDetailPage() {
                   <input
                     type="number"
                     min="0"
-                    step="500"
+                    step="any"
                     value={tripForm.plannedBudget}
                     onChange={(e) => setTripForm({ ...tripForm, plannedBudget: e.target.value })}
                     className="input-field text-base sm:text-sm"
@@ -1001,7 +1022,8 @@ export default function TripDetailPage() {
               />
               <input
                 type="number"
-                min="1"
+                min="0.01"
+                step="0.01"
                 placeholder="Amount (₹)"
                 value={expForm.amount}
                 onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })}
@@ -1050,7 +1072,7 @@ export default function TripDetailPage() {
                         category: 'Food',
                         description: '',
                         amount: '',
-                        expenseDate: new Date().toISOString().slice(0, 10),
+                        expenseDate: toLocalISO(),
                         paymentMethod: 'UPI',
                       });
                     }}

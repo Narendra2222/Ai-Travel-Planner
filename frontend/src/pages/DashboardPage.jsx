@@ -9,10 +9,7 @@ import {
   MessageSquare,
   MapPin,
   ArrowRight,
-  Pencil,
-  Trash2,
   Compass,
-  Users,
   PlaneTakeoff,
   AlertCircle,
   RefreshCw,
@@ -21,19 +18,14 @@ import {
   Sun,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
+import PlaceImage from '../components/PlaceImage';
 import SavedDestinationCard from '../components/SavedDestinationCard';
 import SavedTripCard from '../components/SavedTripCard';
 import apiClient from '../api/apiClient';
+import { toLocalISO } from '../utils/dateUtils';
 import { useAuth } from '../context/AuthContext';
 
 const EXPENSE_COLORS = ['#0D5C54', '#0F172A', '#D97706', '#64748B', '#CBD5E1', '#E11D48'];
-
-const STATUS_BADGES = {
-  PLANNED: 'bg-[#EAF4F2] text-[#0D5C54] border-[#D2E7E3]',
-  ONGOING: 'bg-[#EAF4F2] text-[#09423C] border-[#D2E7E3]',
-  COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
-  CANCELLED: 'bg-[#FAF9F6] text-[#57534E] border-[#E8E4DC]',
-};
 
 function formatCurrency(val) {
   const num = Number(val) || 0;
@@ -52,26 +44,6 @@ function formatDayMonth(iso) {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
-
-function SafeImage({ src, alt, className, fallbackClassName = 'h-6 w-6' }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0F172A] text-white/70">
-        <MapPin className={fallbackClassName} />
-      </div>
-    );
-  }
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={className}
-    />
-  );
 }
 
 function EmptyTripsIllustration() {
@@ -196,7 +168,7 @@ export default function DashboardPage() {
     [savedPlaces]
   );
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = toLocalISO();
 
   // Derived real statistics (zero fake numbers)
   const stats = useMemo(() => {
@@ -764,11 +736,13 @@ export default function DashboardPage() {
                       className="group flex flex-col overflow-hidden rounded-xl border border-[#E8E4DC] bg-white shadow-card transition duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-card-hover"
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F172A]">
-                        <SafeImage
+                        <PlaceImage
                           src={dest.imageUrl}
+                          name={dest.name}
+                          country={dest.country || ''}
                           alt={dest.name}
-                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                          fallbackClassName="h-7 w-7"
+                          aspectClass="h-full w-full"
+                          imgClassName="transition duration-300 group-hover:scale-105"
                         />
                         <span className="absolute left-2.5 top-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#0F172A] shadow-sm">
                           {dest.category}

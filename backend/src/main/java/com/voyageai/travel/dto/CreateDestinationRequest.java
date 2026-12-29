@@ -27,10 +27,13 @@ public record CreateDestinationRequest(
         String climateType,
 
         @NotBlank(message = "Description is required.")
+        @Size(max = 65535)
         String description,
 
         @NotNull
         @DecimalMin("0.00")
+        @DecimalMax("99999999.99")
+        @Digits(integer = 8, fraction = 2)
         BigDecimal avgDailyCost,
 
         @NotNull
@@ -50,10 +53,12 @@ public record CreateDestinationRequest(
 
         @DecimalMin("0.0")
         @DecimalMax("5.0")
+        @Digits(integer = 1, fraction = 2)
         BigDecimal rating,
 
         @DecimalMin("0.0")
         @DecimalMax("100.0")
+        @Digits(integer = 3, fraction = 2)
         BigDecimal popularityScore,
 
         Boolean domestic,

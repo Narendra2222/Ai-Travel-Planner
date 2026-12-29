@@ -29,18 +29,27 @@ export default function ProfilePage() {
   const [undoItem, setUndoItem] = useState(null);
 
   useEffect(() => {
+    let active = true;
     Promise.all([
       apiClient.get('/saved-destinations'),
       apiClient.get('/trips'),
       apiClient.get('/destinations').catch(() => ({ data: [] })),
     ])
       .then(([savedRes, tripsRes, destRes]) => {
+        if (!active) return;
         setSaved(Array.isArray(savedRes.data) ? savedRes.data : []);
         setTrips(Array.isArray(tripsRes.data) ? tripsRes.data : []);
         setCatalog(Array.isArray(destRes.data) ? destRes.data : []);
       })
-      .catch((err) => setError(err.message || 'Unable to load your profile data.'))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (active) setError(err.message || 'Unable to load your profile data.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleRemoveSaved = async (dest) => {

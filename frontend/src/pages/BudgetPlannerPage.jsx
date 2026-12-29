@@ -6,6 +6,7 @@ import DashboardLayout from '../components/DashboardLayout';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { readDraft, writeDraft } from '../hooks/usePersistedState';
+import { toLocalISO } from '../utils/dateUtils';
 
 const COLORS = ['#0D5C54', '#0F172A', '#D97706', '#64748B', '#CBD5E1'];
 
@@ -40,32 +41,52 @@ export default function BudgetPlannerPage() {
     category: 'Food',
     description: '',
     amount: '',
-    expenseDate: new Date().toISOString().slice(0, 10),
+    expenseDate: toLocalISO(),
   });
   const [expMsg, setExpMsg] = useState('');
   const [expErr, setExpErr] = useState('');
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) {
+      setTrips([]);
+      setTripId('');
+      setExpenses([]);
+      setEditingExpenseId(null);
+      setConfirmDeleteId(null);
+      return;
+    }
+    let active = true;
     apiClient
       .get('/trips')
       .then(({ data }) => {
+        if (!active) return;
         const list = Array.isArray(data) ? data : [];
         setTrips(list);
-        if (list.length > 0) setTripId(String(list[0].id));
+        setTripId((prev) => (prev && list.some((t) => String(t.id) === prev) ? prev : list[0] ? String(list[0].id) : ''));
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [isAuthenticated]);
 
   useEffect(() => {
+    setEditingExpenseId(null);
+    setConfirmDeleteId(null);
     if (!isAuthenticated || !tripId) {
       setExpenses([]);
       return;
     }
+    let active = true;
     apiClient
       .get(`/trips/${tripId}/expenses`)
-      .then(({ data }) => setExpenses(Array.isArray(data) ? data : []))
+      .then(({ data }) => {
+        if (active) setExpenses(Array.isArray(data) ? data : []);
+      })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [isAuthenticated, tripId]);
 
   const update = (key) => (e) => {
@@ -145,7 +166,7 @@ export default function BudgetPlannerPage() {
         category: 'Food',
         description: '',
         amount: '',
-        expenseDate: new Date().toISOString().slice(0, 10),
+        expenseDate: toLocalISO(),
       });
     } catch (err) {
       setExpErr(err.message || 'Could not save this expense. Please try again.');
@@ -169,6 +190,10 @@ export default function BudgetPlannerPage() {
     try {
       await apiClient.delete(`/trips/${tripId}/expenses/${expenseId}`);
       setExpenses((prev) => prev.filter((x) => x.id !== expenseId));
+      if (editingExpenseId === expenseId) {
+        setEditingExpenseId(null);
+        setNewExp({ category: 'Food', description: '', amount: '', expenseDate: toLocalISO() });
+      }
       setConfirmDeleteId(null);
       setExpMsg('Expense removed.');
     } catch (err) {
@@ -393,7 +418,8 @@ export default function BudgetPlannerPage() {
               />
               <input
                 type="number"
-                min="1"
+                min="0.01"
+                step="0.01"
                 placeholder="Amount (₹)"
                 value={newExp.amount}
                 onChange={(e) => setNewExp({ ...newExp, amount: e.target.value })}
@@ -421,7 +447,7 @@ export default function BudgetPlannerPage() {
                         category: 'Food',
                         description: '',
                         amount: '',
-                        expenseDate: new Date().toISOString().slice(0, 10),
+                        expenseDate: toLocalISO(),
                       });
                     }}
                     className="btn-secondary px-2.5"

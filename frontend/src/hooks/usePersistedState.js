@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Safely persists small JSON UI drafts in localStorage (scoped by userId when signed in)
@@ -92,11 +92,14 @@ export function removeDraft(name, userId) {
 
 export function usePersistedState(name, initialValue, userId) {
   const key = buildDraftKey(name, userId);
+  const loadedKeyRef = useRef(key);
 
   const [state, setState] = useState(() => readDraft(name, userId, typeof initialValue === 'function' ? initialValue() : initialValue));
 
-  // Reload scoped draft if user signs in / switches account
+  // Reload scoped draft if user signs in / switches account without overwriting the new user's key
   useEffect(() => {
+    if (loadedKeyRef.current === key) return;
+    loadedKeyRef.current = key;
     const next = readDraft(name, userId, undefined);
     if (next !== undefined) {
       setState(next);
@@ -107,8 +110,9 @@ export function usePersistedState(name, initialValue, userId) {
   }, [key]);
 
   useEffect(() => {
+    if (loadedKeyRef.current !== key) return;
     writeDraft(name, userId, state);
-  }, [name, userId, state]);
+  }, [key, name, userId, state]);
 
   const clear = useCallback(() => {
     removeDraft(name, userId);

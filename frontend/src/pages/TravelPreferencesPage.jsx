@@ -36,9 +36,11 @@ export default function TravelPreferencesPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
     apiClient
       .get('/preferences')
       .then((res) => {
+        if (!active) return;
         if (res.status === 200 && res.data) {
           const d = res.data;
           setPrefs({
@@ -56,8 +58,15 @@ export default function TravelPreferencesPage() {
           });
         }
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const toggleInterest = (interest) => {

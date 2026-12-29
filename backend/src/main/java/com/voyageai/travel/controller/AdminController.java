@@ -121,7 +121,10 @@ public class AdminController {
         }
 
         GeocodingService.PlaceResult hit = hits.get(0);
-        String name = (q.contains(",") || q.length() > 60) && hit.name() != null && !hit.name().isBlank()
+        if (!Double.isFinite(hit.latitude()) || !Double.isFinite(hit.longitude())) {
+            throw new IllegalArgumentException("Could not determine valid GPS coordinates for: " + q);
+        }
+        String name = (hit.name() != null && !hit.name().isBlank() && hit.name().trim().length() <= 120)
                 ? hit.name().trim()
                 : capitalize(q);
         name = clamp(name, 120);
@@ -207,7 +210,6 @@ public class AdminController {
      * (or refreshes all when ?force=true).
      */
     @PostMapping("/destinations/fill-images")
-    @Transactional
     public Map<String, Object> fillMissingImages(@RequestParam(defaultValue = "false") boolean force) {
         List<Destination> all = destinationRepository.findAll();
         int checked = 0;
@@ -298,6 +300,9 @@ public class AdminController {
                 .orElseThrow(() -> new ResourceNotFoundException("Destination not found with id: " + id));
         String cleanName = req.name().trim();
         String cleanCountry = req.country().trim();
+        if (destinationRepository.existsByNameIgnoreCaseAndCountryIgnoreCaseAndIdNot(cleanName, cleanCountry, id)) {
+            throw new ConflictException("Another destination already exists: " + cleanName + ", " + cleanCountry);
+        }
         d.setName(clamp(cleanName, 120));
         d.setStateOrRegion(req.stateOrRegion() != null && !req.stateOrRegion().isBlank() ? clamp(req.stateOrRegion().trim(), 120) : null);
         d.setCountry(clamp(cleanCountry, 100));
@@ -312,8 +317,16 @@ public class AdminController {
         if (req.rating() != null) d.setRating(req.rating());
         if (req.popularityScore() != null) d.setPopularityScore(req.popularityScore());
         d.setDomestic(req.domestic() != null ? req.domestic() : cleanCountry.equalsIgnoreCase("India"));
-        String safeImg = sanitizeManualImageUrl(req.imageUrl());
-        d.setImageUrl(safeImg);
+        if (req.imageUrl() != null && !req.imageUrl().isBlank()) {
+            String safeImg = sanitizeManualImageUrl(req.imageUrl());
+            if (safeImg != null) {
+                d.setImageUrl(safeImg);
+            }
+        } else if (d.getImageUrl() == null || d.getImageUrl().isBlank()) {
+            destinationImageService.findImageUrl(cleanName, cleanCountry)
+                    .filter(u -> u.length() <= 500)
+                    .ifPresent(d::setImageUrl);
+        }
         d.setTags(req.tags() != null && !req.tags().isBlank() ? clamp(req.tags().trim(), 255) : null);
         return DestinationDto.from(destinationRepository.save(d));
     }
@@ -331,8 +344,10 @@ public class AdminController {
     private String sanitizeManualImageUrl(String raw) {
         if (raw == null || raw.isBlank()) return null;
         String trimmed = raw.trim();
-        int qIdx = trimmed.indexOf("?utm_source=");
-        if (qIdx > 0) trimmed = trimmed.substring(0, qIdx);
+        if (trimmed.contains("utm_")) {
+            trimmed = trimmed.replaceAll("([?&])utm_[^=&]*=[^&]*&?", "$1")
+                    .replaceAll("[?&]$", "");
+        }
         if (!(trimmed.startsWith("https://") || trimmed.startsWith("http://"))) return null;
         return trimmed.length() <= 500 ? trimmed : null;
     }

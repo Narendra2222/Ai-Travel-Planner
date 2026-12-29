@@ -214,13 +214,18 @@ export default function ChatbotPage() {
     typeof window !== 'undefined' &&
     Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
-  // Reload user-scoped history when account changes
+  // Reload user-scoped history unconditionally when account changes (prevents cross-account leak)
   useEffect(() => {
     const loaded = loadThreads(userId);
     setThreads(loaded);
-    if (!autoParam && loaded.length > 0 && !activeThreadId) {
+    setError('');
+    setInput('');
+    if (!autoParam && loaded.length > 0) {
       setActiveThreadId(loaded[0].id);
       setMessages(loaded[0].messages || []);
+    } else if (!autoParam) {
+      setActiveThreadId(null);
+      setMessages([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -315,7 +320,7 @@ export default function ChatbotPage() {
         payload.longitude = activeGps.lon;
       }
       if (destParam && isFresh) {
-        payload.destination_hint = destParam;
+        payload.destination_hint = destParam.slice(0, 120);
       }
       const { data } = await aiClient.post('/api/ai/chat', payload, { timeout: 60000 });
       const withReply = [
@@ -346,7 +351,7 @@ export default function ChatbotPage() {
         if (autoAsk) {
           sendMessageText(
             'Best places to visit near me right now with weather and directions',
-            messages,
+            [],
             nextGps
           );
         }
@@ -391,16 +396,27 @@ export default function ChatbotPage() {
   };
 
   useEffect(() => {
+    autoSent.current = false;
+  }, [destParam, briefPrompt]);
+
+  useEffect(() => {
+    let active = true;
     aiClient
       .get('/api/ai/status')
       .then(({ data }) => {
+        if (!active) return;
         setAiStatus(data);
         if (data.configured && autoParam && briefPrompt && !autoSent.current) {
           autoSent.current = true;
           sendMessageText(briefPrompt, []);
         }
       })
-      .catch(() => setAiStatus(null));
+      .catch(() => {
+        if (active) setAiStatus(null);
+      });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoParam, briefPrompt]);
 

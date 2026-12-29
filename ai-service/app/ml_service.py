@@ -14,7 +14,7 @@ REPORTS_DIR = ROOT / "reports"
 
 
 class RecommendRequest(BaseModel):
-    budget_inr: float = Field(default=40000, gt=0)
+    budget_inr: float = Field(default=40000, gt=0, le=1e9, allow_inf_nan=False)
     num_travelers: int = Field(default=2, ge=1, le=50)
     duration_days: int = Field(default=5, ge=1, le=90)
     region_preference: str = Field(default="BOTH")  # DOMESTIC, INTERNATIONAL, BOTH
@@ -22,7 +22,7 @@ class RecommendRequest(BaseModel):
     transport_mode: str = Field(default="Flight")
     accommodation_tier: str = Field(default="Mid-Range")
     season: str = Field(default="Winter")
-    top_n: int = Field(default=6, ge=1, le=20)
+    top_n: int = Field(default=6, ge=1, le=100)
     liked_destinations: List[str] = Field(default_factory=list)
 
 
@@ -123,7 +123,7 @@ class MLRecommendationService:
             cat_lower = str(row["category"]).lower()
             interest_match = 1.0 if (not norm_interests or cat_lower in norm_interests) else 0.35
 
-            if seed_items and name in sim_matrix.columns:
+            if seed_items and name in sim_matrix.columns and name in sim_matrix.index:
                 cf_raw = float(np.mean([sim_matrix.loc[name, s] for s in seed_items]))
                 cf_score = float(np.clip(cf_raw, 0.0, 1.0))
             else:

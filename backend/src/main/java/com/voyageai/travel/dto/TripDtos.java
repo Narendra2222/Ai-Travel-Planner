@@ -16,7 +16,7 @@ public class TripDtos {
             @NotBlank @Size(max = 180) String activityTitle,
             String activityDescription,
             @Size(max = 150) String locationName,
-            @DecimalMin("0.00") BigDecimal estimatedCost
+            @DecimalMin("0.00") @DecimalMax("99999999.99") @Digits(integer = 8, fraction = 2) BigDecimal estimatedCost
     ) {}
 
     public record CreateTripRequest(
@@ -26,11 +26,11 @@ public class TripDtos {
             @NotNull LocalDate startDate,
             @NotNull LocalDate endDate,
             @NotNull @Min(1) @Max(50) Integer numTravelers,
-            @NotNull @DecimalMin("0.00") BigDecimal plannedBudget,
+            @NotNull @DecimalMin("0.00") @DecimalMax("9999999999.99") @Digits(integer = 10, fraction = 2) BigDecimal plannedBudget,
             @Size(max = 60) String transportMode,
             @Size(max = 255) String weatherSummary,
             String notes,
-            @Valid List<ItineraryItemPayload> itineraryItems
+            @Valid @Size(max = 100) List<ItineraryItemPayload> itineraryItems
     ) {}
 
     public record UpdateTripRequest(
@@ -39,7 +39,7 @@ public class TripDtos {
             @NotNull LocalDate startDate,
             @NotNull LocalDate endDate,
             @NotNull @Min(1) @Max(50) Integer numTravelers,
-            @NotNull @DecimalMin("0.00") BigDecimal plannedBudget,
+            @NotNull @DecimalMin("0.00") @DecimalMax("9999999999.99") @Digits(integer = 10, fraction = 2) BigDecimal plannedBudget,
             @Size(max = 60) String transportMode,
             @Size(max = 30) String status,
             String notes

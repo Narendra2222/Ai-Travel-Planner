@@ -32,6 +32,9 @@ public class SavedDestinationController {
             @RequestBody(required = false) Map<String, String> body
     ) {
         String notes = body != null ? body.get("notes") : null;
+        if (notes != null && notes.length() > 255) {
+            notes = notes.substring(0, 255);
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(workspaceService.saveDestination(authentication.getName(), destinationId, notes));
     }

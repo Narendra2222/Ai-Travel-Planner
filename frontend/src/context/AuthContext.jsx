@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import apiClient from '../api/apiClient';
+import apiClient, { clearApiCache } from '../api/apiClient';
 
 const AuthContext = createContext(null);
 
@@ -30,6 +30,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    clearApiCache();
   }, []);
 
   const login = useCallback(
@@ -75,7 +76,7 @@ export function AuthProvider({ children }) {
         }
       })
       .catch((err) => {
-        if (active && err.message?.toLowerCase().includes('authentication')) {
+        if (active && (err.status === 401 || err.status === 403)) {
           logout();
         }
       });
@@ -85,15 +86,26 @@ export function AuthProvider({ children }) {
   }, [token, logout]);
 
   useEffect(() => {
+    const onUnauthorized = () => logout();
     const onStorage = (e) => {
-      if (e.key === TOKEN_KEY && !e.newValue) {
-        setToken(null);
-        setUser(null);
+      if (e.key === TOKEN_KEY) {
+        setToken(e.newValue || null);
+        if (!e.newValue) setUser(null);
+      } else if (e.key === USER_KEY) {
+        try {
+          setUser(e.newValue ? JSON.parse(e.newValue) : null);
+        } catch {
+          setUser(null);
+        }
       }
     };
+    window.addEventListener('voyageai:unauthorized', onUnauthorized);
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+    return () => {
+      window.removeEventListener('voyageai:unauthorized', onUnauthorized);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [logout]);
 
   return (
     <AuthContext.Provider

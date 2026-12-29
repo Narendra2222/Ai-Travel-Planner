@@ -259,7 +259,7 @@ public class GeocodingService {
                 double lat = n.path("lat").asDouble(0.0);
                 double lon = n.path("lon").asDouble(0.0);
                 String type = n.path("type").asText("place");
-                if (!displayName.isBlank()) {
+                if (!displayName.isBlank() && !(lat == 0.0 && lon == 0.0)) {
                     results.add(new PlaceResult(displayName, shortName, country, lat, lon, type, null, 0));
                 }
             }

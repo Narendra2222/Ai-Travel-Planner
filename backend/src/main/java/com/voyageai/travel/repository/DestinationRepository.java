@@ -26,4 +26,8 @@ public interface DestinationRepository extends JpaRepository<Destination, Long> 
     List<String> findDistinctCategories();
 
     boolean existsByNameIgnoreCaseAndCountryIgnoreCase(String name, String country);
+
+    boolean existsByNameIgnoreCaseAndCountryIgnoreCaseAndIdNot(String name, String country, Long id);
+
+    java.util.Optional<Destination> findFirstByNameIgnoreCase(String name);
 }

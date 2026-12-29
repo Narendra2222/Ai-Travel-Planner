@@ -89,16 +89,18 @@ export function deleteThread(userId, threadId) {
   return next;
 }
 
+import { toLocalISO } from './dateUtils';
+
 export function groupThreadsByDate(threads) {
   const now = new Date();
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayStr = toLocalISO(now);
   const yest = new Date(now);
   yest.setDate(now.getDate() - 1);
-  const yestStr = yest.toISOString().slice(0, 10);
+  const yestStr = toLocalISO(yest);
 
   const groups = { Today: [], Yesterday: [], Earlier: [] };
   (threads || []).forEach((t) => {
-    const d = (t.updatedAt || '').slice(0, 10);
+    const d = t.updatedAt ? toLocalISO(new Date(t.updatedAt)) : '';
     if (d === todayStr) groups.Today.push(t);
     else if (d === yestStr) groups.Yesterday.push(t);
     else groups.Earlier.push(t);

@@ -47,7 +47,11 @@ export function useCountUp(target, active, duration = 1100) {
 
   useEffect(() => {
     const numericTarget = Number(target) || 0;
-    if (!active || numericTarget <= 0) return;
+    if (numericTarget <= 0) {
+      setValue(0);
+      return;
+    }
+    if (!active) return;
     if (prefersReducedMotion()) {
       setValue(numericTarget);
       return;

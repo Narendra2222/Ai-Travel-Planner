@@ -29,6 +29,8 @@ function FitRouteBounds({ points }) {
  * Compact inline Leaflet map displaying a single day's numbered stops (1 -> 2 -> 3)
  * and its Geoapify road polyline (or straight-line dashed fallback).
  */
+import { isValidCoord } from '../utils/dateUtils';
+
 export default function DayRouteMap({ items = [], route = null, dayNumber = 1 }) {
   const pins = useMemo(
     () =>
@@ -39,7 +41,7 @@ export default function DayRouteMap({ items = [], route = null, dayNumber = 1 })
           lat: Number(it.latitude),
           lon: Number(it.longitude),
         }))
-        .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon)),
+        .filter((p) => isValidCoord(p.latitude, p.longitude)),
     [items]
   );
 
@@ -68,7 +70,6 @@ export default function DayRouteMap({ items = [], route = null, dayNumber = 1 })
           zoom={12}
           scrollWheelZoom={false}
           dragging={true}
-          tap={false}
           className="z-0 h-full w-full"
         >
           <TileLayer
@@ -95,6 +96,9 @@ export default function DayRouteMap({ items = [], route = null, dayNumber = 1 })
                     <img
                       src={p.imageUrl}
                       alt={p.locationName || p.activityTitle}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                       className="h-20 w-full rounded-lg object-cover"
                     />
                   )}

@@ -197,10 +197,9 @@ public class DestinationImageService {
     private String sanitizeImageUrl(String url) {
         if (url == null) return null;
         String trimmed = url.trim();
-        // Strip noisy Wikimedia utm query params so URLs stay well within the 500-char DB column
-        int qIdx = trimmed.indexOf("?utm_source=");
-        if (qIdx > 0) {
-            trimmed = trimmed.substring(0, qIdx);
+        if (trimmed.contains("utm_")) {
+            trimmed = trimmed.replaceAll("([?&])utm_[^=&]*=[^&]*&?", "$1")
+                    .replaceAll("[?&]$", "");
         }
         return trimmed.length() <= 500 ? trimmed : null;
     }
