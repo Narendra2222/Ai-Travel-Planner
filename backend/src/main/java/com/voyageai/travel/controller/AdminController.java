@@ -121,8 +121,11 @@ public class AdminController {
         }
 
         GeocodingService.PlaceResult hit = hits.get(0);
-        String name = q.length() <= 60 ? capitalize(q) : hit.name();
-        String country = (hit.country() != null && !hit.country().isBlank()) ? hit.country().trim() : "International";
+        String name = (q.contains(",") || q.length() > 60) && hit.name() != null && !hit.name().isBlank()
+                ? hit.name().trim()
+                : capitalize(q);
+        name = clamp(name, 120);
+        String country = (hit.country() != null && !hit.country().isBlank()) ? clamp(hit.country().trim(), 100) : "International";
 
         if (destinationRepository.existsByNameIgnoreCaseAndCountryIgnoreCase(name, country)) {
             throw new ConflictException("Destination already exists: " + name + ", " + country);
@@ -177,12 +180,12 @@ public class AdminController {
         }
 
         Destination d = new Destination();
-        d.setName(name);
-        d.setCountry(country);
-        d.setCategory(category);
-        d.setBestSeason(bestSeason);
-        d.setClimateType(climate);
-        d.setDescription(description);
+        d.setName(clamp(name, 120));
+        d.setCountry(clamp(country, 100));
+        d.setCategory(clamp(category, 60));
+        d.setBestSeason(clamp(bestSeason, 60));
+        d.setClimateType(clamp(climate, 60));
+        d.setDescription(clamp(description, 1000));
         d.setAvgDailyCost(avgDailyCost);
         d.setIdealDurationDays(idealDays);
         d.setLatitude(BigDecimal.valueOf(hit.latitude()).setScale(6, java.math.RoundingMode.HALF_UP));
@@ -190,8 +193,10 @@ public class AdminController {
         d.setRating(new BigDecimal("4.60"));
         d.setPopularityScore(new BigDecimal("82.00"));
         d.setDomestic(country.equalsIgnoreCase("India"));
-        d.setTags(tags);
-        destinationImageService.findImageUrl(name, country).ifPresent(d::setImageUrl);
+        d.setTags(clamp(tags, 255));
+        destinationImageService.findImageUrl(name, country)
+                .filter(u -> u.length() <= 500)
+                .ifPresent(d::setImageUrl);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(DestinationDto.from(destinationRepository.save(d)));
@@ -259,22 +264,29 @@ public class AdminController {
         }
 
         Destination d = new Destination();
-        d.setName(cleanName);
-        d.setStateOrRegion(req.stateOrRegion() != null ? req.stateOrRegion().trim() : null);
-        d.setCountry(cleanCountry);
-        d.setCategory(req.category().trim());
-        d.setBestSeason(req.bestSeason().trim());
-        d.setClimateType(req.climateType() != null ? req.climateType().trim() : null);
+        d.setName(clamp(cleanName, 120));
+        d.setStateOrRegion(req.stateOrRegion() != null && !req.stateOrRegion().isBlank() ? clamp(req.stateOrRegion().trim(), 120) : null);
+        d.setCountry(clamp(cleanCountry, 100));
+        d.setCategory(clamp(req.category().trim(), 60));
+        d.setBestSeason(clamp(req.bestSeason().trim(), 60));
+        d.setClimateType(req.climateType() != null && !req.climateType().isBlank() ? clamp(req.climateType().trim(), 60) : null);
         d.setDescription(req.description().trim());
         d.setAvgDailyCost(req.avgDailyCost());
         d.setIdealDurationDays(req.idealDurationDays());
-        d.setLatitude(req.latitude());
-        d.setLongitude(req.longitude());
+        d.setLatitude(req.latitude().setScale(6, java.math.RoundingMode.HALF_UP));
+        d.setLongitude(req.longitude().setScale(6, java.math.RoundingMode.HALF_UP));
         d.setRating(req.rating() != null ? req.rating() : new BigDecimal("4.50"));
         d.setPopularityScore(req.popularityScore() != null ? req.popularityScore() : new BigDecimal("75.00"));
         d.setDomestic(req.domestic() != null ? req.domestic() : cleanCountry.equalsIgnoreCase("India"));
-        d.setImageUrl(req.imageUrl() != null && !req.imageUrl().isBlank() ? req.imageUrl().trim() : null);
-        d.setTags(req.tags() != null ? req.tags().trim() : null);
+        String safeImg = sanitizeManualImageUrl(req.imageUrl());
+        if (safeImg != null) {
+            d.setImageUrl(safeImg);
+        } else {
+            destinationImageService.findImageUrl(cleanName, cleanCountry)
+                    .filter(u -> u.length() <= 500)
+                    .ifPresent(d::setImageUrl);
+        }
+        d.setTags(req.tags() != null && !req.tags().isBlank() ? clamp(req.tags().trim(), 255) : null);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(DestinationDto.from(destinationRepository.save(d)));
     }
@@ -286,22 +298,23 @@ public class AdminController {
                 .orElseThrow(() -> new ResourceNotFoundException("Destination not found with id: " + id));
         String cleanName = req.name().trim();
         String cleanCountry = req.country().trim();
-        d.setName(cleanName);
-        d.setStateOrRegion(req.stateOrRegion() != null ? req.stateOrRegion().trim() : null);
-        d.setCountry(cleanCountry);
-        d.setCategory(req.category().trim());
-        d.setBestSeason(req.bestSeason().trim());
-        d.setClimateType(req.climateType() != null ? req.climateType().trim() : null);
+        d.setName(clamp(cleanName, 120));
+        d.setStateOrRegion(req.stateOrRegion() != null && !req.stateOrRegion().isBlank() ? clamp(req.stateOrRegion().trim(), 120) : null);
+        d.setCountry(clamp(cleanCountry, 100));
+        d.setCategory(clamp(req.category().trim(), 60));
+        d.setBestSeason(clamp(req.bestSeason().trim(), 60));
+        d.setClimateType(req.climateType() != null && !req.climateType().isBlank() ? clamp(req.climateType().trim(), 60) : null);
         d.setDescription(req.description().trim());
         d.setAvgDailyCost(req.avgDailyCost());
         d.setIdealDurationDays(req.idealDurationDays());
-        d.setLatitude(req.latitude());
-        d.setLongitude(req.longitude());
+        d.setLatitude(req.latitude().setScale(6, java.math.RoundingMode.HALF_UP));
+        d.setLongitude(req.longitude().setScale(6, java.math.RoundingMode.HALF_UP));
         if (req.rating() != null) d.setRating(req.rating());
         if (req.popularityScore() != null) d.setPopularityScore(req.popularityScore());
         d.setDomestic(req.domestic() != null ? req.domestic() : cleanCountry.equalsIgnoreCase("India"));
-        d.setImageUrl(req.imageUrl() != null && !req.imageUrl().isBlank() ? req.imageUrl().trim() : null);
-        d.setTags(req.tags() != null ? req.tags().trim() : null);
+        String safeImg = sanitizeManualImageUrl(req.imageUrl());
+        d.setImageUrl(safeImg);
+        d.setTags(req.tags() != null && !req.tags().isBlank() ? clamp(req.tags().trim(), 255) : null);
         return DestinationDto.from(destinationRepository.save(d));
     }
 
@@ -313,6 +326,20 @@ public class AdminController {
         }
         destinationRepository.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private String sanitizeManualImageUrl(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String trimmed = raw.trim();
+        int qIdx = trimmed.indexOf("?utm_source=");
+        if (qIdx > 0) trimmed = trimmed.substring(0, qIdx);
+        if (!(trimmed.startsWith("https://") || trimmed.startsWith("http://"))) return null;
+        return trimmed.length() <= 500 ? trimmed : null;
+    }
+
+    private String clamp(String value, int maxLen) {
+        if (value == null) return null;
+        return value.length() <= maxLen ? value : value.substring(0, maxLen).trim();
     }
 
     private String capitalize(String s) {

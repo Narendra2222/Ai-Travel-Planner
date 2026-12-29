@@ -98,12 +98,20 @@ apiClient.interceptors.response.use(
     if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
       return Promise.reject(error);
     }
-    const message =
+    const validationErrors = error.response?.data?.validationErrors;
+    const fieldDetails =
+      validationErrors && typeof validationErrors === 'object'
+        ? Object.entries(validationErrors)
+            .map(([field, msg]) => `${field}: ${msg}`)
+            .join(' · ')
+        : '';
+    const baseMessage =
       error.response?.data?.message ||
       error.response?.data?.error ||
       (error.code === 'ERR_NETWORK'
         ? 'Unable to reach the travel service right now. Please make sure the server is running and try again.'
         : error.message || 'Something went wrong. Please try again.');
+    const message = fieldDetails ? `${baseMessage} (${fieldDetails})` : baseMessage;
     return Promise.reject(new Error(message));
   }
 );

@@ -21,6 +21,7 @@ import {
   Sun,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
+import SavedDestinationCard from '../components/SavedDestinationCard';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 
@@ -918,89 +919,71 @@ export default function DashboardPage() {
             </section>
           )}
 
-          {/* 5. Saved Destinations (Separate real-data section) */}
-          <section className="card">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          {/* 5. Saved Destinations (Clean Photo-First Editorial Grid) */}
+          <section className="card min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-4">
               <div>
-                <h2 className="font-display text-base font-bold text-[#0F172A]">
+                <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#0F172A]">
+                  <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
                   Saved Destinations
+                  <span className="rounded-full bg-[#FAF9F6] px-2.5 py-0.5 text-xs font-semibold text-[#57534E] ring-1 ring-[#E8E4DC]">
+                    {savedPlaces.length}
+                  </span>
                 </h2>
-                <p className="text-xs text-[#57534E]">
+                <p className="mt-0.5 text-xs text-[#57534E]">
                   Places you&apos;ve bookmarked for future itineraries
                 </p>
               </div>
               <Link
-                to="/destinations"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C54] hover:underline"
+                to="/profile"
+                className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-3.5 py-1.5 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3]"
               >
-                Explore more <ChevronRight className="h-3.5 w-3.5" />
+                View all <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
             {savedPlaces.length === 0 ? (
-              <div className="flex flex-col items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] px-4 py-5 text-center sm:flex-row sm:text-left">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
+              <div className="mt-4 flex flex-col items-center justify-between gap-3 rounded-2xl border border-dashed border-[#D3CDC2] bg-[#FAF9F6] px-5 py-7 text-center sm:flex-row sm:text-left">
+                <div className="flex flex-col items-center gap-3 sm:flex-row">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
                     <Heart className="h-5 w-5" />
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-[#0F172A]">No saved destinations yet</p>
+                    <p className="text-sm font-bold text-[#0F172A]">No saved destinations yet</p>
                     <p className="text-xs text-[#57534E]">
                       Tap the heart icon on any place to keep your wishlist handy here.
                     </p>
                   </div>
                 </div>
-                <Link to="/destinations" className="btn-secondary h-9 shrink-0 px-4 text-xs">
+                <Link to="/destinations" className="btn-primary h-9 shrink-0 px-5 py-0 text-xs">
                   Browse Places
                 </Link>
               </div>
             ) : (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {savedPlaces.slice(0, 8).map((item) => {
-                  const d = item.destination;
-                  if (!d) return null;
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-center gap-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6]/60 p-2.5 transition hover:border-slate-300 hover:bg-white"
-                    >
-                      <Link
-                        to={`/destinations?q=${encodeURIComponent(d.name)}`}
-                        className="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-[#0F172A]"
-                      >
-                        <SafeImage
-                          src={d.imageUrl}
-                          alt={d.name}
-                          className="h-full w-full object-cover"
-                          fallbackClassName="h-4 w-4"
-                        />
-                      </Link>
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          to={`/destinations?q=${encodeURIComponent(d.name)}`}
-                          className="block truncate text-xs font-bold text-[#0F172A] hover:text-[#0D5C54]"
-                        >
-                          {d.name}
-                        </Link>
-                        <p className="truncate text-[11px] text-[#57534E]">{d.country}</p>
-                        {d.avgDailyCost != null && (
-                          <p className="mt-0.5 text-[11px] font-semibold text-[#0D5C54]">
-                            {formatCurrency(d.avgDailyCost)}/day
-                          </p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleFavorite(d)}
-                        title="Remove from saved"
-                        aria-label={`Remove ${d.name} from saved`}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50"
-                      >
-                        <Heart className="h-3.5 w-3.5 fill-rose-500" />
-                      </button>
-                    </div>
-                  );
-                })}
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {savedPlaces.slice(0, 8).map((item) => (
+                  <SavedDestinationCard
+                    key={item.id}
+                    destination={item.destination}
+                    onRemove={handleToggleFavorite}
+                    onAskAi={(d) =>
+                      navigate(
+                        `/chatbot?dest=${encodeURIComponent(d.name)}&country=${encodeURIComponent(d.country || '')}&category=${encodeURIComponent(d.category || '')}&auto=1`
+                      )
+                    }
+                    onPlanTrip={(d) => {
+                      const params = new URLSearchParams({
+                        dest: d.name,
+                        category: d.category || '',
+                        days: String(d.idealDurationDays || 4),
+                        cost: String(d.avgDailyCost || 3500),
+                        season: d.bestSeason || '',
+                        auto: '1',
+                      });
+                      navigate(`/itinerary?${params.toString()}`);
+                    }}
+                  />
+                ))}
               </div>
             )}
           </section>

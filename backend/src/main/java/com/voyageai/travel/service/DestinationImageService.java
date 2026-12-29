@@ -72,9 +72,9 @@ public class DestinationImageService {
 
         // 3. Free default: Wikipedia / Wikimedia pageimages (zero key needed)
         Optional<String> wiki = fetchFromWikipediaSearch(cleanName, cleanCountry);
-        if (wiki.isPresent()) return wiki;
+        if (wiki.isPresent()) return wiki.map(this::sanitizeImageUrl).filter(this::isUsableUrl);
 
-        return fetchFromWikipediaSummary(cleanName);
+        return fetchFromWikipediaSummary(cleanName).map(this::sanitizeImageUrl).filter(this::isUsableUrl);
     }
 
     private Optional<String> fetchFromPexels(String name, String country) {
@@ -93,7 +93,8 @@ public class DestinationImageService {
                     .retrieve()
                     .body(JsonNode.class);
             String url = root != null ? root.path("photos").path(0).path("src").path("large").asText("") : "";
-            return isUsableUrl(url) ? Optional.of(url) : Optional.empty();
+            String cleanUrl = sanitizeImageUrl(url);
+        return isUsableUrl(cleanUrl) ? Optional.of(cleanUrl) : Optional.empty();
         } catch (Exception ex) {
             log.warn("Pexels photo lookup failed for '{}': {}", name, ex.getMessage());
             return Optional.empty();
@@ -116,7 +117,8 @@ public class DestinationImageService {
                     .retrieve()
                     .body(JsonNode.class);
             String url = root != null ? root.path("results").path(0).path("urls").path("regular").asText("") : "";
-            return isUsableUrl(url) ? Optional.of(url) : Optional.empty();
+            String cleanUrl = sanitizeImageUrl(url);
+        return isUsableUrl(cleanUrl) ? Optional.of(cleanUrl) : Optional.empty();
         } catch (Exception ex) {
             log.warn("Unsplash photo lookup failed for '{}': {}", name, ex.getMessage());
             return Optional.empty();
@@ -192,8 +194,19 @@ public class DestinationImageService {
         }
     }
 
+    private String sanitizeImageUrl(String url) {
+        if (url == null) return null;
+        String trimmed = url.trim();
+        // Strip noisy Wikimedia utm query params so URLs stay well within the 500-char DB column
+        int qIdx = trimmed.indexOf("?utm_source=");
+        if (qIdx > 0) {
+            trimmed = trimmed.substring(0, qIdx);
+        }
+        return trimmed.length() <= 500 ? trimmed : null;
+    }
+
     private boolean isUsableUrl(String url) {
-        if (url == null || url.isBlank() || !(url.startsWith("https://") || url.startsWith("http://"))) {
+        if (url == null || url.isBlank() || url.length() > 500 || !(url.startsWith("https://") || url.startsWith("http://"))) {
             return false;
         }
         String lower = url.toLowerCase(Locale.ROOT);

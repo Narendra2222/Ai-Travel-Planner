@@ -21,6 +21,7 @@ import {
   ImagePlus,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
+import PlaceImage from '../components/PlaceImage';
 import apiClient from '../api/apiClient';
 
 const EMPTY_DEST = {
@@ -56,6 +57,7 @@ export default function AdminDashboardPage() {
   const [quickAdding, setQuickAdding] = useState(false);
   const [fillingPhotos, setFillingPhotos] = useState(false);
   const [fetchingPhotoId, setFetchingPhotoId] = useState(null);
+  const [catalogSearch, setCatalogSearch] = useState('');
 
   const handleFillMissingPhotos = async () => {
     setFillingPhotos(true);
@@ -159,17 +161,64 @@ export default function AdminDashboardPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setError('');
     setSuccess('');
+
+    const cleanName = form.name.trim();
+    const cleanCountry = form.country.trim();
+    const cleanSeason = form.bestSeason.trim();
+    const cleanDesc = form.description.trim();
+    const lat = Number(form.latitude);
+    const lon = Number(form.longitude);
+    const cost = Number(form.avgDailyCost);
+    const days = Number(form.idealDurationDays);
+    const cleanImage = form.imageUrl.trim();
+
+    if (!cleanName || !cleanCountry || !cleanSeason || !cleanDesc) {
+      setError('Please fill in Name, Country, Best Season, and Description.');
+      return;
+    }
+    if (!Number.isFinite(cost) || cost < 0) {
+      setError('Average daily cost must be ₹0 or greater.');
+      return;
+    }
+    if (!Number.isFinite(days) || days < 1 || days > 60) {
+      setError('Ideal days must be between 1 and 60.');
+      return;
+    }
+    if (form.latitude === '' || !Number.isFinite(lat) || lat < -90 || lat > 90) {
+      setError('Latitude must be a number between -90 and 90 (try clicking Auto-fill GPS).');
+      return;
+    }
+    if (form.longitude === '' || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+      setError('Longitude must be a number between -180 and 180 (try clicking Auto-fill GPS).');
+      return;
+    }
+    if (cleanImage) {
+      if (!/^https?:\/\/.+/i.test(cleanImage)) {
+        setError('Image URL must start with http:// or https:// — or leave it blank to auto-fetch a real photo.');
+        return;
+      }
+      if (cleanImage.length > 500) {
+        setError('Image URL is too long (max 500 characters). Leave blank to auto-fetch a shorter photo URL.');
+        return;
+      }
+    }
+
+    setSaving(true);
     const payload = {
       ...form,
-      avgDailyCost: Number(form.avgDailyCost),
-      idealDurationDays: Number(form.idealDurationDays),
-      latitude: Number(form.latitude),
-      longitude: Number(form.longitude),
-      rating: Number(form.rating),
-      popularityScore: Number(form.popularityScore),
+      name: cleanName,
+      country: cleanCountry,
+      bestSeason: cleanSeason,
+      description: cleanDesc,
+      imageUrl: cleanImage || null,
+      avgDailyCost: cost,
+      idealDurationDays: Math.round(days),
+      latitude: Number(lat.toFixed(6)),
+      longitude: Number(lon.toFixed(6)),
+      rating: Number(form.rating) || 4.5,
+      popularityScore: Number(form.popularityScore) || 75,
     };
     try {
       if (editingId) {
@@ -178,7 +227,10 @@ export default function AdminDashboardPage() {
         setEditingId(null);
       } else {
         const { data } = await apiClient.post('/admin/destinations', payload);
-        setSuccess(`Added "${data.name}, ${data.country}"!`);
+        setSuccess(
+          `Added "${data.name}, ${data.country}"` +
+            (data.imageUrl ? ' with a real photo!' : '!')
+        );
       }
       setForm(EMPTY_DEST);
       loadAll();
@@ -315,7 +367,7 @@ export default function AdminDashboardPage() {
               {editingId ? `Update Destination (#${editingId})` : 'Add New Destination'}
             </h2>
             <p className="text-xs text-slate-500">
-              Enter a name & click Auto-fill GPS to fetch coordinates from OpenStreetMap automatically.
+              Enter a name and click Auto-fill GPS to fetch coordinates automatically.
             </p>
           </div>
           <div className="flex gap-2">
@@ -387,8 +439,10 @@ export default function AdminDashboardPage() {
             <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="input-field" required />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Image URL (optional)</label>
-            <input type="url" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} className="input-field" />
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Image URL (optional — leave blank to auto-fetch a real photo)
+            </label>
+            <input type="url" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} placeholder="https://... (max 500 chars)" className="input-field" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">Tags (comma-separated)</label>
@@ -417,34 +471,47 @@ export default function AdminDashboardPage() {
                 : 'Every destination has a photo attached.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleFillMissingPhotos}
-            disabled={fillingPhotos}
-            className="btn-secondary w-full justify-center sm:w-auto"
-          >
-            {fillingPhotos ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-            {fillingPhotos ? 'Finding Photos...' : 'Fill Missing Photos'}
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              value={catalogSearch}
+              onChange={(e) => setCatalogSearch(e.target.value)}
+              placeholder="Filter catalog..."
+              aria-label="Filter destination catalog"
+              className="input-field h-9 min-h-[36px] py-0 text-xs sm:w-52"
+            />
+            <button
+              type="button"
+              onClick={handleFillMissingPhotos}
+              disabled={fillingPhotos}
+              className="btn-secondary w-full justify-center whitespace-nowrap sm:w-auto"
+            >
+              {fillingPhotos ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+              {fillingPhotos ? 'Finding Photos...' : 'Fill Missing Photos'}
+            </button>
+          </div>
         </div>
 
         {/* Mobile card list */}
         <ul className="mt-4 space-y-3 md:hidden">
-          {destinations.map((d) => (
+          {destinations
+            .filter((d) =>
+              `${d.name || ''} ${d.country || ''} ${d.category || ''}`
+                .toLowerCase()
+                .includes(catalogSearch.trim().toLowerCase())
+            )
+            .map((d) => (
             <li key={d.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
               <div className="flex items-center gap-3">
-                {d.imageUrl ? (
-                  <img
+                <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200">
+                  <PlaceImage
                     src={d.imageUrl}
-                    alt={d.name}
-                    className="h-14 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
-                    loading="lazy"
+                    name={d.name}
+                    country={d.country}
+                    aspectClass="h-full w-full"
+                    compact
                   />
-                ) : (
-                  <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[10px] font-semibold text-slate-500">
-                    No photo
-                  </div>
-                )}
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-navy-900">{d.name}</p>
                   <p className="truncate text-xs text-slate-500">
@@ -512,21 +579,24 @@ export default function AdminDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {destinations.map((d) => (
+              {destinations
+                .filter((d) =>
+                  `${d.name || ''} ${d.country || ''} ${d.category || ''}`
+                    .toLowerCase()
+                    .includes(catalogSearch.trim().toLowerCase())
+                )
+                .map((d) => (
                 <tr key={d.id}>
                   <td className="py-2 pr-3">
-                    {d.imageUrl ? (
-                      <img
+                    <div className="h-9 w-14 overflow-hidden rounded-lg border border-slate-200">
+                      <PlaceImage
                         src={d.imageUrl}
-                        alt={d.name}
-                        className="h-9 w-14 rounded-lg object-cover border border-slate-200"
-                        loading="lazy"
+                        name={d.name}
+                        country={d.country}
+                        aspectClass="h-full w-full"
+                        compact
                       />
-                    ) : (
-                      <div className="flex h-9 w-14 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-semibold text-slate-400">
-                        None
-                      </div>
-                    )}
+                    </div>
                   </td>
                   <td className="py-2.5 font-semibold text-navy-900">{d.name}</td>
                   <td className="py-2.5 text-slate-600">{d.country}</td>
