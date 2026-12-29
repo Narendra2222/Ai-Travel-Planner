@@ -96,6 +96,22 @@ class NearbyPlacesRequest(BaseModel):
     category: Optional[str] = Field(default="", max_length=60)
 
 
+class RouteStop(BaseModel):
+    name: str = Field(..., min_length=1, max_length=180)
+    location_name: Optional[str] = Field(default=None, max_length=180)
+    time_slot: Optional[str] = Field(default=None, max_length=40)
+    latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+
+
+class RouteRequest(BaseModel):
+    city: str = Field(default="", max_length=120)
+    country: str = Field(default="", max_length=120)
+    origin_city: Optional[str] = Field(default=None, max_length=120)
+    stops: List[RouteStop] = Field(default_factory=list, max_length=20)
+    mode: str = Field(default="drive", pattern="^(drive|walk)$")
+
+
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     r = 6371.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -110,6 +126,7 @@ class AITravelAssistantService:
         self.ml_service = ml_service
         self._photo_cache: OrderedDict[str, Optional[str]] = OrderedDict()
         self._wiki_cache: OrderedDict[str, Optional[dict]] = OrderedDict()
+        self._geo_cache: OrderedDict[str, Optional[tuple[float, float, str]]] = OrderedDict()
         self._cache_lock = threading.Lock()
         self._wiki_local = threading.local()
 
@@ -827,6 +844,15 @@ class AITravelAssistantService:
         return os.getenv("GEOAPIFY_API_KEY", "").strip()
 
     async def _geocode_place(self, name: str) -> Optional[tuple[float, float, str]]:
+        cache_key = re.sub(r"\s+", " ", (name or "").strip().lower())
+        if not cache_key:
+            return None
+        with self._cache_lock:
+            if cache_key in self._geo_cache:
+                self._geo_cache.move_to_end(cache_key)
+                return self._geo_cache[cache_key]
+
+        result: Optional[tuple[float, float, str]] = None
         # 1. Primary: Geoapify Geocoding API when configured
         if self.geoapify_key:
             try:
@@ -845,24 +871,26 @@ class AITravelAssistantService:
                         hits = r.json().get("results") or []
                         if hits:
                             h = hits[0]
-                            return float(h["lat"]), float(h["lon"]), str(h.get("country") or "")
+                            result = (float(h["lat"]), float(h["lon"]), str(h.get("country") or ""))
             except Exception:
                 pass
         # 2. Fallback: OpenStreetMap Nominatim
-        try:
-            async with httpx.AsyncClient(timeout=6.0) as client:
-                r = await client.get(
-                    "https://nominatim.openstreetmap.org/search",
-                    params={"q": name, "format": "jsonv2", "addressdetails": "1", "limit": "1"},
-                    headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"},
-                )
-                if r.status_code == 200 and r.json():
-                    hit = r.json()[0]
-                    country = hit.get("address", {}).get("country", "")
-                    return float(hit["lat"]), float(hit["lon"]), country
-        except Exception:
-            return None
-        return None
+        if result is None:
+            try:
+                async with httpx.AsyncClient(timeout=6.0) as client:
+                    r = await client.get(
+                        "https://nominatim.openstreetmap.org/search",
+                        params={"q": name, "format": "jsonv2", "addressdetails": "1", "limit": "1"},
+                        headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"},
+                    )
+                    if r.status_code == 200 and r.json():
+                        hit = r.json()[0]
+                        country = hit.get("address", {}).get("country", "")
+                        result = (float(hit["lat"]), float(hit["lon"]), country)
+            except Exception:
+                result = None
+        self._lru_put(self._geo_cache, cache_key, result)
+        return result
 
     async def _fetch_real_places(
         self, lat: float, lon: float, category: str, limit: int = 24, radius_m: int = 20000
@@ -1344,8 +1372,31 @@ class AITravelAssistantService:
         hotels.sort(key=lambda x: x[0], reverse=True)
         return [h for _, h in hotels[:limit]]
 
-    async def _compute_day_route(self, items: List[dict]) -> Optional[dict]:
-        """Computes real road distance & drive time between a day's stops via Geoapify Routing API."""
+    def _build_leg(self, p_from: dict, p_to: dict, dist_km: float, duration_min: Optional[int], mode: str) -> dict:
+        gmode = "walking" if mode == "walk" else "driving"
+        lat1, lon1 = float(p_from["latitude"]), float(p_from["longitude"])
+        lat2, lon2 = float(p_to["latitude"]), float(p_to["longitude"])
+        air_km = round(haversine_km(lat1, lon1, lat2, lon2), 1)
+        return {
+            "from": p_from.get("locationName") or p_from.get("activityTitle") or p_from.get("name"),
+            "to": p_to.get("locationName") or p_to.get("activityTitle") or p_to.get("name"),
+            "from_lat": round(lat1, 6),
+            "from_lon": round(lon1, 6),
+            "to_lat": round(lat2, 6),
+            "to_lon": round(lon2, 6),
+            "distance_km": round(float(dist_km), 2),
+            "air_distance_km": air_km,
+            "duration_min": duration_min,
+            "google_maps_url": (
+                f"https://www.google.com/maps/dir/?api=1&origin={lat1},{lon1}&destination={lat2},{lon2}&travelmode={gmode}"
+            ),
+        }
+
+    async def _compute_day_route(self, items: List[dict], mode: str = "drive") -> Optional[dict]:
+        """Computes real road distance & travel time between a day's stops via Geoapify, OSRM, or Haversine."""
+        norm_mode = "walk" if mode == "walk" else "drive"
+        gmode = "walking" if norm_mode == "walk" else "driving"
+        osrm_profile = "foot" if norm_mode == "walk" else "driving"
         pts = [
             it for it in items
             if it.get("latitude") is not None and it.get("longitude") is not None
@@ -1353,17 +1404,16 @@ class AITravelAssistantService:
         if len(pts) < 2:
             return None
 
-        # Multi-stop Google Maps turn-by-turn directions URL
         origin = f"{pts[0]['latitude']},{pts[0]['longitude']}"
         destination = f"{pts[-1]['latitude']},{pts[-1]['longitude']}"
         middle = [f"{p['latitude']},{p['longitude']}" for p in pts[1:-1]]
         gmaps_url = (
-            f"https://www.google.com/maps/dir/?api=1&origin={origin}&destination={destination}&travelmode=driving"
+            f"https://www.google.com/maps/dir/?api=1&origin={origin}&destination={destination}&travelmode={gmode}"
         )
         if middle:
             gmaps_url += "&waypoints=" + "|".join(middle)
 
-        # 1. Primary: Geoapify Routing API for real road distance & duration
+        # 1. Primary: Geoapify Routing API
         if self.geoapify_key:
             try:
                 waypoints = "|".join(f"{p['latitude']},{p['longitude']}" for p in pts)
@@ -1372,7 +1422,7 @@ class AITravelAssistantService:
                         "https://api.geoapify.com/v1/routing",
                         params={
                             "waypoints": waypoints,
-                            "mode": "drive",
+                            "mode": norm_mode,
                             "apiKey": self.geoapify_key,
                         },
                     )
@@ -1388,16 +1438,19 @@ class AITravelAssistantService:
                             for idx, leg in enumerate(raw_legs):
                                 if idx + 1 >= len(pts):
                                     break
-                                legs.append({
-                                    "from": pts[idx].get("locationName") or pts[idx].get("activityTitle"),
-                                    "to": pts[idx + 1].get("locationName") or pts[idx + 1].get("activityTitle"),
-                                    "distance_km": round(float(leg.get("distance", 0)) / 1000.0, 1),
-                                    "duration_min": max(1, round(float(leg.get("time", 0)) / 60.0)),
-                                })
+                                legs.append(
+                                    self._build_leg(
+                                        pts[idx],
+                                        pts[idx + 1],
+                                        float(leg.get("distance", 0)) / 1000.0,
+                                        max(1, round(float(leg.get("time", 0)) / 60.0)),
+                                        norm_mode,
+                                    )
+                                )
                             return {
                                 "source": "geoapify_routing",
-                                "mode": "drive",
-                                "total_distance_km": round(float(dist_m) / 1000.0, 1),
+                                "mode": norm_mode,
+                                "total_distance_km": round(float(dist_m) / 1000.0, 2),
                                 "total_duration_min": max(1, round(float(time_s) / 60.0)),
                                 "legs": legs,
                                 "polyline": polyline or [[p["latitude"], p["longitude"]] for p in pts],
@@ -1406,7 +1459,47 @@ class AITravelAssistantService:
             except Exception:
                 pass
 
-        # 2. Honest fallback: Haversine straight-line distance estimate
+        # 2. Secondary: OSRM public routing for exact road geometry & distance
+        try:
+            coords_str = ";".join(f"{p['longitude']},{p['latitude']}" for p in pts)
+            async with httpx.AsyncClient(timeout=7.0) as client:
+                r = await client.get(
+                    f"https://router.project-osrm.org/route/v1/{osrm_profile}/{coords_str}",
+                    params={"overview": "full", "geometries": "geojson"},
+                    headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"},
+                )
+                if r.status_code == 200:
+                    routes = r.json().get("routes") or []
+                    if routes:
+                        rt = routes[0]
+                        polyline = _extract_polyline(rt.get("geometry"))
+                        raw_legs = rt.get("legs") or []
+                        legs = []
+                        for idx, leg in enumerate(raw_legs):
+                            if idx + 1 >= len(pts):
+                                break
+                            legs.append(
+                                self._build_leg(
+                                    pts[idx],
+                                    pts[idx + 1],
+                                    float(leg.get("distance", 0)) / 1000.0,
+                                    max(1, round(float(leg.get("duration", 0)) / 60.0)),
+                                    norm_mode,
+                                )
+                            )
+                        return {
+                            "source": "osrm_routing",
+                            "mode": norm_mode,
+                            "total_distance_km": round(float(rt.get("distance", 0)) / 1000.0, 2),
+                            "total_duration_min": max(1, round(float(rt.get("duration", 0)) / 60.0)),
+                            "legs": legs,
+                            "polyline": polyline or [[p["latitude"], p["longitude"]] for p in pts],
+                            "google_maps_url": gmaps_url,
+                        }
+        except Exception:
+            pass
+
+        # 3. Honest fallback: Haversine straight-line distance estimate
         total_km = 0.0
         legs = []
         for idx in range(len(pts) - 1):
@@ -1415,20 +1508,136 @@ class AITravelAssistantService:
                 pts[idx + 1]["latitude"], pts[idx + 1]["longitude"],
             )
             total_km += d_km
-            legs.append({
-                "from": pts[idx].get("locationName") or pts[idx].get("activityTitle"),
-                "to": pts[idx + 1].get("locationName") or pts[idx + 1]["activityTitle"],
-                "distance_km": round(d_km, 1),
-                "duration_min": None,
-            })
+            legs.append(self._build_leg(pts[idx], pts[idx + 1], d_km, None, norm_mode))
         return {
             "source": "haversine_estimate",
             "mode": "straight_line",
-            "total_distance_km": round(total_km, 1),
+            "total_distance_km": round(total_km, 2),
             "total_duration_min": None,
             "legs": legs,
             "polyline": [[p["latitude"], p["longitude"]] for p in pts],
             "google_maps_url": gmaps_url,
+        }
+
+    async def _compute_origin_route(
+        self, origin_city: str, dest_name: str, dest_lat: float, dest_lon: float
+    ) -> Optional[dict]:
+        """Computes exact origin-city -> destination distance, duration, and Google Maps directions URL."""
+        o_name = (origin_city or "").strip()
+        if not o_name or o_name.lower() == (dest_name or "").strip().lower():
+            return None
+        origin_geo = await self._geocode_place(o_name)
+        if not origin_geo:
+            return None
+        o_lat, o_lon, _ = origin_geo
+        air_km = round(haversine_km(o_lat, o_lon, dest_lat, dest_lon), 1)
+        gmaps_url = (
+            f"https://www.google.com/maps/dir/?api=1&origin={o_lat},{o_lon}&destination={dest_lat},{dest_lon}&travelmode=driving"
+        )
+        if air_km <= 3500:
+            route = await self._compute_day_route(
+                [
+                    {"locationName": o_name, "latitude": o_lat, "longitude": o_lon},
+                    {"locationName": dest_name, "latitude": dest_lat, "longitude": dest_lon},
+                ],
+                mode="drive",
+            )
+            if route:
+                return {
+                    "from": o_name,
+                    "to": dest_name,
+                    "origin_lat": round(o_lat, 6),
+                    "origin_lon": round(o_lon, 6),
+                    "dest_lat": round(dest_lat, 6),
+                    "dest_lon": round(dest_lon, 6),
+                    "distance_km": route["total_distance_km"],
+                    "duration_min": route["total_duration_min"],
+                    "air_distance_km": air_km,
+                    "source": route["source"],
+                    "mode": "drive" if route["source"] != "haversine_estimate" else "straight_line",
+                    "google_maps_url": route["google_maps_url"],
+                }
+        return {
+            "from": o_name,
+            "to": dest_name,
+            "origin_lat": round(o_lat, 6),
+            "origin_lon": round(o_lon, 6),
+            "dest_lat": round(dest_lat, 6),
+            "dest_lon": round(dest_lon, 6),
+            "distance_km": air_km,
+            "duration_min": None,
+            "air_distance_km": air_km,
+            "source": "haversine_estimate",
+            "mode": "flight_estimate" if air_km > 3500 else "straight_line",
+            "google_maps_url": gmaps_url,
+        }
+
+    async def compute_route(self, req: RouteRequest) -> dict:
+        """Resolves missing stop coordinates (cached) and returns exact road route + optional origin->destination route."""
+        city = (req.city or "").strip()
+        country = (req.country or "").strip()
+        center_geo = await self._geocode_place(f"{city}, {country}".strip(", ")) if city else None
+        c_lat, c_lon = (center_geo[0], center_geo[1]) if center_geo else (None, None)
+
+        resolved_stops = []
+        to_geocode = []
+        for idx, s in enumerate(req.stops):
+            entry = {
+                "index": idx,
+                "name": s.name,
+                "locationName": s.location_name or s.name,
+                "activityTitle": s.name,
+                "timeSlot": s.time_slot or "",
+                "latitude": s.latitude,
+                "longitude": s.longitude,
+            }
+            resolved_stops.append(entry)
+            if s.latitude is None or s.longitude is None:
+                base = (s.location_name or s.name).strip()
+                query = base if (city and city.lower() in base.lower()) else ", ".join(p for p in [base, city, country] if p)
+                to_geocode.append((entry, query))
+
+        if to_geocode:
+            geo_sem = asyncio.Semaphore(5)
+
+            async def _safe_geo(q: str):
+                async with geo_sem:
+                    return await self._geocode_place(q)
+
+            results = await asyncio.gather(*(_safe_geo(q) for _, q in to_geocode))
+            for (entry, _), geo in zip(to_geocode, results):
+                if geo:
+                    g_lat, g_lon, _ = geo
+                    if c_lat is None or c_lon is None or haversine_km(c_lat, c_lon, g_lat, g_lon) <= 80.0:
+                        entry["latitude"] = round(g_lat, 6)
+                        entry["longitude"] = round(g_lon, 6)
+
+        route_task = self._compute_day_route(resolved_stops, mode=req.mode)
+        origin_task = None
+        if req.origin_city:
+            target_lat, target_lon = c_lat, c_lon
+            if target_lat is None or target_lon is None:
+                first_ok = next((st for st in resolved_stops if st.get("latitude") is not None and st.get("longitude") is not None), None)
+                if first_ok:
+                    target_lat, target_lon = first_ok["latitude"], first_ok["longitude"]
+            if target_lat is not None and target_lon is not None:
+                origin_task = self._compute_origin_route(
+                    req.origin_city,
+                    city or (resolved_stops[0]["locationName"] if resolved_stops else ""),
+                    target_lat,
+                    target_lon,
+                )
+
+        if origin_task is not None:
+            route, origin_route = await asyncio.gather(route_task, origin_task)
+        else:
+            route = await route_task
+            origin_route = None
+
+        return {
+            "stops": resolved_stops,
+            "route": route,
+            "origin_route": origin_route,
         }
 
     async def generate_itinerary(self, req: ItineraryRequest) -> dict:
@@ -1879,7 +2088,14 @@ class AITravelAssistantService:
         all_items = [it for d in days for it in d["items"]]
         photo_task = asyncio.gather(*(_safe_photo(it) for it in all_items))
         wiki_task = asyncio.gather(*(_safe_wiki(it) for it in all_items))
-        routes, photos, wikis = await asyncio.gather(route_task, photo_task, wiki_task)
+        origin_route_task = (
+            self._compute_origin_route(req.starting_location, dest_name, lat, lon)
+            if (lat is not None and lon is not None and req.starting_location)
+            else asyncio.sleep(0, result=None)
+        )
+        routes, photos, wikis, origin_route = await asyncio.gather(
+            route_task, photo_task, wiki_task, origin_route_task
+        )
 
         for d, route_info in zip(days, routes):
             if route_info:
@@ -1901,6 +2117,8 @@ class AITravelAssistantService:
             "verified_places_count": len(real_places),
             "real_hotels": real_hotels,
             "destination": dest_name,
+            "starting_location": req.starting_location,
+            "origin_route": origin_route,
             "country": chosen["country"],
             "category": cat,
             "best_season": chosen["best_season"],

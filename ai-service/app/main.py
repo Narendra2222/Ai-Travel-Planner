@@ -26,6 +26,7 @@ _RATE_RULES: dict[str, int] = {
     "/api/ai/chat/stream": 25,
     "/api/ai/itinerary": 25,
     "/api/ai/nearby-places": 25,
+    "/api/ai/route": 45,
     "/api/ml/recommend": 30,
 }
 
@@ -39,6 +40,7 @@ from app.ai_service import (
     ChatRequest,
     ItineraryRequest,
     NearbyPlacesRequest,
+    RouteRequest,
 )
 from app.dl_service import DeepLearningImageService
 from app.ml_service import MLRecommendationService, RecommendRequest
@@ -253,3 +255,8 @@ async def generate_itinerary(req: ItineraryRequest):
 @app.post("/api/ai/nearby-places")
 async def nearby_places(req: NearbyPlacesRequest):
     return await ai_service.get_nearby_places(req)
+
+
+@app.post("/api/ai/route")
+async def compute_route(req: RouteRequest):
+    return await ai_service.compute_route(req)

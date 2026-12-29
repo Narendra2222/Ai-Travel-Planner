@@ -35,8 +35,12 @@ import {
   CloudRain,
   Shuffle,
   Clock,
+  Navigation,
+  ArrowRight,
+  Map as MapIcon,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
+import DayRouteMap from '../components/DayRouteMap';
 import PlaceImage from '../components/PlaceImage';
 import TripToolsPanel from '../components/TripToolsPanel';
 import {
@@ -47,6 +51,15 @@ import {
   getTripCountdownLabel,
 } from '../components/SavedTripCard';
 import { isValidCoord, toLocalISO } from '../utils/dateUtils';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsEmbedUrl,
+  buildGoogleMapsPlaceUrl,
+  fetchRoadRoute,
+  formatDistance,
+  formatDuration,
+  getRouteSourceLabel,
+} from '../utils/mapUtils';
 import { useCurrency } from '../context/CurrencyContext';
 import apiClient from '../api/apiClient';
 
@@ -194,6 +207,38 @@ export default function TripDetailPage() {
   const [savingStop, setSavingStop] = useState(false);
   const [editingStopId, setEditingStopId] = useState(null);
   const [busyStopId, setBusyStopId] = useState(null);
+  const [originRoute, setOriginRoute] = useState(null);
+  const [showOriginMap, setShowOriginMap] = useState(false);
+  const [dayRoutes, setDayRoutes] = useState({});
+  const [dayResolvedStops, setDayResolvedStops] = useState({});
+  const [selectedStopByDay, setSelectedStopByDay] = useState({});
+  const [selectedLegByDay, setSelectedLegByDay] = useState({});
+
+  useEffect(() => {
+    if (!trip?.startingLocation || !trip?.destinationName) {
+      setOriginRoute(null);
+      return;
+    }
+    if (trip.startingLocation.trim().toLowerCase() === trip.destinationName.trim().toLowerCase()) {
+      setOriginRoute(null);
+      return;
+    }
+    let active = true;
+    fetchRoadRoute({
+      city: trip.destinationName,
+      country: trip.country || '',
+      originCity: trip.startingLocation,
+      stops: [],
+      mode: 'drive',
+    })
+      .then((res) => {
+        if (active && res?.origin_route) setOriginRoute(res.origin_route);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [trip?.id, trip?.startingLocation, trip?.destinationName, trip?.country]);
 
   useEffect(() => {
     const lat = Number(trip?.latitude);
@@ -999,6 +1044,92 @@ export default function TripDetailPage() {
             </section>
           )}
 
+          {/* 5b. Journey Distance & Google Maps Route (From -> To Destination) */}
+          {trip.startingLocation &&
+            trip.destinationName &&
+            trip.startingLocation.trim().toLowerCase() !== trip.destinationName.trim().toLowerCase() && (
+              <section className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card print:hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3.5 sm:px-5">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A] sm:text-sm">
+                      <span className="text-[#57534E]">From</span>
+                      <span>{originRoute?.from || trip.startingLocation}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]" />
+                      <span>{originRoute?.to || trip.destinationName}</span>
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#57534E]">
+                      {originRoute ? (
+                        <>
+                          <strong className="text-[#0D5C54]">{formatDistance(originRoute.distance_km)}</strong>
+                          {originRoute.duration_min ? (
+                            <span>~{formatDuration(originRoute.duration_min)} drive</span>
+                          ) : null}
+                          {originRoute.source !== 'haversine_estimate' && originRoute.air_distance_km != null && (
+                            <span>Straight-line: {formatDistance(originRoute.air_distance_km)}</span>
+                          )}
+                          <span className="rounded-full bg-[#FAF9F6] px-2 py-0.5 text-[11px] font-medium ring-1 ring-[#E8E4DC]">
+                            {getRouteSourceLabel(originRoute.source, originRoute.mode)}
+                          </span>
+                        </>
+                      ) : (
+                        <span>Open directions to see exact road distance &amp; travel time</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowOriginMap((v) => !v)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54] hover:bg-[#D2E7E3]"
+                    >
+                      <MapIcon className="h-3.5 w-3.5" />
+                      {showOriginMap ? 'Hide Map' : 'Preview Google Maps'}
+                    </button>
+                    <a
+                      href={
+                        originRoute?.google_maps_url ||
+                        buildGoogleMapsDirectionsUrl(
+                          trip.startingLocation,
+                          isValidCoord(trip.latitude, trip.longitude)
+                            ? { latitude: trip.latitude, longitude: trip.longitude }
+                            : `${trip.destinationName}, ${trip.country || ''}`,
+                          'drive'
+                        )
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0D5C54] px-3 text-xs font-semibold text-white hover:bg-[#09423C]"
+                    >
+                      <Navigation className="h-3.5 w-3.5" /> Google Directions
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+                {showOriginMap && (
+                  <div className="h-60 w-full border-t border-[#E8E4DC] sm:h-72">
+                    <iframe
+                      title={`Route from ${trip.startingLocation} to ${trip.destinationName}`}
+                      src={buildGoogleMapsEmbedUrl({
+                        from: originRoute
+                          ? { latitude: originRoute.origin_lat, longitude: originRoute.origin_lon }
+                          : trip.startingLocation,
+                        to: originRoute
+                          ? { latitude: originRoute.dest_lat, longitude: originRoute.dest_lon }
+                          : isValidCoord(trip.latitude, trip.longitude)
+                            ? { latitude: trip.latitude, longitude: trip.longitude }
+                            : `${trip.destinationName}, ${trip.country || ''}`,
+                        mode: 'drive',
+                      })}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      className="h-full w-full border-0"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+              </section>
+            )}
+
           {/* 6. Modern Day-by-Day Itinerary */}
           <section className="min-w-0">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1165,6 +1296,10 @@ export default function TripDetailPage() {
                     (sum, x) => sum + (Number(x.estimatedCost) || 0),
                     0
                   );
+                  const activeRoute = dayRoutes[day] || null;
+                  const resolvedList = dayResolvedStops[day] || [];
+                  const selectedStopIdx = selectedStopByDay[day] ?? null;
+                  const selectedLegIdx = selectedLegByDay[day] ?? null;
                   return (
                     <article
                       key={day}
@@ -1198,23 +1333,64 @@ export default function TripDetailPage() {
                         </div>
                       </div>
 
-                      <ol className="relative mt-4 space-y-3">
+                      {/* Generated Day-Wise Google Maps & Route Map (auto-geocodes saved stops) */}
+                      <div className="print:hidden">
+                        <DayRouteMap
+                          items={items}
+                          route={activeRoute}
+                          dayNumber={day}
+                          city={trip.destinationName}
+                          country={trip.country || ''}
+                          originCity={trip.startingLocation || ''}
+                          originCoords={
+                            originRoute
+                              ? { latitude: originRoute.origin_lat, longitude: originRoute.origin_lon }
+                              : null
+                          }
+                          selectedIndex={selectedStopIdx}
+                          onSelectIndex={(idx) =>
+                            setSelectedStopByDay((prev) => ({ ...prev, [day]: idx }))
+                          }
+                          selectedLegIndex={selectedLegIdx}
+                          onSelectLegIndex={(legIdx) =>
+                            setSelectedLegByDay((prev) => ({ ...prev, [day]: legIdx }))
+                          }
+                          onRouteResolved={(rt, stops) => {
+                            if (rt) setDayRoutes((prev) => ({ ...prev, [day]: rt }));
+                            if (Array.isArray(stops)) {
+                              setDayResolvedStops((prev) => ({ ...prev, [day]: stops }));
+                            }
+                          }}
+                          autoFetchMissing={true}
+                        />
+                      </div>
+
+                      <ol className="relative mt-4">
                         {items.map((item, idx) => {
                           const slotMeta = getTimeSlotMeta(item.timeSlot);
                           const SlotIcon = slotMeta.Icon;
                           const isLast = idx === items.length - 1;
+                          const resolvedStop = resolvedList[idx];
+                          const stopLat = resolvedStop?.latitude ?? item.latitude;
+                          const stopLon = resolvedStop?.longitude ?? item.longitude;
+                          const leg = activeRoute?.legs?.[idx];
+                          const isSelected = selectedStopIdx === idx;
+                          const isLegSelected = selectedLegIdx === idx;
                           return (
                             <li key={item.id || idx} className="relative min-w-0">
-                              {!isLast && (
-                                <span
-                                  aria-hidden="true"
-                                  className="absolute bottom-[-14px] left-[44px] top-[76px] z-0 w-[2px] rounded-full bg-[#E8E4DC] sm:left-[54px] sm:top-[92px]"
-                                />
-                              )}
-
-                              <div className="relative z-10 flex min-w-0 gap-3 rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-3 transition hover:border-[#D2E7E3] hover:bg-white sm:gap-3.5 sm:p-3.5">
-                                {/* Landmark thumbnail */}
-                                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#0B3A36] sm:h-20 sm:w-20">
+                              <div
+                                onClick={() => {
+                                  setSelectedLegByDay((prev) => ({ ...prev, [day]: null }));
+                                  setSelectedStopByDay((prev) => ({ ...prev, [day]: isSelected ? null : idx }));
+                                }}
+                                className={`relative z-10 flex min-w-0 cursor-pointer gap-3 rounded-2xl border p-3 transition sm:gap-3.5 sm:p-3.5 ${
+                                  isSelected
+                                    ? 'border-[#D97706] bg-[#FEF3C7]/30 ring-2 ring-[#D97706]/25'
+                                    : 'border-[#E8E4DC]/80 bg-[#FAF9F6] hover:border-[#D2E7E3] hover:bg-white'
+                                }`}
+                              >
+                                {/* Landmark thumbnail with step number */}
+                                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#0B3A36] sm:h-20 sm:w-20">
                                   <PlaceImage
                                     name={item.locationName || item.activityTitle}
                                     country={`${trip.destinationName || ''} ${trip.country || ''}`.trim()}
@@ -1222,6 +1398,9 @@ export default function TripDetailPage() {
                                     aspectClass="h-full w-full"
                                     compact
                                   />
+                                  <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D5C54] text-[11px] font-bold text-white shadow">
+                                    {idx + 1}
+                                  </span>
                                 </div>
 
                                 <div className="min-w-0 flex-1">
@@ -1249,15 +1428,32 @@ export default function TripDetailPage() {
                                   )}
 
                                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedLegByDay((prev) => ({ ...prev, [day]: null }));
+                                        setSelectedStopByDay((prev) => ({ ...prev, [day]: idx }));
+                                      }}
+                                      className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition print:hidden ${
+                                        isSelected
+                                          ? 'border-[#D97706] bg-[#D97706] text-white'
+                                          : 'border-[#D2E7E3] bg-[#EAF4F2] text-[#0D5C54] hover:bg-[#D2E7E3]'
+                                      }`}
+                                    >
+                                      <Navigation className="h-3 w-3 shrink-0" />
+                                      {isSelected ? 'Pinned' : 'Pin & Distance'}
+                                    </button>
                                     {item.locationName && (
                                       <a
-                                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                          item.locationName
-                                            .toLowerCase()
-                                            .includes((trip.destinationName || '').toLowerCase())
-                                            ? `${item.locationName}, ${trip.country || ''}`
-                                            : `${item.locationName}, ${trip.destinationName || ''}, ${trip.country || ''}`
-                                        )}`}
+                                        href={buildGoogleMapsPlaceUrl(
+                                          item.locationName,
+                                          stopLat,
+                                          stopLon,
+                                          trip.destinationName || '',
+                                          trip.country || ''
+                                        )}
+                                        onClick={(e) => e.stopPropagation()}
                                         target="_blank"
                                         rel="noreferrer"
                                         className="inline-flex min-h-[30px] max-w-full items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
@@ -1268,7 +1464,10 @@ export default function TripDetailPage() {
                                       </a>
                                     )}
                                     {item.id && (
-                                      <div className="ml-auto flex items-center gap-1 print:hidden">
+                                      <div
+                                        className="ml-auto flex items-center gap-1 print:hidden"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
                                         {hasRainRisk && /park|beach|garden|lake|trek|hill|walk|fort|outdoor|sunset|view/i.test(`${item.activityTitle} ${item.activityDescription || ''}`) && (
                                           <button
                                             type="button"
@@ -1335,6 +1534,48 @@ export default function TripDetailPage() {
                                   </div>
                                 </div>
                               </div>
+
+                              {/* Clickable distance connector between stops */}
+                              {!isLast && (
+                                <div className="relative flex min-w-0 flex-wrap items-center gap-1.5 py-2 pl-10 sm:pl-12">
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute bottom-0 left-[44px] top-0 w-0.5 bg-[#D2E7E3] sm:left-[54px]"
+                                  />
+                                  {leg ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedStopByDay((prev) => ({ ...prev, [day]: null }));
+                                          setSelectedLegByDay((prev) => ({ ...prev, [day]: isLegSelected ? null : idx }));
+                                        }}
+                                        className={`relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold shadow-sm transition ${
+                                          isLegSelected
+                                            ? 'border-[#0F172A] bg-[#0F172A] text-white'
+                                            : 'border-[#D2E7E3] bg-white text-[#0D5C54] hover:border-[#0D5C54] hover:bg-[#EAF4F2]'
+                                        }`}
+                                      >
+                                        <Navigation className="h-3 w-3 shrink-0" />
+                                        <span className="truncate">
+                                          {idx + 1}→{idx + 2}: {formatDistance(leg.distance_km)}
+                                          {leg.duration_min ? ` · ~${formatDuration(leg.duration_min)}` : ' (est.)'}
+                                        </span>
+                                      </button>
+                                      <a
+                                        href={leg.google_maps_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="relative z-10 inline-flex items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2 py-0.5 text-[11px] font-medium text-[#57534E] hover:border-[#0D5C54]/40 hover:text-[#0D5C54] print:hidden"
+                                      >
+                                        Directions <ExternalLink className="h-2.5 w-2.5" />
+                                      </a>
+                                    </>
+                                  ) : (
+                                    <span className="h-2" />
+                                  )}
+                                </div>
+                              )}
                             </li>
                           );
                         })}

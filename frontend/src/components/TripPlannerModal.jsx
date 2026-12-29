@@ -19,10 +19,19 @@ import {
   Sunset,
   ArrowRight,
   Hotel,
+  Navigation,
+  Map as MapIcon,
 } from 'lucide-react';
+import DayRouteMap from './DayRouteMap';
 import aiClient from '../api/aiClient';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsPlaceUrl,
+  formatDistance,
+  formatDuration,
+} from '../utils/mapUtils';
 
 const MONTH_MAP = {
   jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
@@ -74,6 +83,8 @@ export default function TripPlannerModal({
   const [error, setError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
   const [savedTripId, setSavedTripId] = useState(null);
+  const [expandedMapDay, setExpandedMapDay] = useState(1);
+  const [selectedStopByDay, setSelectedStopByDay] = useState({});
 
   const genReqRef = useRef(0);
 
@@ -456,12 +467,36 @@ export default function TripPlannerModal({
           </div>
 
           <div className="mt-4 space-y-3">
+            {plan?.origin_route && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2]/70 px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#0F172A]">
+                  <span>{plan.origin_route.from}</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#0D5C54]" />
+                  <span>{plan.origin_route.to}</span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#0D5C54]">
+                    {formatDistance(plan.origin_route.distance_km)}
+                    {plan.origin_route.duration_min ? ` · ~${formatDuration(plan.origin_route.duration_min)}` : ''}
+                  </span>
+                </div>
+                <a
+                  href={plan.origin_route.google_maps_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#0D5C54] hover:underline"
+                >
+                  <Navigation className="h-3 w-3" /> Google Directions <ExternalLink className="h-2.5 w-2.5" />
+                </a>
+              </div>
+            )}
+
             {plan?.days?.length > 0 ? (
               plan.days.map((day) => {
                 const dayNum = day.day ?? day.day_number;
                 const routeUrl = day.route?.google_maps_url || day.route_summary?.maps_url;
                 const routeKm = day.route?.total_distance_km ?? day.route_summary?.total_distance_km;
                 const routeMin = day.route?.total_duration_min;
+                const isMapOpen = expandedMapDay === dayNum;
+                const selectedIdx = selectedStopByDay[dayNum] ?? null;
                 return (
                   <div
                     key={dayNum}
@@ -472,89 +507,161 @@ export default function TripPlannerModal({
                         Day {dayNum}
                         {day.theme ? ` — ${day.theme}` : ''}
                       </h4>
-                      {routeUrl && (
-                        <a
-                          href={routeUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3]"
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedMapDay(isMapOpen ? null : dayNum)}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                            isMapOpen
+                              ? 'bg-[#0F172A] text-white'
+                              : 'border border-[#D2E7E3] bg-white text-[#0D5C54] hover:bg-[#EAF4F2]'
+                          }`}
                         >
-                          {routeKm} km{routeMin ? ` · ~${routeMin} min` : ''}
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
+                          <MapIcon className="h-3 w-3" />
+                          {isMapOpen ? 'Hide Map' : 'Map & Distances'}
+                        </button>
+                        {routeUrl && (
+                          <a
+                            href={routeUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3]"
+                          >
+                            {formatDistance(routeKm)}{routeMin ? ` · ~${formatDuration(routeMin)}` : ''}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
                     </div>
-                    <ul className="mt-3 space-y-2.5">
-                      {(day.items || []).map((item, idx) => (
-                        <li key={idx} className="flex flex-col gap-2.5 rounded-2xl bg-[#FAF9F6] p-2.5 text-xs sm:flex-row sm:items-start">
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.locationName || item.activityTitle}
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.style.display = 'none';
+
+                    {isMapOpen && (
+                      <DayRouteMap
+                        items={day.items || []}
+                        route={day.route}
+                        dayNumber={dayNum}
+                        city={plan.destination || activeDest?.name || ''}
+                        country={plan.country || activeDest?.country || ''}
+                        originCity={startingCity}
+                        originCoords={
+                          plan.origin_route
+                            ? { latitude: plan.origin_route.origin_lat, longitude: plan.origin_route.origin_lon }
+                            : null
+                        }
+                        selectedIndex={selectedIdx}
+                        onSelectIndex={(idx) =>
+                          setSelectedStopByDay((prev) => ({ ...prev, [dayNum]: idx }))
+                        }
+                        compact
+                      />
+                    )}
+
+                    <ul className="mt-3 space-y-2">
+                      {(day.items || []).map((item, idx) => {
+                        const leg = day.route?.legs?.[idx];
+                        const isLast = idx === (day.items || []).length - 1;
+                        return (
+                          <li key={idx} className="space-y-1.5">
+                            <div
+                              onClick={() => {
+                                setExpandedMapDay(dayNum);
+                                setSelectedStopByDay((prev) => ({ ...prev, [dayNum]: idx }));
                               }}
-                              className="h-32 w-full shrink-0 rounded-xl object-cover sm:h-16 sm:w-16"
-                            />
-                          ) : (
-                            <span className="w-fit shrink-0 rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#0D5C54] ring-1 ring-[#E8E4DC]">
-                              {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            {item.imageUrl && (
-                              <span className="mb-0.5 inline-block text-[11px] font-semibold uppercase tracking-wide text-[#0D5C54]">
-                                {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
-                              </span>
-                            )}
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="font-semibold text-[#0F172A]">
-                                {item.activityTitle || item.activity || item.title}
-                              </p>
-                              {item.estimatedCost != null && (
-                                <span className="shrink-0 font-semibold text-[#57534E]">
-                                  {formatINR(item.estimatedCost)}
+                              className={`flex cursor-pointer flex-col gap-2.5 rounded-2xl p-2.5 text-xs transition sm:flex-row sm:items-start ${
+                                selectedIdx === idx
+                                  ? 'border border-[#D97706] bg-[#FEF3C7]/35'
+                                  : 'bg-[#FAF9F6] hover:bg-[#EAF4F2]/50'
+                              }`}
+                            >
+                              {item.imageUrl ? (
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.locationName || item.activityTitle}
+                                  loading="lazy"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                  className="h-32 w-full shrink-0 rounded-xl object-cover sm:h-16 sm:w-16"
+                                />
+                              ) : (
+                                <span className="w-fit shrink-0 rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#0D5C54] ring-1 ring-[#E8E4DC]">
+                                  {item.timeSlot || item.time_slot || `Stop ${idx + 1}`}
                                 </span>
                               )}
+                              <div className="min-w-0 flex-1">
+                                {item.imageUrl && (
+                                  <span className="mb-0.5 inline-block text-[11px] font-semibold uppercase tracking-wide text-[#0D5C54]">
+                                    Stop {idx + 1} · {item.timeSlot || item.time_slot || 'Stop'}
+                                  </span>
+                                )}
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="font-semibold text-[#0F172A]">
+                                    {item.activityTitle || item.activity || item.title}
+                                  </p>
+                                  {item.estimatedCost != null && (
+                                    <span className="shrink-0 font-semibold text-[#57534E]">
+                                      {formatINR(item.estimatedCost)}
+                                    </span>
+                                  )}
+                                </div>
+                                {item.activityDescription && (
+                                  <p className="mt-0.5 text-[#57534E]">{item.activityDescription}</p>
+                                )}
+                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                  {item.locationName && (
+                                    <a
+                                      href={buildGoogleMapsPlaceUrl(
+                                        item.locationName,
+                                        item.latitude,
+                                        item.longitude,
+                                        plan.destination || activeDest?.name || '',
+                                        plan.country || activeDest?.country || ''
+                                      )}
+                                      onClick={(e) => e.stopPropagation()}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] hover:bg-[#EAF4F2] sm:min-h-0"
+                                    >
+                                      <MapPin className="h-3 w-3 shrink-0" />
+                                      {item.locationName}
+                                    </a>
+                                  )}
+                                  {item.wikiUrl && (
+                                    <a
+                                      href={item.wikiUrl}
+                                      onClick={(e) => e.stopPropagation()}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] hover:text-[#0D5C54] sm:min-h-0"
+                                    >
+                                      Wikipedia <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                            {item.activityDescription && (
-                              <p className="mt-0.5 text-[#57534E]">{item.activityDescription}</p>
-                            )}
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              {item.locationName && (
+                            {!isLast && leg && (
+                              <div className="flex flex-wrap items-center gap-1.5 pl-4 text-[11px] text-[#57534E]">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2 py-0.5 font-semibold text-[#0D5C54]">
+                                  <Navigation className="h-2.5 w-2.5" />
+                                  {idx + 1}→{idx + 2}: {formatDistance(leg.distance_km)}
+                                  {leg.duration_min ? ` · ~${formatDuration(leg.duration_min)}` : ''}
+                                </span>
                                 <a
                                   href={
-                                    item.latitude && item.longitude
-                                      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                          `${item.locationName} @${item.latitude},${item.longitude}`
-                                        )}`
-                                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                          `${item.locationName}, ${plan.destination || activeDest?.name || ''}`
-                                        )}`
+                                    leg.google_maps_url ||
+                                    buildGoogleMapsDirectionsUrl(item, day.items[idx + 1], day.route?.mode || 'drive')
                                   }
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] hover:bg-[#EAF4F2] sm:min-h-0"
+                                  className="font-semibold text-[#57534E] hover:text-[#0D5C54] hover:underline"
                                 >
-                                  <MapPin className="h-3 w-3 shrink-0" />
-                                  {item.locationName}
+                                  Directions ↗
                                 </a>
-                              )}
-                              {item.wikiUrl && (
-                                <a
-                                  href={item.wikiUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E] hover:text-[#0D5C54] sm:min-h-0"
-                                >
-                                  Wikipedia <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        </li>
-                      ))}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 );
