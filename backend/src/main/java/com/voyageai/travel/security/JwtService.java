@@ -63,6 +63,37 @@ public class JwtService {
     }
 
     private static final long RESET_EXPIRATION_MS = 15 * 60 * 1000L; // 15 minutes
+    private static final long SHARE_EXPIRATION_MS = 30L * 24 * 60 * 60 * 1000L; // 30 days
+
+    public String generateTripShareToken(Long tripId, Long ownerId) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + SHARE_EXPIRATION_MS);
+        return Jwts.builder()
+                .claim("purpose", "trip_share")
+                .claim("tid", tripId)
+                .claim("uid", ownerId)
+                .subject("share:" + tripId)
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(signingKey)
+                .compact();
+    }
+
+    public Long extractSharedTripId(String token) {
+        Claims claims = extractAllClaims(token);
+        if (!"trip_share".equals(claims.get("purpose", String.class))) {
+            throw new IllegalArgumentException("Invalid trip share token.");
+        }
+        Date expiration = claims.getExpiration();
+        if (expiration == null || !expiration.after(new Date())) {
+            throw new IllegalArgumentException("This share link has expired.");
+        }
+        Number tid = claims.get("tid", Number.class);
+        if (tid == null) {
+            throw new IllegalArgumentException("Invalid trip share token.");
+        }
+        return tid.longValue();
+    }
 
     public String generateToken(User user) {
         Map<String, Object> claims = new HashMap<>();

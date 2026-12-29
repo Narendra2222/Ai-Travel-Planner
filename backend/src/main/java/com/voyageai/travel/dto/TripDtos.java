@@ -52,7 +52,8 @@ public class TripDtos {
             String activityTitle,
             String activityDescription,
             String locationName,
-            BigDecimal estimatedCost
+            BigDecimal estimatedCost,
+            Integer sortOrder
     ) {
         public static ItineraryItemResponse from(ItineraryItem i) {
             return new ItineraryItemResponse(
@@ -62,10 +63,26 @@ public class TripDtos {
                     i.getActivityTitle(),
                     i.getActivityDescription(),
                     i.getLocationName(),
-                    i.getEstimatedCost()
+                    i.getEstimatedCost(),
+                    i.getSortOrder()
             );
         }
     }
+
+    public record UpsertItineraryItemRequest(
+            @NotNull @Min(1) @Max(60) Integer dayNumber,
+            @NotBlank @Size(max = 40) String timeSlot,
+            @NotBlank @Size(max = 180) String activityTitle,
+            @Size(max = 2000) String activityDescription,
+            @Size(max = 150) String locationName,
+            @DecimalMin("0.00") @DecimalMax("99999999.99") @Digits(integer = 8, fraction = 2) BigDecimal estimatedCost,
+            @Min(1) @Max(500) Integer sortOrder
+    ) {}
+
+    public record ReorderItineraryRequest(
+            @NotNull @Min(1) @Max(60) Integer dayNumber,
+            @NotEmpty @Size(max = 100) List<Long> orderedItemIds
+    ) {}
 
     public record TripResponse(
             Long id,
@@ -82,6 +99,8 @@ public class TripDtos {
             String weatherSummary,
             String status,
             String notes,
+            BigDecimal latitude,
+            BigDecimal longitude,
             List<ItineraryItemResponse> itinerary
     ) {
         public static TripResponse from(Trip t, List<ItineraryItem> items) {
@@ -100,6 +119,8 @@ public class TripDtos {
                     t.getWeatherSummary(),
                     t.getStatus(),
                     t.getNotes(),
+                    t.getDestination().getLatitude(),
+                    t.getDestination().getLongitude(),
                     items.stream().map(ItineraryItemResponse::from).toList()
             );
         }

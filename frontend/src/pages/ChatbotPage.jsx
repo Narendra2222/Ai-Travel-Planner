@@ -30,14 +30,19 @@ import MobileBottomNav from '../components/MobileBottomNav';
 import StatusBanner from '../components/StatusBanner';
 import ChatMarkdown from '../components/ChatMarkdown';
 import ChatContextCard from '../components/ChatContextCard';
-import aiClient from '../api/aiClient';
+import aiClient, { AI_BASE_URL } from '../api/aiClient';
 import { useAuth } from '../context/AuthContext';
 import {
   createThread,
   deleteThread,
+  deleteThreadFromCloud,
   deriveThreadTitle,
+  fetchCloudThreads,
   groupThreadsByDate,
   loadThreads,
+  mergeThreads,
+  saveThreads,
+  syncThreadToCloud,
   upsertThread,
 } from '../utils/chatHistory';
 
@@ -232,7 +237,7 @@ export default function ChatbotPage() {
     typeof window !== 'undefined' &&
     Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
-  // Reload user-scoped history unconditionally when account changes (prevents cross-account leak)
+  // Reload user-scoped history & merge cloud-synced threads (phone <-> laptop)
   useEffect(() => {
     const loaded = loadThreads(userId);
     setThreads(loaded);
@@ -245,6 +250,21 @@ export default function ChatbotPage() {
       setActiveThreadId(null);
       setMessages([]);
     }
+    if (!userId) return;
+    let active = true;
+    fetchCloudThreads().then((cloud) => {
+      if (!active || cloud.length === 0) return;
+      const merged = mergeThreads(loadThreads(userId), cloud);
+      saveThreads(userId, merged);
+      setThreads(merged);
+      if (!autoParam && !activeThreadId && merged.length > 0) {
+        setActiveThreadId(merged[0].id);
+        setMessages(merged[0].messages || []);
+      }
+    });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
@@ -260,15 +280,17 @@ export default function ChatbotPage() {
     };
   }, []);
 
-  const persistMessages = (threadId, title, nextMsgs) => {
+  const persistMessages = (threadId, title, nextMsgs, syncCloud = true) => {
     const targetId = threadId || createThread(title).id;
-    const saved = upsertThread(userId, {
+    const threadObj = {
       id: targetId,
       title: title || deriveThreadTitle(nextMsgs.find((m) => m.role === 'user')?.content),
       messages: nextMsgs,
-    });
+    };
+    const saved = upsertThread(userId, threadObj);
     setThreads(saved);
     setActiveThreadId(targetId);
+    if (syncCloud && userId) syncThreadToCloud(threadObj);
     return targetId;
   };
 
@@ -290,6 +312,7 @@ export default function ChatbotPage() {
   const handleDeleteThread = (threadId) => {
     const next = deleteThread(userId, threadId);
     setThreads(next);
+    if (userId) deleteThreadFromCloud(threadId);
     if (activeThreadId === threadId) {
       setActiveThreadId(null);
       setMessages([]);
@@ -324,7 +347,7 @@ export default function ChatbotPage() {
 
     const withUser = [...currentHistory, { role: 'user', content: safeMessage }];
     setMessages(withUser);
-    const currentId = persistMessages(isFresh ? null : activeThreadId, threadTitle, withUser);
+    const currentId = persistMessages(isFresh ? null : activeThreadId, threadTitle, withUser, false);
 
     setError('');
     setSending(true);
@@ -340,13 +363,80 @@ export default function ChatbotPage() {
       if (destParam && isFresh) {
         payload.destination_hint = destParam.slice(0, 120);
       }
-      const { data } = await aiClient.post('/api/ai/chat', payload, { timeout: 60000 });
-      const withReply = [
-        ...withUser,
-        { role: 'assistant', content: data.reply, context: data.context || null },
-      ];
-      setMessages(withReply);
-      persistMessages(currentId, threadTitle, withReply);
+
+      // Live SSE streaming for <1s time-to-first-token
+      let streamedText = '';
+      let streamedCtx = null;
+      let streamSucceeded = false;
+
+      try {
+        const res = await fetch(`${AI_BASE_URL}/api/ai/chat/stream`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok && res.body) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let eventName = '';
+
+          // Add placeholder assistant message as soon as stream opens
+          setMessages([...withUser, { role: 'assistant', content: '', context: null }]);
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+              if (line.startsWith('event:')) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith('data:')) {
+                const raw = line.slice(5).trim();
+                if (!raw) continue;
+                try {
+                  const data = JSON.parse(raw);
+                  if (eventName === 'context' && data.context) {
+                    streamedCtx = data.context;
+                    setMessages([...withUser, { role: 'assistant', content: streamedText, context: streamedCtx }]);
+                  } else if (eventName === 'delta' && typeof data.text === 'string') {
+                    streamedText += data.text;
+                    setMessages([...withUser, { role: 'assistant', content: streamedText, context: streamedCtx }]);
+                  } else if (eventName === 'done') {
+                    streamSucceeded = streamedText.trim().length > 0;
+                  } else if (eventName === 'error') {
+                    throw new Error(data.detail || 'Stream error');
+                  }
+                } catch (parseErr) {
+                  if (eventName === 'error') throw parseErr;
+                }
+              }
+            }
+          }
+          if (streamedText.trim().length > 0) streamSucceeded = true;
+        }
+      } catch {
+        // Gracefully fall back to standard non-streaming endpoint below
+      }
+
+      if (streamSucceeded) {
+        const finalMsgs = [
+          ...withUser,
+          { role: 'assistant', content: streamedText, context: streamedCtx },
+        ];
+        setMessages(finalMsgs);
+        persistMessages(currentId, threadTitle, finalMsgs, true);
+      } else {
+        const { data } = await aiClient.post('/api/ai/chat', payload, { timeout: 60000 });
+        const withReply = [
+          ...withUser,
+          { role: 'assistant', content: data.reply, context: data.context || null },
+        ];
+        setMessages(withReply);
+        persistMessages(currentId, threadTitle, withReply, true);
+      }
     } catch (err) {
       setError(err.message || 'Assistant could not respond right now. Please try again.');
     } finally {

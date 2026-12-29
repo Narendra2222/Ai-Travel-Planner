@@ -54,8 +54,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Never intercept auth or admin endpoints
-  if (url.pathname.startsWith('/api/auth') || url.pathname.startsWith('/api/admin')) {
+  // Never intercept auth, admin, or tokenized shared-trip endpoints
+  if (
+    url.pathname.startsWith('/api/auth') ||
+    url.pathname.startsWith('/api/admin') ||
+    url.pathname.startsWith('/api/trips/shared')
+  ) {
     return;
   }
 
@@ -71,7 +75,17 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() =>
-          caches.open(DATA_CACHE).then((cache) => cache.match(request))
+          caches.open(DATA_CACHE).then(
+            (cache) =>
+              cache.match(request).then(
+                (cached) =>
+                  cached ||
+                  new Response(
+                    JSON.stringify({ message: 'You are offline and this data has not been cached yet.' }),
+                    { status: 503, headers: { 'Content-Type': 'application/json' } }
+                  )
+              )
+          )
         )
     );
     return;

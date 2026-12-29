@@ -20,6 +20,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 
 const CENTER_LINKS = [
   { to: '/', label: 'Home', aliases: [] },
@@ -55,6 +56,7 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const { isAuthenticated, user, logout } = useAuth();
+  const { currency, setCurrency, currencies } = useCurrency();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -283,6 +285,25 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
                         Admin
                       </Link>
                     )}
+                    <div className="mt-1 border-t border-[#E8E4DC]/70 px-3 pt-2 pb-1">
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">Currency</p>
+                      <div className="flex flex-wrap gap-1">
+                        {currencies.map((c) => (
+                          <button
+                            key={c.code}
+                            type="button"
+                            onClick={() => setCurrency(c.code)}
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
+                              currency === c.code
+                                ? 'bg-[#0D5C54] text-white'
+                                : 'border border-[#E8E4DC] bg-[#FAF9F6] text-[#57534E] hover:text-[#0F172A]'
+                            }`}
+                          >
+                            {c.symbol} {c.code}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
                   <div className="border-t border-[#E8E4DC]/70 pt-1">
@@ -394,6 +415,28 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           >
             <BarChart3 className="h-4 w-4 text-[#57534E]" /> Travel Insights
           </Link>
+
+          <div className="my-2 border-t border-[#E8E4DC] pt-3">
+            <p className="px-4 pb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
+              Currency
+            </p>
+            <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+              {currencies.map((c) => (
+                <button
+                  key={c.code}
+                  type="button"
+                  onClick={() => setCurrency(c.code)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    currency === c.code
+                      ? 'bg-[#0D5C54] text-white'
+                      : 'border border-[#E8E4DC] bg-white text-[#57534E]'
+                  }`}
+                >
+                  {c.symbol} {c.code}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="my-2 border-t border-[#E8E4DC] pt-3 space-y-1">
             {isAuthenticated ? (

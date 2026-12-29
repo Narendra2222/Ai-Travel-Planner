@@ -11,7 +11,7 @@ import time
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 logger = logging.getLogger("voyageai.ai")
 _analytics_lock = threading.Lock()
@@ -23,6 +23,7 @@ _RATE_RULES: dict[str, int] = {
     "/api/analytics/refresh": 2,
     "/api/dl/predict": 10,
     "/api/ai/chat": 25,
+    "/api/ai/chat/stream": 25,
     "/api/ai/itinerary": 25,
     "/api/ai/nearby-places": 25,
     "/api/ml/recommend": 30,
@@ -225,6 +226,21 @@ async def ai_chat(req: ChatRequest):
             status_code=502,
             detail="The AI assistant is temporarily busy right now. Please try again in a few seconds.",
         )
+
+
+@app.post("/api/ai/chat/stream")
+async def ai_chat_stream(req: ChatRequest):
+    if not ai_service.is_configured:
+        raise HTTPException(status_code=503, detail=ai_service.status()["instructions"])
+    return StreamingResponse(
+        ai_service.chat_stream(req),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
 
 
 @app.post("/api/ai/itinerary")

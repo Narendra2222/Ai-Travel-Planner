@@ -10,10 +10,13 @@ import {
   Sun,
   Wallet,
   Compass,
+  History,
+  Trash2,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import aiClient from '../api/aiClient';
 import apiClient from '../api/apiClient';
+import { useCurrency } from '../context/CurrencyContext';
 
 const INTERESTS = ['Heritage', 'Beach', 'Mountain', 'Nature', 'Adventure', 'Culture'];
 
@@ -47,10 +50,25 @@ function formatFriendlyReason(rec) {
 
 export default function RecommendationsPage() {
   const navigate = useNavigate();
+  const { formatMoney } = useCurrency();
   const [results, setResults] = useState(null);
+  const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [validationMsg, setValidationMsg] = useState('');
+
+  const loadHistory = () => {
+    apiClient
+      .get('/recommendations/history')
+      .then(({ data }) => {
+        if (Array.isArray(data)) setHistory(data);
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
 
   const [form, setForm] = useState({
     budget_inr: 50000,
@@ -128,6 +146,21 @@ export default function RecommendationsPage() {
     try {
       const { data } = await aiClient.post('/api/ml/recommend', form);
       setResults(data);
+      const top = (data?.recommendations || []).slice(0, 6);
+      if (top.length > 0) {
+        apiClient
+          .post('/recommendations/history', {
+            picks: top.map((r, idx) => ({
+              destinationName: r.destination,
+              suitabilityScore: Math.min(1, Math.max(0, (Number(r.suitability_percent) || 85) / 100)),
+              rankPosition: r.rank || idx + 1,
+              explanation: formatFriendlyReason(r).slice(0, 480),
+              modelName: 'SmartPicks-Hybrid',
+            })),
+          })
+          .then(() => loadHistory())
+          .catch(() => {});
+      }
     } catch (err) {
       setError(err.message || 'Unable to find recommendations right now. Please try again.');
     } finally {
@@ -320,7 +353,7 @@ export default function RecommendationsPage() {
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF9F6] px-3.5 py-2.5 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
                       <Wallet className="h-3.5 w-3.5 text-[#0D5C54]" />
-                      {estTotal > 0 ? `Est. ₹${estTotal.toLocaleString('en-IN')}` : 'Flexible budget'}
+                      {estTotal > 0 ? `Est. ${formatMoney(estTotal)}` : 'Flexible budget'}
                     </span>
                     {rec.best_season && (
                       <span className="inline-flex items-center gap-1 text-[#57534E]">
@@ -373,6 +406,42 @@ export default function RecommendationsPage() {
             })}
           </div>
         </div>
+      )}
+
+      {history.length > 0 && (
+        <section className="card mt-5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-3">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#0F172A]">
+              <History className="h-4 w-4 text-[#0D5C54]" /> Saved Pick History
+            </h2>
+            <span className="text-xs text-[#57534E]">{history.length} saved</span>
+          </div>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {history.slice(0, 9).map((h) => (
+              <div key={h.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#0F172A]">{h.destinationName}</p>
+                  <p className="truncate text-xs text-[#57534E]">
+                    {h.country} · {Math.round(Number(h.suitabilityScore || 0) * 100)}% match · {formatMoney(h.avgDailyCost)}/day
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  title="Remove saved pick"
+                  onClick={() =>
+                    apiClient
+                      .delete(`/recommendations/history/${h.id}`)
+                      .then(() => setHistory((prev) => prev.filter((x) => x.id !== h.id)))
+                      .catch(() => {})
+                  }
+                  className="rounded-lg p-1.5 text-[#78716C] hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </DashboardLayout>
   );

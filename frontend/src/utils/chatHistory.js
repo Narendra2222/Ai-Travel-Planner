@@ -89,7 +89,46 @@ export function deleteThread(userId, threadId) {
   return next;
 }
 
+import apiClient from '../api/apiClient';
 import { toLocalISO } from './dateUtils';
+
+export async function fetchCloudThreads() {
+  try {
+    const { data } = await apiClient.get('/chat/threads');
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export function syncThreadToCloud(thread) {
+  if (!thread?.id || !Array.isArray(thread.messages) || thread.messages.length === 0) return;
+  apiClient
+    .put(`/chat/threads/${encodeURIComponent(thread.id)}`, {
+      title: String(thread.title || 'New conversation').slice(0, 120),
+      messages: thread.messages.slice(-40),
+    })
+    .catch(() => {});
+}
+
+export function deleteThreadFromCloud(threadId) {
+  if (!threadId) return;
+  apiClient.delete(`/chat/threads/${encodeURIComponent(threadId)}`).catch(() => {});
+}
+
+export function mergeThreads(localList, cloudList) {
+  const byId = new Map();
+  for (const t of [...(localList || []), ...(cloudList || [])]) {
+    if (!t?.id) continue;
+    const prev = byId.get(t.id);
+    if (!prev || new Date(t.updatedAt || 0) >= new Date(prev.updatedAt || 0)) {
+      byId.set(t.id, t);
+    }
+  }
+  return [...byId.values()]
+    .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))
+    .slice(0, MAX_THREADS);
+}
 
 export function groupThreadsByDate(threads) {
   const now = new Date();

@@ -22,6 +22,7 @@ const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const TripDetailPage = lazy(() => import('./pages/TripDetailPage'));
+const SharedTripPage = lazy(() => import('./pages/SharedTripPage'));
 
 function PageLoader() {
   return (
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboardPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="/trips/:tripId" element={<ProtectedRoute><TripDetailPage /></ProtectedRoute>} />
+        <Route path="/shared-trip" element={<SharedTripPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

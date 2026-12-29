@@ -10,6 +10,7 @@ import com.voyageai.travel.repository.DestinationRepository;
 import com.voyageai.travel.repository.ItineraryItemRepository;
 import com.voyageai.travel.repository.TripRepository;
 import com.voyageai.travel.repository.UserRepository;
+import com.voyageai.travel.security.JwtService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,7 @@ public class TripService {
     private final UserRepository userRepository;
     private final GeocodingService geocodingService;
     private final DestinationImageService destinationImageService;
+    private final JwtService jwtService;
 
     public TripService(
             TripRepository tripRepository,
@@ -39,7 +41,8 @@ public class TripService {
             DestinationRepository destinationRepository,
             UserRepository userRepository,
             GeocodingService geocodingService,
-            DestinationImageService destinationImageService
+            DestinationImageService destinationImageService,
+            JwtService jwtService
     ) {
         this.tripRepository = tripRepository;
         this.itineraryRepository = itineraryRepository;
@@ -47,6 +50,7 @@ public class TripService {
         this.userRepository = userRepository;
         this.geocodingService = geocodingService;
         this.destinationImageService = destinationImageService;
+        this.jwtService = jwtService;
     }
 
     private User requireUser(String email) {
@@ -217,5 +221,106 @@ public class TripService {
     public void deleteTrip(String email, Long tripId) {
         Trip trip = requireOwnedTrip(email, tripId);
         tripRepository.delete(trip);
+    }
+
+    @Transactional(readOnly = true)
+    public String createShareToken(String email, Long tripId) {
+        Trip trip = requireOwnedTrip(email, tripId);
+        return jwtService.generateTripShareToken(trip.getId(), trip.getUser().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public TripDtos.TripResponse getSharedTrip(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Share token is missing.");
+        }
+        Long tripId = jwtService.extractSharedTripId(token.trim());
+        Trip trip = tripRepository.findById(tripId)
+                .orElseThrow(() -> new ResourceNotFoundException("This shared trip is no longer available."));
+        return TripDtos.TripResponse.from(
+                trip, itineraryRepository.findByTripIdOrderByDayNumberAscSortOrderAsc(trip.getId())
+        );
+    }
+
+    @Transactional
+    public TripDtos.ItineraryItemResponse addItineraryItem(
+            String email, Long tripId, TripDtos.UpsertItineraryItemRequest req
+    ) {
+        Trip trip = requireOwnedTrip(email, tripId);
+        List<ItineraryItem> existing = itineraryRepository.findByTripIdOrderByDayNumberAscSortOrderAsc(trip.getId());
+        int nextOrder = existing.stream()
+                .filter(i -> req.dayNumber().equals(i.getDayNumber()))
+                .mapToInt(i -> i.getSortOrder() == null ? 0 : i.getSortOrder())
+                .max()
+                .orElse(0) + 1;
+
+        ItineraryItem item = new ItineraryItem();
+        item.setTrip(trip);
+        item.setDayNumber(req.dayNumber());
+        item.setTimeSlot(req.timeSlot().trim());
+        item.setActivityTitle(req.activityTitle().trim());
+        item.setActivityDescription(req.activityDescription() != null ? req.activityDescription().trim() : null);
+        item.setLocationName(req.locationName() != null ? req.locationName().trim() : null);
+        item.setEstimatedCost(req.estimatedCost() != null ? req.estimatedCost() : BigDecimal.ZERO);
+        item.setSortOrder(req.sortOrder() != null ? req.sortOrder() : nextOrder);
+        return TripDtos.ItineraryItemResponse.from(itineraryRepository.save(item));
+    }
+
+    @Transactional
+    public TripDtos.ItineraryItemResponse updateItineraryItem(
+            String email, Long tripId, Long itemId, TripDtos.UpsertItineraryItemRequest req
+    ) {
+        Trip trip = requireOwnedTrip(email, tripId);
+        ItineraryItem item = itineraryRepository.findById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Itinerary stop not found."));
+        if (!item.getTrip().getId().equals(trip.getId())) {
+            throw new AccessDeniedException("Stop does not belong to this trip.");
+        }
+        item.setDayNumber(req.dayNumber());
+        item.setTimeSlot(req.timeSlot().trim());
+        item.setActivityTitle(req.activityTitle().trim());
+        item.setActivityDescription(req.activityDescription() != null ? req.activityDescription().trim() : null);
+        item.setLocationName(req.locationName() != null ? req.locationName().trim() : null);
+        item.setEstimatedCost(req.estimatedCost() != null ? req.estimatedCost() : BigDecimal.ZERO);
+        if (req.sortOrder() != null) {
+            item.setSortOrder(req.sortOrder());
+        }
+        return TripDtos.ItineraryItemResponse.from(itineraryRepository.save(item));
+    }
+
+    @Transactional
+    public void deleteItineraryItem(String email, Long tripId, Long itemId) {
+        Trip trip = requireOwnedTrip(email, tripId);
+        ItineraryItem item = itineraryRepository.findById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Itinerary stop not found."));
+        if (!item.getTrip().getId().equals(trip.getId())) {
+            throw new AccessDeniedException("Stop does not belong to this trip.");
+        }
+        itineraryRepository.delete(item);
+    }
+
+    @Transactional
+    public List<TripDtos.ItineraryItemResponse> reorderDayItems(
+            String email, Long tripId, TripDtos.ReorderItineraryRequest req
+    ) {
+        Trip trip = requireOwnedTrip(email, tripId);
+        List<ItineraryItem> allItems = itineraryRepository.findByTripIdOrderByDayNumberAscSortOrderAsc(trip.getId());
+        java.util.Map<Long, ItineraryItem> byId = new java.util.HashMap<>();
+        for (ItineraryItem i : allItems) {
+            byId.put(i.getId(), i);
+        }
+        int order = 1;
+        for (Long id : req.orderedItemIds()) {
+            ItineraryItem item = byId.get(id);
+            if (item != null) {
+                item.setDayNumber(req.dayNumber());
+                item.setSortOrder(order++);
+                itineraryRepository.save(item);
+            }
+        }
+        return itineraryRepository.findByTripIdOrderByDayNumberAscSortOrderAsc(trip.getId())
+                .stream()
+                .map(TripDtos.ItineraryItemResponse::from)
+                .toList();
     }
 }

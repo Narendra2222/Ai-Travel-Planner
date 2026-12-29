@@ -11,8 +11,24 @@ import {
   Car,
   Bus,
   Route,
+  Clock,
 } from 'lucide-react';
 import PlaceImage from './PlaceImage';
+import { useCurrency } from '../context/CurrencyContext';
+
+export function getTripCountdownLabel(startDate, endDate, status) {
+  const st = String(status || '').toUpperCase();
+  if (st === 'CANCELLED' || st === 'COMPLETED' || !startDate) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = endDate ? new Date(`${endDate}T00:00:00`) : start;
+  if (Number.isNaN(start.getTime())) return null;
+  const diffDays = Math.round((start - today) / 86400000);
+  if (diffDays > 0) return diffDays === 1 ? 'Tomorrow' : `In ${diffDays} days`;
+  if (end >= today) return 'Ongoing now';
+  return null;
+}
 
 export const TRIP_STATUS_STYLES = {
   PLANNED: {
@@ -90,7 +106,9 @@ export default function SavedTripCard({
   onConfirmDelete,
 }) {
   const navigate = useNavigate();
+  const { formatMoney } = useCurrency();
   if (!trip) return null;
+  const countdown = getTripCountdownLabel(trip.startDate, trip.endDate, trip.status);
 
   const statusKey = String(trip.status || 'PLANNED').toUpperCase();
   const statusStyle = TRIP_STATUS_STYLES[statusKey] || TRIP_STATUS_STYLES.PLANNED;
@@ -155,13 +173,18 @@ export default function SavedTripCard({
           </button>
         </div>
 
-        {/* Bottom-left duration & stops pill */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-white">
+        {/* Bottom-left duration & stops pill + countdown */}
+        <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5 text-white">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0F172A]/55 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-md">
             <Route className="h-3 w-3 text-[#86EFAC]" />
             {days ? `${days} day${days > 1 ? 's' : ''}` : 'Flexible'}
             {stopCount > 0 ? ` · ${stopCount} stop${stopCount > 1 ? 's' : ''}` : ''}
           </span>
+          {countdown && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A]/50 bg-[#0D5C54]/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#FEF3C7] backdrop-blur-md">
+              <Clock className="h-3 w-3" /> {countdown}
+            </span>
+          )}
         </div>
       </Link>
 
@@ -225,7 +248,7 @@ export default function SavedTripCard({
                   Planned budget
                 </p>
                 <p className="truncate text-[14px] font-bold leading-tight text-[#0F172A]">
-                  {formatTripINR(trip.plannedBudget)}
+                  {formatMoney(trip.plannedBudget)}
                 </p>
               </div>
 

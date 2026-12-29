@@ -647,6 +647,143 @@ class AITravelAssistantService:
                 }
             raise
 
+    async def chat_stream(self, req: ChatRequest):
+        """Yields Server-Sent Events (context, delta, done/error) for live typing UX."""
+        if not self.is_configured:
+            yield f"event: error\ndata: {json.dumps({'detail': self.status()['instructions']})}\n\n"
+            return
+
+        intent = self._extract_chat_intent(req)
+        context = None
+        try:
+            context = await self._build_chat_context(req, intent)
+        except Exception:
+            context = None
+
+        if context:
+            yield f"event: context\ndata: {json.dumps({'context': context}, default=str)}\n\n"
+
+        live_block = ""
+        if context:
+            place_names = ", ".join(p["name"] for p in context["top_places"]) or "none fetched"
+            hotel_names = ", ".join(
+                f"{h['name']} ({h['stars']}★)" if h.get("stars") else h["name"]
+                for h in context["real_hotels"]
+            ) or "none fetched"
+            weather_str = context["weather"]["summary"] if context.get("weather") else "unavailable"
+            live_block = (
+                f"\n\nVERIFIED LIVE CONTEXT FOR {context['destination']}, {context['country']}:\n"
+                f"- Live Weather Right Now: {weather_str}\n"
+                f"- Best Season: {context.get('best_season') or 'check seasonal weather'}\n"
+                f"- Verified Real Attractions: {place_names}\n"
+                f"- Verified Real Hotels: {hotel_names}\n"
+                f"- Realistic Estimate ({context['days']} days, {context['travelers']} travelers, {intent['tier']}, {context['rooms']} shared room(s)): "
+                f"Total ~₹{int(context['estimated_total_inr']):,} (~₹{int(context['estimated_per_person_inr']):,}/person; "
+                f"stay ~₹{int(context['room_per_night_inr']):,}/night, round-trip travel ~₹{int(context['round_trip_transport_inr']):,}).\n"
+                "Ground your answer directly in these verified live facts! Reference the real weather, verified attractions, real hotels, and realistic INR estimate above (clearly labeling costs as estimates)."
+            )
+
+        system_prompt = (
+            "You are VoyageAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
+            "Format every answer cleanly using short Markdown: "
+            "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
+            "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
+            "Keep answers accurate, scannable, practical, and easy to read on mobile phones. "
+            "Never invent live ticket prices or claim real-time bookings."
+            + live_block
+        )
+        msgs = [{"role": m.role, "content": m.content} for m in req.history[-8:]]
+        msgs.append({"role": "user", "content": req.message})
+
+        yielded_any = False
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                if self.provider == "gemini":
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:streamGenerateContent?alt=sse"
+                    contents = [
+                        {"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
+                        for m in msgs
+                    ]
+                    payload = {
+                        "system_instruction": {"parts": [{"text": system_prompt}]},
+                        "contents": contents,
+                    }
+                    async with client.stream(
+                        "POST",
+                        url,
+                        headers={"x-goog-api-key": self.api_key},
+                        json=payload,
+                    ) as resp:
+                        resp.raise_for_status()
+                        async for line in resp.aiter_lines():
+                            if not line or not line.startswith("data:"):
+                                continue
+                            raw_data = line[5:].strip()
+                            if not raw_data or raw_data == "[DONE]":
+                                continue
+                            try:
+                                chunk = json.loads(raw_data)
+                                cands = chunk.get("candidates") or []
+                                parts = (cands[0].get("content") or {}).get("parts") or [] if cands else []
+                                for part in parts:
+                                    text = part.get("text") if isinstance(part, dict) else None
+                                    if isinstance(text, str) and text:
+                                        yielded_any = True
+                                        yield f"event: delta\ndata: {json.dumps({'text': text})}\n\n"
+                            except Exception:
+                                continue
+                else:
+                    base_url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+                    url = f"{base_url}/chat/completions"
+                    payload = {
+                        "model": self.model,
+                        "stream": True,
+                        "messages": [{"role": "system", "content": system_prompt}] + msgs,
+                    }
+                    async with client.stream(
+                        "POST",
+                        url,
+                        headers={"Authorization": f"Bearer {self.api_key}"},
+                        json=payload,
+                    ) as resp:
+                        resp.raise_for_status()
+                        async for line in resp.aiter_lines():
+                            if not line or not line.startswith("data:"):
+                                continue
+                            raw_data = line[5:].strip()
+                            if raw_data == "[DONE]":
+                                break
+                            try:
+                                chunk = json.loads(raw_data)
+                                choices = chunk.get("choices") or []
+                                delta = (choices[0].get("delta") or {}).get("content") if choices else None
+                                if isinstance(delta, str) and delta:
+                                    yielded_any = True
+                                    yield f"event: delta\ndata: {json.dumps({'text': delta})}\n\n"
+                            except Exception:
+                                continue
+
+            if yielded_any:
+                yield f"event: done\ndata: {json.dumps({'provider': self.provider, 'model': self.model})}\n\n"
+                return
+        except Exception:
+            pass
+
+        if context and not yielded_any:
+            fallback = self._build_live_fallback_reply(context)
+            words = fallback.split(" ")
+            for i in range(0, len(words), 6):
+                piece = " ".join(words[i : i + 6])
+                if i + 6 < len(words):
+                    piece += " "
+                yield f"event: delta\ndata: {json.dumps({'text': piece})}\n\n"
+                await asyncio.sleep(0.015)
+            yield f"event: done\ndata: {json.dumps({'provider': 'live_data_fallback', 'model': 'geoapify+wikipedia+openmeteo'})}\n\n"
+            return
+
+        if not yielded_any:
+            yield f"event: error\ndata: {json.dumps({'detail': 'The AI assistant is temporarily busy right now. Please try again.'})}\n\n"
+
     async def _fetch_weather(self, lat: float, lon: float) -> Optional[dict]:
         try:
             async with httpx.AsyncClient(timeout=6.0) as client:

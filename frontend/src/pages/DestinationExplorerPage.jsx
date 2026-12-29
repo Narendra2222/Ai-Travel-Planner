@@ -18,14 +18,17 @@ import {
   CloudSun,
   Compass,
   Info,
+  Utensils,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import MobileBottomNav from '../components/MobileBottomNav';
 import PlaceImage from '../components/PlaceImage';
+import DestinationInfoModal from '../components/DestinationInfoModal';
 import apiClient from '../api/apiClient';
 import aiClient from '../api/aiClient';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import { isValidCoord } from '../utils/dateUtils';
 import { readDraft, writeDraft } from '../hooks/usePersistedState';
 
@@ -43,11 +46,12 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanTrip, index = 0 }) {
+function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanTrip, onOpenInfo, index = 0 }) {
+  const { formatMoney } = useCurrency();
   const budgetLabel =
     destination.avgBudgetLabel ||
     (destination.avgDailyCost != null
-      ? `₹${Number(destination.avgDailyCost).toLocaleString('en-IN')}`
+      ? formatMoney(destination.avgDailyCost)
       : '—');
   const seasonLabel = destination.bestSeason || destination.season || 'Year-round';
 
@@ -137,6 +141,20 @@ function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanT
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
+              {destination.id && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenInfo?.(destination);
+                  }}
+                  title="Where to Eat & Traveler Reviews"
+                  aria-label={`Dining and reviews for ${destination.name}`}
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 text-xs font-semibold text-[#57534E] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95"
+                >
+                  <Utensils className="h-3.5 w-3.5 text-[#0D5C54]" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={(e) => {
@@ -198,6 +216,7 @@ export default function DestinationExplorerPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [infoDest, setInfoDest] = useState(null);
 
   // Autocomplete dropdown state
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -1022,6 +1041,7 @@ export default function DestinationExplorerPage() {
                     index={idx}
                     isSaved={savedIds.has(dest.id)}
                     onSave={handleToggleSave}
+                    onOpenInfo={(d) => setInfoDest(d)}
                     onPlanTrip={(d) => {
                       const params = new URLSearchParams({
                         dest: d.name,
@@ -1163,6 +1183,11 @@ export default function DestinationExplorerPage() {
         <Footer />
       </div>
       <MobileBottomNav />
+      <DestinationInfoModal
+        open={Boolean(infoDest)}
+        destination={infoDest}
+        onClose={() => setInfoDest(null)}
+      />
     </div>
   );
 }
