@@ -74,7 +74,7 @@ export default function InstallAppBanner() {
   };
 
   return (
-    <div className="fixed bottom-[64px] left-2.5 right-2.5 z-40 mx-auto max-w-md lg:bottom-5 lg:left-auto lg:right-5">
+    <div className="fixed bottom-[76px] left-2.5 right-2.5 z-40 mx-auto max-w-md lg:bottom-5 lg:left-auto lg:right-5">
       <div className="flex items-center gap-2.5 rounded-2xl border border-[#D2E7E3] bg-white/95 p-2.5 shadow-editorial backdrop-blur-md lg:gap-3 lg:p-3">
         <img
           src="/icons/icon-192.png"

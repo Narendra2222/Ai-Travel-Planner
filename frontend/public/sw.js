@@ -1,6 +1,6 @@
 /* TravelAI Service Worker — App shell + offline saved itineraries */
-const SHELL_CACHE = 'voyageai-shell-v1';
-const DATA_CACHE = 'voyageai-data-v1';
+const SHELL_CACHE = 'travelai-shell-v2';
+const DATA_CACHE = 'travelai-data-v2';
 
 const PRECACHE_URLS = [
   '/',
@@ -107,10 +107,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets (JS/CSS/icons): stale-while-revalidate
+  // Same-origin static assets (Vite hashed JS/CSS & icons): cache-first with background refresh
   if (url.origin === self.location.origin && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/'))) {
     event.respondWith(
       caches.match(request).then((cached) => {
+        if (cached && url.pathname.startsWith('/assets/')) return cached;
         const networkFetch = fetch(request)
           .then((response) => {
             if (response.ok) {

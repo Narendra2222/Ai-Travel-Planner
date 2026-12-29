@@ -16,11 +16,23 @@ import {
   Sparkles,
   CalendarPlus,
   LocateFixed,
+  ExternalLink,
+  Route,
+  Map as MapIcon,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { isValidCoord } from '../utils/dateUtils';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsEmbedUrl,
+  buildGoogleMapsPlaceUrl,
+  fetchRoadRoute,
+  formatDistance,
+  formatDuration,
+  getRouteSourceLabel,
+} from '../utils/mapUtils';
 import { readDraft, writeDraft } from '../hooks/usePersistedState';
 
 const CATEGORY_COLORS = {
@@ -65,7 +77,7 @@ function MapController({ destinations, flyTarget, fitSignal }) {
       const valid = destinations.filter((d) => isValidCoord(d.latitude, d.longitude));
       if (valid.length > 0) {
         const bounds = L.latLngBounds(valid.map((d) => [Number(d.latitude), Number(d.longitude)]));
-        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 6 });
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 6, animate: false });
         initialFitted.current = true;
       }
     }
@@ -75,10 +87,14 @@ function MapController({ destinations, flyTarget, fitSignal }) {
   useEffect(() => {
     if (flyTarget) {
       map.flyTo([Number(flyTarget.latitude), Number(flyTarget.longitude)], flyTarget.isWorldwide ? 8 : 6, {
-        duration: 0.8,
+        duration: 0.6,
       });
     }
   }, [flyTarget, map]);
+
+  useEffect(() => () => {
+    try { map.stop(); } catch {}
+  }, [map]);
 
   return null;
 }
@@ -106,6 +122,9 @@ export default function MapsWeatherPage() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState('');
   const [error, setError] = useState('');
+  const [mapView, setMapView] = useState('route'); // 'route' | 'google'
+  const [roadRoute, setRoadRoute] = useState(null);
+  const [loadingRoad, setLoadingRoad] = useState(false);
 
   useEffect(() => {
     writeDraft('map_category', userId, categoryFilter);
@@ -258,6 +277,67 @@ export default function MapsWeatherPage() {
 
   const distanceKm = selected && compareWith ? Math.round(haversineKm(selected, compareWith)) : 0;
 
+  useEffect(() => {
+    if (
+      !selected ||
+      !compareWith ||
+      !isValidCoord(selected.latitude, selected.longitude) ||
+      !isValidCoord(compareWith.latitude, compareWith.longitude) ||
+      selected.id === compareWith.id
+    ) {
+      setRoadRoute(null);
+      return;
+    }
+    let active = true;
+    setLoadingRoad(true);
+    fetchRoadRoute({
+      city: compareWith.name || '',
+      country: compareWith.country || '',
+      originCity: selected.name || '',
+      stops: [
+        { name: selected.name, locationName: selected.name, latitude: Number(selected.latitude), longitude: Number(selected.longitude) },
+        { name: compareWith.name, locationName: compareWith.name, latitude: Number(compareWith.latitude), longitude: Number(compareWith.longitude) },
+      ],
+      mode: 'drive',
+    })
+      .then((res) => {
+        if (active) setRoadRoute(res?.route || null);
+      })
+      .catch(() => {
+        if (active) setRoadRoute(null);
+      })
+      .finally(() => {
+        if (active) setLoadingRoad(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selected?.id, selected?.latitude, selected?.longitude, compareWith?.id, compareWith?.latitude, compareWith?.longitude]);
+
+  const googleEmbedSrc = useMemo(() => {
+    if (
+      selected &&
+      compareWith &&
+      selected.id !== compareWith.id &&
+      isValidCoord(selected.latitude, selected.longitude) &&
+      isValidCoord(compareWith.latitude, compareWith.longitude)
+    ) {
+      return buildGoogleMapsEmbedUrl({
+        from: { latitude: Number(selected.latitude), longitude: Number(selected.longitude) },
+        to: { latitude: Number(compareWith.latitude), longitude: Number(compareWith.longitude) },
+        mode: 'drive',
+      });
+    }
+    if (selected && isValidCoord(selected.latitude, selected.longitude)) {
+      return buildGoogleMapsEmbedUrl({
+        lat: Number(selected.latitude),
+        lon: Number(selected.longitude),
+        zoom: selected.isWorldwide ? 11 : 10,
+      });
+    }
+    return '';
+  }, [selected, compareWith]);
+
   return (
     <DashboardLayout
       title="Maps & Weather"
@@ -393,9 +473,68 @@ export default function MapsWeatherPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Interactive Map showing ALL destinations */}
+        {/* Interactive Map (Route Map | Google Maps) */}
         <div className="card min-w-0 overflow-hidden p-0 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 bg-white px-3 py-2">
+            <div className="inline-flex rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setMapView('route')}
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 transition ${
+                  mapView === 'route'
+                    ? 'bg-[#0F172A] text-white shadow-sm'
+                    : 'text-[#57534E] hover:text-[#0F172A]'
+                }`}
+              >
+                <Route className="h-3 w-3 shrink-0" />
+                <span className="sm:hidden">Route</span>
+                <span className="hidden sm:inline">Route Map</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapView('google')}
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 transition ${
+                  mapView === 'google'
+                    ? 'bg-[#0D5C54] text-white shadow-sm'
+                    : 'text-[#57534E] hover:text-[#0D5C54]'
+                }`}
+              >
+                <MapIcon className="h-3 w-3 shrink-0" /> Google Maps
+              </button>
+            </div>
+            {selected && (
+              <a
+                href={
+                  compareWith && selected.id !== compareWith.id
+                    ? buildGoogleMapsDirectionsUrl(
+                        { latitude: selected.latitude, longitude: selected.longitude },
+                        { latitude: compareWith.latitude, longitude: compareWith.longitude },
+                        'drive'
+                      )
+                    : buildGoogleMapsPlaceUrl(selected.name, selected.latitude, selected.longitude, '', selected.country || '')
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-2.5 py-1 text-[11px] font-semibold text-[#0D5C54] hover:bg-[#D2E7E3]"
+              >
+                <Navigation className="h-3 w-3 shrink-0" />
+                {compareWith && selected.id !== compareWith.id ? 'Directions' : 'Open'}
+                <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+              </a>
+            )}
+          </div>
           <div className="h-[300px] w-full sm:h-[440px] lg:h-[520px]">
+            {mapView === 'google' && googleEmbedSrc ? (
+              <iframe
+                key={googleEmbedSrc}
+                title="Google Maps Preview"
+                src={googleEmbedSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full w-full border-0"
+                allowFullScreen
+              />
+            ) : (
             <MapContainer center={[22.5, 60.0]} zoom={3} scrollWheelZoom className="h-full w-full z-0">
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -408,11 +547,19 @@ export default function MapsWeatherPage() {
               />
               {selected && compareWith && (
                 <Polyline
-                  positions={[
-                    [Number(selected.latitude), Number(selected.longitude)],
-                    [Number(compareWith.latitude), Number(compareWith.longitude)],
-                  ]}
-                  pathOptions={{ color: '#0D5C54', weight: 3, dashArray: '6 6' }}
+                  positions={
+                    Array.isArray(roadRoute?.polyline) && roadRoute.polyline.length >= 2
+                      ? roadRoute.polyline
+                      : [
+                          [Number(selected.latitude), Number(selected.longitude)],
+                          [Number(compareWith.latitude), Number(compareWith.longitude)],
+                        ]
+                  }
+                  pathOptions={{
+                    color: '#0D5C54',
+                    weight: Array.isArray(roadRoute?.polyline) && roadRoute.polyline.length >= 2 ? 4 : 3,
+                    dashArray: Array.isArray(roadRoute?.polyline) && roadRoute.polyline.length >= 2 ? undefined : '6 6',
+                  }}
                 />
               )}
               {visibleDestinations.map((d) => {
@@ -478,6 +625,7 @@ export default function MapsWeatherPage() {
                 </Marker>
               )}
             </MapContainer>
+            )}
           </div>
         </div>
 
@@ -585,11 +733,60 @@ export default function MapsWeatherPage() {
               ))}
             </select>
             {selected && compareWith && (
-              <div className="flex items-center justify-between rounded-xl bg-[#FAF9F6] px-3.5 py-2.5 text-sm">
-                <span className="flex items-center gap-1 text-[#57534E]">
-                  <MapPin className="h-3.5 w-3.5" /> Straight-line
-                </span>
-                <strong className="text-[#0F172A]">{distanceKm.toLocaleString('en-IN')} km</strong>
+              <div className="space-y-2">
+                {loadingRoad ? (
+                  <div className="flex items-center gap-2 rounded-xl bg-[#FAF9F6] px-3.5 py-2.5 text-xs text-[#57534E]">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D5C54]" /> Calculating exact road distance...
+                  </div>
+                ) : roadRoute && roadRoute.source !== 'haversine_estimate' ? (
+                  <div className="rounded-xl border border-[#D2E7E3] bg-[#EAF4F2]/70 px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#0D5C54]">
+                        {getRouteSourceLabel(roadRoute.source, roadRoute.mode)}
+                      </span>
+                      <strong className="text-sm text-[#0F172A]">
+                        {formatDistance(roadRoute.distance_km ?? roadRoute.total_distance_km)}
+                      </strong>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#57534E]">
+                      <span>
+                        {roadRoute.total_duration_min ? `~${formatDuration(roadRoute.total_duration_min)} drive` : ''}
+                      </span>
+                      <span>Straight-line: {distanceKm.toLocaleString('en-IN')} km</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between rounded-xl bg-[#FAF9F6] px-3.5 py-2.5 text-sm">
+                    <span className="flex items-center gap-1 text-[#57534E]">
+                      <MapPin className="h-3.5 w-3.5" /> Straight-line
+                    </span>
+                    <strong className="text-[#0F172A]">{distanceKm.toLocaleString('en-IN')} km</strong>
+                  </div>
+                )}
+
+                {selected.id !== compareWith.id && (
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setMapView('google')}
+                      className="btn-soft-teal h-8 flex-1 justify-center px-3 text-xs"
+                    >
+                      <MapIcon className="h-3.5 w-3.5" /> Google Maps View
+                    </button>
+                    <a
+                      href={buildGoogleMapsDirectionsUrl(
+                        { latitude: selected.latitude, longitude: selected.longitude },
+                        { latitude: compareWith.latitude, longitude: compareWith.longitude },
+                        'drive'
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary h-8 flex-1 justify-center px-3 text-xs"
+                    >
+                      <Navigation className="h-3.5 w-3.5" /> Directions
+                    </a>
+                  </div>
+                )}
               </div>
             )}
           </div>

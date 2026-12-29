@@ -2,10 +2,12 @@
   "name": "TravelAI — Smart Travel Planner",
   "short_name": "TravelAI",
   "description": "Plan trips, discover destinations, track budgets, and view saved itineraries offline.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
+  "categories": ["travel", "navigation"],
   "background_color": "#FAF9F6",
   "theme_color": "#0D5C54",
   "icons": [

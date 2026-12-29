@@ -63,12 +63,15 @@ function FitRouteBounds({ points, focusPoints }) {
     if (key === prevKey.current) return;
     prevKey.current = key;
     if (target.length === 1) {
-      map.setView(target[0], 14, { animate: true });
+      map.setView(target[0], 14, { animate: false });
       return;
     }
     const bounds = L.latLngBounds(target);
-    map.fitBounds(bounds, { padding: [34, 34], maxZoom: 15 });
+    map.fitBounds(bounds, { padding: [34, 34], maxZoom: 15, animate: false });
   }, [map, points, focusPoints]);
+  useEffect(() => () => {
+    try { map.stop(); } catch {}
+  }, [map]);
   return null;
 }
 
@@ -103,12 +106,14 @@ export default function DayRouteMap({
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [internalStopIdx, setInternalStopIdx] = useState(null);
   const [internalLegIdx, setInternalLegIdx] = useState(null);
+  const lastEmittedRouteRef = useRef(null);
 
   const activeStopIdx = selectedIndex !== null ? selectedIndex : internalStopIdx;
   const activeLegIdx = selectedLegIndex !== null ? selectedLegIndex : internalLegIdx;
 
-  // Keep synced with incoming route prop when parent changes plan/day
+  // Keep synced with incoming route prop when parent changes plan/day (without wiping self-resolved stops!)
   useEffect(() => {
+    if (route && route === lastEmittedRouteRef.current) return;
     setInternalRoute(route);
     setResolvedStops(null);
     if (route?.mode === 'walk') setTravelMode('walk');
@@ -176,6 +181,7 @@ export default function DayRouteMap({
         if (!active || !res) return;
         if (Array.isArray(res.stops)) setResolvedStops(res.stops);
         if (res.route) {
+          lastEmittedRouteRef.current = res.route;
           setInternalRoute(res.route);
           onRouteResolved?.(res.route, res.stops);
         }
@@ -206,6 +212,7 @@ export default function DayRouteMap({
         mode: nextMode,
       });
       if (res?.route) {
+        lastEmittedRouteRef.current = res.route;
         setInternalRoute(res.route);
         onRouteResolved?.(res.route, res.stops);
       }

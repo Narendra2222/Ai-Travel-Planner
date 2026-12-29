@@ -11,7 +11,7 @@ export default function DashboardLayout({ title, subtitle, actions, children }) 
     <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#0F172A]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 pb-16 pt-3 sm:px-5 sm:pt-5 lg:px-6 lg:pb-10 lg:pt-6">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 pb-6 pt-3 sm:px-5 sm:pt-5 lg:px-6 lg:pb-10 lg:pt-6">
         {(title || subtitle || actions) && (
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-[#E8E4DC]/80 pb-2.5 sm:mb-5 sm:gap-3 sm:pb-4">
             <div className="min-w-0">
