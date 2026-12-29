@@ -11,6 +11,7 @@ import com.voyageai.travel.repository.ItineraryItemRepository;
 import com.voyageai.travel.repository.TripRepository;
 import com.voyageai.travel.repository.UserRepository;
 import com.voyageai.travel.security.JwtService;
+import io.jsonwebtoken.JwtException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -234,7 +235,12 @@ public class TripService {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("Share token is missing.");
         }
-        Long tripId = jwtService.extractSharedTripId(token.trim());
+        Long tripId;
+        try {
+            tripId = jwtService.extractSharedTripId(token.trim());
+        } catch (JwtException | IllegalArgumentException ex) {
+            throw new IllegalArgumentException("This share link is invalid or has expired.");
+        }
         Trip trip = tripRepository.findById(tripId)
                 .orElseThrow(() -> new ResourceNotFoundException("This shared trip is no longer available."));
         return TripDtos.TripResponse.from(

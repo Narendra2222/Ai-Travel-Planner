@@ -24,13 +24,9 @@ import SavedTripCard from '../components/SavedTripCard';
 import apiClient from '../api/apiClient';
 import { toLocalISO } from '../utils/dateUtils';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 
 const EXPENSE_COLORS = ['#0D5C54', '#0F172A', '#D97706', '#64748B', '#CBD5E1', '#E11D48'];
-
-function formatCurrency(val) {
-  const num = Number(val) || 0;
-  return `₹${Math.round(num).toLocaleString('en-IN')}`;
-}
 
 function formatShortDate(iso) {
   if (!iso) return '—';
@@ -97,6 +93,7 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { formatMoney: formatCurrency } = useCurrency();
   const firstName = (user?.name || 'Traveler').trim().split(/\s+/)[0];
 
   const [trips, setTrips] = useState([]);

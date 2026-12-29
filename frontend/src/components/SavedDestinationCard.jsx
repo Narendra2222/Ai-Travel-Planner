@@ -1,10 +1,7 @@
 import { Link } from 'react-router-dom';
 import { MapPin, Star, Heart, Sun, Sparkles, CalendarPlus } from 'lucide-react';
 import PlaceImage from './PlaceImage';
-
-function formatINR(value) {
-  return `₹${Math.round(Number(value) || 0).toLocaleString('en-IN')}`;
-}
+import { useCurrency } from '../context/CurrencyContext';
 
 /**
  * Clean editorial photo-first card for bookmarked/saved destinations.
@@ -17,6 +14,7 @@ export default function SavedDestinationCard({
   onPlanTrip,
   removing = false,
 }) {
+  const { formatMoney } = useCurrency();
   if (!destination) return null;
 
   const seasonLabel = destination.bestSeason || destination.season || '';
@@ -105,7 +103,7 @@ export default function SavedDestinationCard({
               {destination.avgDailyCost != null ? (
                 <>
                   <span className="text-[13.5px] font-bold text-[#0F172A]">
-                    {formatINR(destination.avgDailyCost)}
+                    {formatMoney(destination.avgDailyCost)}
                   </span>
                   <span className="ml-0.5 text-[11px] font-medium text-[#57534E]">/ day</span>
                 </>

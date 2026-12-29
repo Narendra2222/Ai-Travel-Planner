@@ -16,7 +16,6 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
-  Sparkles,
   Sunrise,
   Sun,
   Sunset,
@@ -43,12 +42,12 @@ import TripToolsPanel from '../components/TripToolsPanel';
 import {
   TRIP_STATUS_STYLES,
   getTransportMeta,
-  formatTripINR,
   formatTripDate,
   getTripDurationDays,
   getTripCountdownLabel,
 } from '../components/SavedTripCard';
 import { isValidCoord, toLocalISO } from '../utils/dateUtils';
+import { useCurrency } from '../context/CurrencyContext';
 import apiClient from '../api/apiClient';
 
 const EXPENSE_META = {
@@ -109,6 +108,7 @@ export default function TripDetailPage() {
   const { tripId } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { formatMoney: formatTripINR } = useCurrency();
 
   const [trip, setTrip] = useState(null);
   const [catalog, setCatalog] = useState([]);

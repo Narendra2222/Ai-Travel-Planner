@@ -751,10 +751,7 @@ export default function HomePage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF9F6] text-[#0F172A]">
-        <Navbar
-          onOpenAskAi={() => openAskAi('', null)}
-          onOpenPlanner={() => openPlanner(null, 5)}
-        />
+        <Navbar onOpenAskAi={() => openAskAi('', null)} />
 
         {/* ================================================================
             1. EDITORIAL SPLIT HERO (Staggered Choreography + Ambient Aura)
