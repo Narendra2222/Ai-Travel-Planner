@@ -363,11 +363,7 @@ export default function DashboardPage() {
 
             <div className="relative z-10 flex flex-col justify-between gap-3 px-5 py-5 sm:px-6 sm:py-6 md:max-w-[60%] lg:max-w-[56%]">
               <div>
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#BFE2DC] backdrop-blur-sm">
-                  <Sparkles className="h-3 w-3" />
-                  Welcome Back, {firstName}
-                </p>
-                <h2 className="mt-3 font-editorial text-3xl font-normal leading-tight text-white sm:text-4xl">
+                <h2 className="font-editorial text-3xl font-normal leading-tight text-white sm:text-4xl">
                   Where will your next journey take you?
                 </h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#E0EFEA]">

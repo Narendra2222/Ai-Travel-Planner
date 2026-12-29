@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Users, CheckSquare, Square, Plus, Trash2, Utensils, Star, Leaf, RotateCcw, ArrowRight } from 'lucide-react';
+import { Users, CheckSquare, Square, Plus, Trash2, Utensils, Star, Leaf, RotateCcw, ArrowRight, Ticket } from 'lucide-react';
+import TripBookingsPanel from './TripBookingsPanel';
 import apiClient from '../api/apiClient';
 import { useCurrency } from '../context/CurrencyContext';
 
@@ -161,6 +162,15 @@ export default function TripToolsPanel({ trip, expenses = [], hasRainRisk = fals
           }`}
         >
           <Utensils className="h-3.5 w-3.5" /> Where to Eat ({restaurants.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('bookings')}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
+            tab === 'bookings' ? 'bg-[#0D5C54] text-white' : 'border border-[#E8E4DC] bg-white text-[#57534E]'
+          }`}
+        >
+          <Ticket className="h-3.5 w-3.5" /> Bookings
         </button>
       </div>
 
@@ -381,6 +391,8 @@ export default function TripToolsPanel({ trip, expenses = [], hasRainRisk = fals
           </div>
         )
       )}
+
+      {tab === 'bookings' && <TripBookingsPanel tripId={trip?.id} embedded />}
     </section>
   );
 }

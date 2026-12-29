@@ -27,7 +27,7 @@ const EMPTY = {
   status: 'CONFIRMED',
 };
 
-export default function TripBookingsPanel({ tripId }) {
+export default function TripBookingsPanel({ tripId, embedded = false }) {
   const { formatMoney } = useCurrency();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -102,12 +102,14 @@ export default function TripBookingsPanel({ tripId }) {
   const totalBooked = bookings.reduce((s, b) => s + (Number(b.amount) || 0), 0);
 
   return (
-    <section className="card space-y-3 print:hidden">
+    <div className={embedded ? 'space-y-3 print:hidden' : 'card space-y-3 print:hidden'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#0F172A] sm:text-lg">
-            <Ticket className="h-4 w-4 text-[#0D5C54]" /> Bookings &amp; PNR Wallet
-          </h2>
+          {!embedded && (
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#0F172A] sm:text-lg">
+              <Ticket className="h-4 w-4 text-[#0D5C54]" /> Bookings &amp; PNR Wallet
+            </h2>
+          )}
           <p className="text-xs text-[#57534E]">
             Keep flight, train, hotel, and tour confirmation codes in one place.
             {totalBooked > 0 ? ` Total: ${formatMoney(totalBooked)}` : ''}
@@ -269,6 +271,6 @@ export default function TripBookingsPanel({ tripId }) {
           })}
         </div>
       )}
-    </section>
+    </div>
   );
 }

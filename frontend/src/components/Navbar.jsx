@@ -23,12 +23,10 @@ import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 
 const CENTER_LINKS = [
-  { to: '/', label: 'Home', aliases: [] },
   { to: '/destinations', label: 'Explore', aliases: ['/explore'] },
   { to: '/itinerary', label: 'Trip Planner', aliases: ['/planner'] },
   { to: '/budget', label: 'Budget', aliases: [] },
   { to: '/maps-weather', label: 'Maps & Weather', aliases: [] },
-  { to: '/recommendations', label: 'Smart Picks', aliases: [] },
 ];
 
 // Prefetch lazy route chunks on hover/focus/touch so navigation feels instantaneous
@@ -177,27 +175,11 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
           <button
             type="button"
             onClick={handleNewTrip}
-            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#0D5C54] px-3 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
+            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#0D5C54] px-3.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" />
             <span>New Trip</span>
           </button>
-
-          {isAuthenticated && (
-            <Link
-              to="/dashboard"
-              title="Dashboard"
-              aria-label="Open Dashboard"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition active:scale-[0.98] xl:px-3 ${
-                location.pathname === '/dashboard'
-                  ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                  : 'border-[#E8E4DC] bg-white text-[#0F172A] hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54]'
-              }`}
-            >
-              <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden xl:inline">Dashboard</span>
-            </Link>
-          )}
 
           {isAuthenticated ? (
             <div className="relative" ref={menuRef}>
@@ -235,6 +217,16 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
 
                   <div className="py-1">
                     <Link
+                      to="/dashboard"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
+                    >
+                      <LayoutDashboard className="h-4 w-4 text-[#0D5C54]" />
+                      Dashboard
+                    </Link>
+
+                    <Link
                       to="/profile"
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
@@ -242,6 +234,16 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
                     >
                       <Bookmark className="h-4 w-4 text-[#0D5C54]" />
                       My Trips &amp; Saved
+                    </Link>
+
+                    <Link
+                      to="/recommendations"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6]"
+                    >
+                      <Sparkles className="h-4 w-4 text-[#57534E]" />
+                      Smart Picks
                     </Link>
 
                     <Link
@@ -285,25 +287,20 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
                         Admin
                       </Link>
                     )}
-                    <div className="mt-1 border-t border-[#E8E4DC]/70 px-3 pt-2 pb-1">
-                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">Currency</p>
-                      <div className="flex flex-wrap gap-1">
+                    <label className="mt-1 flex items-center justify-between gap-2 border-t border-[#E8E4DC]/70 px-3 pb-1 pt-2 text-[12px] font-medium text-[#57534E]">
+                      <span>Currency</span>
+                      <select
+                        value={currency}
+                        onChange={(e) => setCurrency(e.target.value)}
+                        className="h-7 rounded-lg border border-[#E8E4DC] bg-[#FAF9F6] px-2 text-xs font-semibold text-[#0F172A] focus:border-[#0D5C54] focus:outline-none"
+                      >
                         {currencies.map((c) => (
-                          <button
-                            key={c.code}
-                            type="button"
-                            onClick={() => setCurrency(c.code)}
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
-                              currency === c.code
-                                ? 'bg-[#0D5C54] text-white'
-                                : 'border border-[#E8E4DC] bg-[#FAF9F6] text-[#57534E] hover:text-[#0F172A]'
-                            }`}
-                          >
-                            {c.symbol} {c.code}
-                          </button>
+                          <option key={c.code} value={c.code}>
+                            {c.label}
+                          </option>
                         ))}
-                      </div>
-                    </div>
+                      </select>
+                    </label>
                   </div>
 
                   <div className="border-t border-[#E8E4DC]/70 pt-1">
@@ -416,26 +413,19 @@ export default function Navbar({ onOpenAskAi, onOpenPlanner }) {
             <BarChart3 className="h-4 w-4 text-[#57534E]" /> Travel Insights
           </Link>
 
-          <div className="my-2 border-t border-[#E8E4DC] pt-3">
-            <p className="px-4 pb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#57534E]">
-              Currency
-            </p>
-            <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+          <div className="my-2 flex items-center justify-between border-t border-[#E8E4DC] px-4 pt-3">
+            <span className="text-xs font-semibold text-[#57534E]">Currency</span>
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="h-8 rounded-lg border border-[#E8E4DC] bg-white px-2.5 text-xs font-semibold text-[#0F172A]"
+            >
               {currencies.map((c) => (
-                <button
-                  key={c.code}
-                  type="button"
-                  onClick={() => setCurrency(c.code)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    currency === c.code
-                      ? 'bg-[#0D5C54] text-white'
-                      : 'border border-[#E8E4DC] bg-white text-[#57534E]'
-                  }`}
-                >
-                  {c.symbol} {c.code}
-                </button>
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
           <div className="my-2 border-t border-[#E8E4DC] pt-3 space-y-1">

@@ -119,20 +119,35 @@ function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanT
             </p>
           </div>
 
-          {destination.rating != null && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D97706]/20 bg-[#FEF3C7]/70 px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">
-              <Star className="h-3 w-3 fill-[#D97706] text-[#D97706]" />
-              {Number(destination.rating).toFixed(1)}
-            </span>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {destination.rating != null && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D97706]/20 bg-[#FEF3C7]/70 px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">
+                <Star className="h-3 w-3 fill-[#D97706] text-[#D97706]" />
+                {Number(destination.rating).toFixed(1)}
+              </span>
+            )}
+          </div>
         </div>
 
-        <p className="mt-3 line-clamp-2 text-[13.5px] leading-relaxed text-[#57534E]">
+        <p className="mt-2.5 line-clamp-2 text-[13.5px] leading-relaxed text-[#57534E]">
           {destination.description}
         </p>
 
-        <div className="mt-auto pt-5">
-          <div className="flex items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-4">
+        {destination.id && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenInfo?.(destination);
+            }}
+            className="mt-2 inline-flex w-fit items-center gap-1 text-xs font-medium text-[#0D5C54] hover:underline"
+          >
+            <Utensils className="h-3 w-3" /> Food &amp; Reviews
+          </button>
+        )}
+
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-3.5">
             <div className="min-w-0">
               <span className="text-[15px] font-bold text-[#0F172A]">{budgetLabel}</span>
               {!destination.avgBudgetLabel && destination.avgDailyCost != null && (
@@ -141,20 +156,6 @@ function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanT
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
-              {destination.id && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenInfo?.(destination);
-                  }}
-                  title="Where to Eat & Traveler Reviews"
-                  aria-label={`Dining and reviews for ${destination.name}`}
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 text-xs font-semibold text-[#57534E] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95"
-                >
-                  <Utensils className="h-3.5 w-3.5 text-[#0D5C54]" />
-                </button>
-              )}
               <button
                 type="button"
                 onClick={(e) => {

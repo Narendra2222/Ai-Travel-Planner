@@ -39,7 +39,6 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import PlaceImage from '../components/PlaceImage';
-import TripBookingsPanel from '../components/TripBookingsPanel';
 import TripToolsPanel from '../components/TripToolsPanel';
 import {
   TRIP_STATUS_STYLES,
@@ -618,13 +617,6 @@ export default function TripDetailPage() {
                     >
                       <Printer className="h-3.5 w-3.5" /> PDF
                     </button>
-
-                    <Link
-                      to={`/chatbot?dest=${encodeURIComponent(trip.destinationName || '')}&country=${encodeURIComponent(trip.country || '')}&auto=1`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[#86EFAC]" /> Ask AI
-                    </Link>
 
                     <button
                       type="button"
@@ -1288,24 +1280,28 @@ export default function TripDetailPage() {
                                             <CloudRain className="h-3 w-3" /> Swap
                                           </button>
                                         )}
-                                        <button
-                                          type="button"
-                                          disabled={idx === 0 || busyStopId === item.id}
-                                          onClick={() => handleMoveStop(day, items, idx, -1)}
-                                          className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] hover:text-[#0F172A] disabled:opacity-40"
-                                          title="Move up"
-                                        >
-                                          <ArrowUp className="h-3 w-3" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          disabled={idx === items.length - 1 || busyStopId === item.id}
-                                          onClick={() => handleMoveStop(day, items, idx, 1)}
-                                          className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] hover:text-[#0F172A] disabled:opacity-40"
-                                          title="Move down"
-                                        >
-                                          <ArrowDown className="h-3 w-3" />
-                                        </button>
+                                        {items.length > 1 && (
+                                          <>
+                                            <button
+                                              type="button"
+                                              disabled={idx === 0 || busyStopId === item.id}
+                                              onClick={() => handleMoveStop(day, items, idx, -1)}
+                                              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] hover:text-[#0F172A] disabled:opacity-40"
+                                              title="Move up"
+                                            >
+                                              <ArrowUp className="h-3 w-3" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              disabled={idx === items.length - 1 || busyStopId === item.id}
+                                              onClick={() => handleMoveStop(day, items, idx, 1)}
+                                              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] hover:text-[#0F172A] disabled:opacity-40"
+                                              title="Move down"
+                                            >
+                                              <ArrowDown className="h-3 w-3" />
+                                            </button>
+                                          </>
+                                        )}
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -1557,7 +1553,6 @@ export default function TripDetailPage() {
             )}
           </section>
 
-          <TripBookingsPanel tripId={tripId} />
           <TripToolsPanel trip={trip} expenses={expenses} hasRainRisk={hasRainRisk} />
         </div>
       )}
