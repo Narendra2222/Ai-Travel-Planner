@@ -1,15 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Compass, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const { register, loading } = useAuth();
+  const { register, loginWithGoogle, loading } = useAuth();
   const navigate = useNavigate();
   const redirectTimerRef = useRef(null);
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setError('');
+      try {
+        await loginWithGoogle(credential);
+        navigate('/dashboard');
+      } catch (err) {
+        setError(err.message || 'Google sign-up failed.');
+      }
+    },
+    [loginWithGoogle, navigate]
+  );
+
+  const handleGoogleError = useCallback((msg) => setError(msg), []);
 
   useEffect(() => () => {
     if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
@@ -156,6 +172,12 @@ export default function RegisterPage() {
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>
+
+        <GoogleSignInButton
+          onCredential={handleGoogleCredential}
+          onError={handleGoogleError}
+          text="signup_with"
+        />
 
         <p className="mt-6 text-center text-sm text-[#57534E]">
           Already have an account?{' '}

@@ -19,6 +19,9 @@ import {
   X,
   Sparkles,
   ImagePlus,
+  ShieldCheck,
+  Wand2,
+  Link2Off,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import PlaceImage from '../components/PlaceImage';
@@ -58,6 +61,63 @@ export default function AdminDashboardPage() {
   const [fillingPhotos, setFillingPhotos] = useState(false);
   const [fetchingPhotoId, setFetchingPhotoId] = useState(null);
   const [catalogSearch, setCatalogSearch] = useState('');
+  const [healthLoading, setHealthLoading] = useState(false);
+  const [healthReport, setHealthReport] = useState(null);
+  const [healthFilter, setHealthFilter] = useState('all');
+  const [strippingUtmId, setStrippingUtmId] = useState(null);
+
+  const handleRunHealthCheck = async () => {
+    setHealthLoading(true);
+    setError('');
+    setSuccess('');
+    try {
+      const { data } = await apiClient.get('/admin/catalog-health', { timeout: 60000 });
+      setHealthReport(data);
+      setHealthFilter('all');
+      if (data.issuesCount === 0) {
+        setSuccess(`Catalog healthy! All ${data.totalScanned} destinations passed every check.`);
+      }
+    } catch (err) {
+      setError(err.message || 'Could not complete catalog health scan.');
+    } finally {
+      setHealthLoading(false);
+    }
+  };
+
+  const handleStripUtm = async (item) => {
+    setStrippingUtmId(item.id);
+    setError('');
+    setSuccess('');
+    try {
+      await apiClient.post(`/admin/destinations/${item.id}/strip-utm`);
+      setSuccess(`Cleaned tracking parameters from "${item.name}".`);
+      setHealthReport((prev) => {
+        if (!prev) return prev;
+        const nextItems = prev.items
+          .map((row) =>
+            row.id === item.id
+              ? { ...row, issues: row.issues.filter((i) => i.code !== 'UTM_PARAMS') }
+              : row
+          )
+          .filter((row) => row.issues.length > 0);
+        return {
+          ...prev,
+          items: nextItems,
+          issuesCount: nextItems.length,
+          healthyCount: prev.totalScanned - nextItems.length,
+          counts: {
+            ...prev.counts,
+            lowResOrUtm: Math.max(0, (prev.counts?.lowResOrUtm || 0) - 1),
+          },
+        };
+      });
+      loadAll();
+    } catch (err) {
+      setError(err.message || 'Failed to clean URL.');
+    } finally {
+      setStrippingUtmId(null);
+    }
+  };
 
   const handleFillMissingPhotos = async () => {
     setFillingPhotos(true);
@@ -364,6 +424,207 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </form>
+
+      {/* Catalog Health Scanner */}
+      <section className="card mt-4 space-y-3 sm:mt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#0F172A]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#0D5C54]" /> Catalog Health Scanner
+            </h2>
+            <p className="text-xs text-[#57534E]">
+              Detects broken/404 images, low-res or UTM URLs, missing GPS, duplicates, short descriptions, and missing states.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRunHealthCheck}
+            disabled={healthLoading}
+            className="btn-soft-teal shrink-0"
+          >
+            {healthLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+            {healthLoading ? 'Scanning...' : healthReport ? 'Re-scan Health' : 'Run Health Check'}
+          </button>
+        </div>
+
+        {healthReport && (
+          <div className="space-y-3 border-t border-[#E8E4DC]/80 pt-3">
+            <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+              <span className="rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-2.5 py-1 text-[#0F172A]">
+                Scanned: {healthReport.totalScanned}
+              </span>
+              <span className="rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-2.5 py-1 text-[#0D5C54]">
+                Healthy: {healthReport.healthyCount}
+              </span>
+              <span
+                className={`rounded-full border px-2.5 py-1 ${
+                  healthReport.issuesCount > 0
+                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                    : 'border-[#D2E7E3] bg-[#EAF4F2] text-[#0D5C54]'
+                }`}
+              >
+                Flagged: {healthReport.issuesCount}
+              </span>
+              {healthReport.counts?.brokenImages > 0 && (
+                <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-rose-700">
+                  Broken Img: {healthReport.counts.brokenImages}
+                </span>
+              )}
+              {healthReport.counts?.missingCoords > 0 && (
+                <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-rose-700">
+                  GPS: {healthReport.counts.missingCoords}
+                </span>
+              )}
+              {healthReport.counts?.duplicates > 0 && (
+                <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-rose-700">
+                  Duplicates: {healthReport.counts.duplicates}
+                </span>
+              )}
+              {healthReport.counts?.lowDetail > 0 && (
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800">
+                  Short Desc: {healthReport.counts.lowDetail}
+                </span>
+              )}
+              {healthReport.counts?.missingState > 0 && (
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800">
+                  Missing State: {healthReport.counts.missingState}
+                </span>
+              )}
+              {healthReport.counts?.lowResOrUtm > 0 && (
+                <span className="rounded-full border border-[#E8E4DC] bg-white px-2.5 py-1 text-[#57534E]">
+                  Low-Res/UTM: {healthReport.counts.lowResOrUtm}
+                </span>
+              )}
+            </div>
+
+            {healthReport.issuesCount === 0 ? (
+              <div className="flex items-center gap-2 rounded-xl border border-[#D2E7E3] bg-[#EAF4F2]/70 px-3.5 py-2.5 text-sm text-[#0D5C54]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Every destination passed image reachability, GPS, duplicate, and metadata checks.</span>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {['all', 'high', 'medium', 'low'].map((sev) => (
+                    <button
+                      key={sev}
+                      type="button"
+                      onClick={() => setHealthFilter(sev)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-semibold capitalize transition ${
+                        healthFilter === sev
+                          ? 'bg-[#0F172A] text-white'
+                          : 'border border-[#E8E4DC] bg-white text-[#57534E] hover:border-[#0D5C54]/40'
+                      }`}
+                    >
+                      {sev === 'all' ? 'All Issues' : sev}
+                    </button>
+                  ))}
+                </div>
+
+                <ul className="divide-y divide-[#E8E4DC]/70 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6]/60">
+                  {healthReport.items
+                    .filter((item) => healthFilter === 'all' || item.severity === healthFilter)
+                    .map((item) => {
+                      const destObj = destinations.find((d) => d.id === item.id);
+                      const hasImgIssue = item.issues.some((i) =>
+                        ['MISSING_IMAGE', 'BROKEN_IMAGE', 'LOW_RES_IMAGE'].includes(i.code)
+                      );
+                      const hasUtm = item.issues.some((i) => i.code === 'UTM_PARAMS');
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-[#E8E4DC] bg-white">
+                              <PlaceImage
+                                src={item.imageUrl}
+                                name={item.name}
+                                country={item.country}
+                                aspectClass="h-full w-full"
+                                compact
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="truncate text-sm font-semibold text-[#0F172A]">
+                                  {item.name}
+                                </span>
+                                <span className="text-xs text-[#57534E]">· {item.country}</span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                                    item.severity === 'high'
+                                      ? 'bg-rose-100 text-rose-700'
+                                      : item.severity === 'medium'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-[#E8E4DC] text-[#57534E]'
+                                  }`}
+                                >
+                                  {item.severity}
+                                </span>
+                              </div>
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {item.issues.map((iss) => (
+                                  <span
+                                    key={`${item.id}-${iss.code}`}
+                                    className="rounded-md border border-[#E8E4DC] bg-white px-2 py-0.5 text-[11px] text-[#57534E]"
+                                  >
+                                    {iss.label}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                            {hasUtm && (
+                              <button
+                                type="button"
+                                disabled={strippingUtmId === item.id}
+                                onClick={() => handleStripUtm(item)}
+                                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D5C54]"
+                              >
+                                {strippingUtmId === item.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Link2Off className="h-3.5 w-3.5" />
+                                )}
+                                Strip UTM
+                              </button>
+                            )}
+                            {hasImgIssue && destObj && (
+                              <button
+                                type="button"
+                                disabled={fetchingPhotoId === item.id}
+                                onClick={() => handleFetchSinglePhoto(destObj)}
+                                className="inline-flex h-8 items-center gap-1 rounded-full bg-[#EAF4F2] px-2.5 text-[11px] font-semibold text-[#0D5C54] hover:bg-[#D2E7E3]"
+                              >
+                                {fetchingPhotoId === item.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Wand2 className="h-3.5 w-3.5" />
+                                )}
+                                Fix Photo
+                              </button>
+                            )}
+                            {destObj && (
+                              <button
+                                type="button"
+                                onClick={() => handleEdit(destObj)}
+                                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2.5 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D5C54]"
+                              >
+                                <Pencil className="h-3.5 w-3.5" /> Edit
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Add / Edit Destination Form */}
       <form onSubmit={handleSubmit} className="card mt-6 space-y-4">

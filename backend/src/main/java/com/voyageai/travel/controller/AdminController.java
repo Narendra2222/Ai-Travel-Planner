@@ -10,6 +10,7 @@ import com.voyageai.travel.entity.Destination;
 import com.voyageai.travel.repository.*;
 import com.voyageai.travel.service.DestinationImageService;
 import com.voyageai.travel.service.GeocodingService;
+import jakarta.annotation.PreDestroy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.slf4j.Logger;
@@ -25,11 +26,25 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -56,6 +71,8 @@ public class AdminController {
     private final DestinationImageService destinationImageService;
     private final ObjectMapper objectMapper;
     private final RestClient aiRestClient;
+    private final HttpClient healthHttpClient;
+    private final ExecutorService healthExecutor;
 
     public AdminController(
             UserRepository userRepository,
@@ -89,6 +106,21 @@ public class AdminController {
                 .baseUrl(aiServiceUrl)
                 .requestFactory(requestFactory)
                 .build();
+        this.healthHttpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(3))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        AtomicInteger seq = new AtomicInteger(1);
+        this.healthExecutor = Executors.newFixedThreadPool(6, r -> {
+            Thread t = new Thread(r, "catalog-health-" + seq.getAndIncrement());
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    @PreDestroy
+    public void shutdownHealthExecutor() {
+        healthExecutor.shutdownNow();
     }
 
     @GetMapping("/overview")
@@ -240,6 +272,212 @@ public class AdminController {
         res.put("skipped", skipped);
         res.put("updatedNames", updatedNames);
         return res;
+    }
+
+    /**
+     * Scans every catalog destination for broken/404/missing images, low-res or UTM URLs,
+     * missing/invalid GPS coordinates, duplicate (name, country) entries, short descriptions,
+     * and missing state/region on domestic India entries.
+     */
+    @GetMapping("/catalog-health")
+    public Map<String, Object> scanCatalogHealth() {
+        List<Destination> all = destinationRepository.findAll();
+
+        Map<String, Integer> dupeCounts = new HashMap<>();
+        for (Destination d : all) {
+            String key = (d.getName() == null ? "" : d.getName().trim().toLowerCase(Locale.ROOT))
+                    + "|" + (d.getCountry() == null ? "" : d.getCountry().trim().toLowerCase(Locale.ROOT));
+            dupeCounts.merge(key, 1, Integer::sum);
+        }
+
+        List<CompletableFuture<Map<String, Object>>> futures = all.stream()
+                .map(d -> CompletableFuture.supplyAsync(() -> inspectDestination(d, dupeCounts), healthExecutor)
+                        .completeOnTimeout(timeoutHealthRow(d), 6, TimeUnit.SECONDS))
+                .toList();
+
+        List<Map<String, Object>> flagged = new ArrayList<>();
+        int brokenImages = 0;
+        int lowResOrUtm = 0;
+        int missingCoords = 0;
+        int duplicates = 0;
+        int lowDetail = 0;
+        int missingState = 0;
+
+        for (CompletableFuture<Map<String, Object>> f : futures) {
+            Map<String, Object> row = f.join();
+            @SuppressWarnings("unchecked")
+            List<Map<String, String>> issues = (List<Map<String, String>>) row.get("issues");
+            if (issues != null && !issues.isEmpty()) {
+                flagged.add(row);
+                for (Map<String, String> iss : issues) {
+                    switch (iss.get("code")) {
+                        case "MISSING_IMAGE", "BROKEN_IMAGE" -> brokenImages++;
+                        case "LOW_RES_IMAGE", "UTM_PARAMS" -> lowResOrUtm++;
+                        case "INVALID_COORDS" -> missingCoords++;
+                        case "DUPLICATE" -> duplicates++;
+                        case "LOW_DETAIL" -> lowDetail++;
+                        case "MISSING_STATE" -> missingState++;
+                        default -> {}
+                    }
+                }
+            }
+        }
+
+        flagged.sort((a, b) -> {
+            int rankA = "high".equals(a.get("severity")) ? 0 : "medium".equals(a.get("severity")) ? 1 : 2;
+            int rankB = "high".equals(b.get("severity")) ? 0 : "medium".equals(b.get("severity")) ? 1 : 2;
+            if (rankA != rankB) return Integer.compare(rankA, rankB);
+            return String.valueOf(a.get("name")).compareToIgnoreCase(String.valueOf(b.get("name")));
+        });
+
+        Map<String, Object> counts = new LinkedHashMap<>();
+        counts.put("brokenImages", brokenImages);
+        counts.put("lowResOrUtm", lowResOrUtm);
+        counts.put("missingCoords", missingCoords);
+        counts.put("duplicates", duplicates);
+        counts.put("lowDetail", lowDetail);
+        counts.put("missingState", missingState);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("scannedAt", Instant.now().toString());
+        result.put("totalScanned", all.size());
+        result.put("healthyCount", all.size() - flagged.size());
+        result.put("issuesCount", flagged.size());
+        result.put("counts", counts);
+        result.put("items", flagged);
+        return result;
+    }
+
+    @PostMapping("/destinations/{id}/strip-utm")
+    @Transactional
+    public DestinationDto stripUtm(@PathVariable Long id) {
+        Destination d = destinationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Destination not found with id: " + id));
+        String cleaned = sanitizeManualImageUrl(d.getImageUrl());
+        if (cleaned != null) {
+            d.setImageUrl(cleaned);
+            destinationRepository.save(d);
+        }
+        return DestinationDto.from(d);
+    }
+
+    private Map<String, Object> inspectDestination(Destination d, Map<String, Integer> dupeCounts) {
+        List<Map<String, String>> issues = new ArrayList<>();
+        String img = d.getImageUrl() == null ? "" : d.getImageUrl().trim();
+        String imgStatus = "OK";
+
+        if (img.isEmpty()) {
+            issues.add(issue("MISSING_IMAGE", "Missing image URL", "high"));
+            imgStatus = "MISSING";
+        } else {
+            int probeStatus = probeImageUrl(img);
+            if (probeStatus == -2) {
+                issues.add(issue("BROKEN_IMAGE", "Unsafe or invalid image URL", "high"));
+                imgStatus = "INVALID";
+            } else if (probeStatus == 0 || probeStatus >= 400) {
+                issues.add(issue("BROKEN_IMAGE", probeStatus == 0 ? "Image unreachable / timeout" : "Image HTTP " + probeStatus, "high"));
+                imgStatus = probeStatus == 0 ? "UNREACHABLE" : "HTTP " + probeStatus;
+            } else {
+                imgStatus = "HTTP " + probeStatus;
+            }
+            if (img.matches(".*\\/(?:1[0-9]{2}|2[0-9]{2}|3[0-4][0-9])px-.*")) {
+                issues.add(issue("LOW_RES_IMAGE", "Low-resolution thumbnail URL", "low"));
+            }
+            if (img.contains("utm_")) {
+                issues.add(issue("UTM_PARAMS", "Contains utm_ tracking params", "low"));
+            }
+        }
+
+        double lat = d.getLatitude() == null ? Double.NaN : d.getLatitude().doubleValue();
+        double lon = d.getLongitude() == null ? Double.NaN : d.getLongitude().doubleValue();
+        if (!Double.isFinite(lat) || !Double.isFinite(lon)
+                || Math.abs(lat) > 90 || Math.abs(lon) > 180
+                || (Math.abs(lat) < 0.0001 && Math.abs(lon) < 0.0001)) {
+            issues.add(issue("INVALID_COORDS", "Missing or invalid GPS coordinates", "high"));
+        }
+
+        String dupeKey = (d.getName() == null ? "" : d.getName().trim().toLowerCase(Locale.ROOT))
+                + "|" + (d.getCountry() == null ? "" : d.getCountry().trim().toLowerCase(Locale.ROOT));
+        if (dupeCounts.getOrDefault(dupeKey, 0) > 1) {
+            issues.add(issue("DUPLICATE", "Duplicate (name, country) row", "high"));
+        }
+
+        String desc = d.getDescription() == null ? "" : d.getDescription().trim();
+        if (desc.length() < 45) {
+            issues.add(issue("LOW_DETAIL", "Short description (" + desc.length() + " chars)", "medium"));
+        }
+
+        boolean isIndia = d.getCountry() != null && d.getCountry().equalsIgnoreCase("India");
+        String st = d.getStateOrRegion() == null ? "" : d.getStateOrRegion().trim();
+        if (isIndia && (st.isEmpty() || st.length() <= 2)) {
+            issues.add(issue("MISSING_STATE", st.isEmpty() ? "Missing state/region" : "Invalid state '" + st + "'", "medium"));
+        }
+
+        String topSeverity = issues.stream().anyMatch(i -> "high".equals(i.get("severity"))) ? "high"
+                : issues.stream().anyMatch(i -> "medium".equals(i.get("severity"))) ? "medium"
+                : "low";
+
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", d.getId());
+        row.put("name", d.getName());
+        row.put("country", d.getCountry());
+        row.put("stateOrRegion", d.getStateOrRegion());
+        row.put("imageUrl", d.getImageUrl());
+        row.put("imageStatus", imgStatus);
+        row.put("severity", topSeverity);
+        row.put("issues", issues);
+        return row;
+    }
+
+    private Map<String, Object> timeoutHealthRow(Destination d) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", d.getId());
+        row.put("name", d.getName());
+        row.put("country", d.getCountry());
+        row.put("stateOrRegion", d.getStateOrRegion());
+        row.put("imageUrl", d.getImageUrl());
+        row.put("imageStatus", "TIMEOUT");
+        row.put("severity", "medium");
+        row.put("issues", List.of(issue("BROKEN_IMAGE", "Health check timed out", "medium")));
+        return row;
+    }
+
+    private Map<String, String> issue(String code, String label, String severity) {
+        return Map.of("code", code, "label", label, "severity", severity);
+    }
+
+    private int probeImageUrl(String rawUrl) {
+        try {
+            URI uri = URI.create(rawUrl);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            String host = uri.getHost();
+            if (!(scheme.equals("https") || scheme.equals("http")) || host == null || host.isBlank()) {
+                return -2;
+            }
+            InetAddress addr = InetAddress.getByName(host);
+            if (addr.isAnyLocalAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress()
+                    || addr.isSiteLocalAddress() || addr.isMulticastAddress()) {
+                return -2;
+            }
+            HttpRequest head = HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(4))
+                    .header("User-Agent", "VoyageAI-HealthCheck/1.0")
+                    .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                    .build();
+            int code = healthHttpClient.send(head, HttpResponse.BodyHandlers.discarding()).statusCode();
+            if (code == 405 || code == 403) {
+                HttpRequest get = HttpRequest.newBuilder(uri)
+                        .timeout(Duration.ofSeconds(4))
+                        .header("User-Agent", "VoyageAI-HealthCheck/1.0")
+                        .header("Range", "bytes=0-0")
+                        .GET()
+                        .build();
+                code = healthHttpClient.send(get, HttpResponse.BodyHandlers.discarding()).statusCode();
+            }
+            return code;
+        } catch (Exception ex) {
+            return 0;
+        }
     }
 
     /**

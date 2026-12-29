@@ -1,14 +1,30 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Compass, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const { login, loading } = useAuth();
+  const { login, loginWithGoogle, loading } = useAuth();
   const navigate = useNavigate();
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setError('');
+      try {
+        await loginWithGoogle(credential);
+        navigate('/dashboard');
+      } catch (err) {
+        setError(err.message || 'Google sign-in failed.');
+      }
+    },
+    [loginWithGoogle, navigate]
+  );
+
+  const handleGoogleError = useCallback((msg) => setError(msg), []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -70,9 +86,17 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-              Password
-            </label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-[#0D5C54] hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]/60" />
               <input
@@ -92,6 +116,12 @@ export default function LoginPage() {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        <GoogleSignInButton
+          onCredential={handleGoogleCredential}
+          onError={handleGoogleError}
+          text="signin_with"
+        />
 
         <p className="mt-6 text-center text-sm text-[#57534E]">
           Don&apos;t have an account?{' '}

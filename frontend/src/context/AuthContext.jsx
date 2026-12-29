@@ -31,7 +31,24 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     clearApiCache();
+    try {
+      navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_USER_CACHE' });
+    } catch {}
   }, []);
+
+  const loginWithGoogle = useCallback(
+    async (idToken) => {
+      setLoading(true);
+      try {
+        const { data } = await apiClient.post('/auth/google', { idToken });
+        persistSession(data.token, data.user);
+        return data;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [persistSession]
+  );
 
   const login = useCallback(
     async (email, password) => {
@@ -115,6 +132,7 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(token && user),
         login,
+        loginWithGoogle,
         register,
         logout,
       }}
