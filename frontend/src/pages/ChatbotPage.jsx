@@ -23,6 +23,7 @@ import {
   Compass,
   Wallet,
   Utensils,
+  ArrowDown,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import MobileBottomNav from '../components/MobileBottomNav';
@@ -209,6 +210,23 @@ export default function ChatbotPage() {
   const [historyOpenDesktop, setHistoryOpenDesktop] = useState(true);
   const [historyDrawerMobile, setHistoryDrawerMobile] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showJumpBottom, setShowJumpBottom] = useState(false);
+  const scrollAreaRef = useRef(null);
+  const textareaRef = useRef(null);
+
+  const handleCanvasScroll = () => {
+    const el = scrollAreaRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowJumpBottom(distanceFromBottom > 240);
+  };
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
   const speechSupported =
     typeof window !== 'undefined' &&
@@ -451,9 +469,9 @@ export default function ChatbotPage() {
 
       {/* Full-viewport spacious Ask AI workspace (no narrow box or footer stealing space) */}
       <div className="flex min-h-0 flex-1 overflow-hidden pb-[calc(78px+env(safe-area-inset-bottom))] lg:pb-0">
-        {/* Desktop Collapsible Chat History Rail */}
+        {/* Desktop Collapsible Chat History Rail (warm ChatGPT-style tone) */}
         {historyOpenDesktop && (
-          <aside className="hidden w-[300px] shrink-0 flex-col border-r border-[#E8E4DC] bg-white lg:flex xl:w-[320px]">
+          <aside className="hidden w-[276px] shrink-0 flex-col border-r border-[#E8E4DC] bg-[#F5F3EE] lg:flex xl:w-[300px]">
             <HistoryList
               threads={threads}
               activeId={activeThreadId}
@@ -466,10 +484,10 @@ export default function ChatbotPage() {
           </aside>
         )}
 
-        {/* Main Modern Chat Column */}
-        <section className="flex min-w-0 flex-1 flex-col bg-[#FAF9F6]">
-          {/* Sleek Chat Header */}
-          <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E8E4DC] bg-white/90 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+        {/* Main Open ChatGPT / Gemini Canvas */}
+        <section className="relative flex min-w-0 flex-1 flex-col bg-[#FAF9F6]">
+          {/* Minimal Clean Header */}
+          <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E8E4DC]/70 bg-[#FAF9F6]/90 px-4 backdrop-blur-md sm:h-16 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
@@ -529,7 +547,7 @@ export default function ChatbotPage() {
           </div>
 
           {!configured && (
-            <div className="mx-auto mt-3 w-full max-w-5xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mt-3 w-full max-w-4xl px-4 sm:px-8 xl:max-w-[980px] 2xl:max-w-[1060px]">
               <StatusBanner
                 phase="Assistant Setup Needed"
                 message="The travel assistant is not enabled yet. Once connected, you can chat freely about any destination."
@@ -538,7 +556,7 @@ export default function ChatbotPage() {
           )}
 
           {error && (
-            <div className="mx-auto mt-3 w-full max-w-5xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mt-3 w-full max-w-4xl px-4 sm:px-8 xl:max-w-[980px] 2xl:max-w-[1060px]">
               <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -546,21 +564,25 @@ export default function ChatbotPage() {
             </div>
           )}
 
-          {/* Expansive Conversation Canvas */}
-          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 lg:py-8">
-            <div className="mx-auto max-w-4xl space-y-7 xl:max-w-5xl">
+          {/* Large Open Conversation Canvas (borderless AI prose like ChatGPT & Gemini) */}
+          <div
+            ref={scrollAreaRef}
+            onScroll={handleCanvasScroll}
+            className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 lg:px-10 lg:py-10"
+          >
+            <div className="mx-auto max-w-4xl space-y-9 xl:max-w-[980px] 2xl:max-w-[1060px]">
               {messages.length === 0 && !sending ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center sm:py-16">
                   <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#0D5C54] text-white shadow-editorial">
                     <Sparkles className="h-8 w-8" />
                   </span>
-                  <h2 className="mt-6 font-editorial text-5xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-6xl xl:text-7xl">
+                  <h2 className="mt-7 font-editorial text-5xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-6xl xl:text-7xl">
                     Where would you like to{' '}
                     <span className="italic text-[#0D5C54]">go?</span>
                   </h2>
-                  <p className="mt-3 max-w-xl text-base leading-relaxed text-[#57534E] sm:text-lg">
-                    Ask about any city, budget, local food, or tap the GPS icon for places near you—backed
-                    by live weather, real hotels, photos, and Wikipedia.
+                  <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-lg">
+                    Ask about any destination, budget, food trail, or tap the GPS icon for places near
+                    you—backed by live weather, real hotels, photos, and Wikipedia.
                   </p>
 
                   <div className="mt-10 grid w-full max-w-3xl gap-3.5 sm:grid-cols-2">
@@ -571,12 +593,12 @@ export default function ChatbotPage() {
                         onClick={() => handleQuickPrompt(prompt)}
                         className="group flex items-start gap-3.5 rounded-3xl border border-[#E8E4DC] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2]/40 hover:shadow-card active:scale-[0.98]"
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
                           <Icon className="h-5 w-5" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#0F172A] sm:text-[15px]">{title}</p>
-                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#57534E] sm:text-[13px]">
+                          <p className="text-[15px] font-bold text-[#0F172A]">{title}</p>
+                          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[#57534E]">
                             {prompt}
                           </p>
                         </div>
@@ -589,67 +611,87 @@ export default function ChatbotPage() {
                   if (msg.role === 'user') {
                     return (
                       <div key={idx} className="flex justify-end">
-                        <div className="max-w-[85%] rounded-3xl rounded-br-md bg-[#0D5C54] px-5 py-3 text-[15px] leading-relaxed text-white shadow-sm sm:max-w-[74%]">
+                        <div className="max-w-[88%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-[#EAE6DE] px-5 py-3.5 text-[15.5px] leading-relaxed text-[#0F172A] sm:max-w-[72%] sm:text-[16px]">
                           {msg.content}
                         </div>
                       </div>
                     );
                   }
                   return (
-                    <div key={idx} className="flex items-start gap-3.5">
-                      <span className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm sm:flex">
-                        <Sparkles className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="rounded-3xl rounded-tl-md border border-[#E8E4DC] bg-white px-5 py-4 text-[15px] shadow-sm sm:px-6 sm:py-5">
-                          <ChatMarkdown content={msg.content} />
-                        </div>
+                    <article key={idx} className="min-w-0">
+                      <div className="mb-2.5 flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
+                          <Sparkles className="h-4 w-4" />
+                        </span>
+                        <span className="text-sm font-bold tracking-tight text-[#0F172A]">
+                          VoyageAI
+                        </span>
+                      </div>
+
+                      {/* Open, unboxed editorial response directly on canvas */}
+                      <div className="min-w-0 sm:pl-[42px]">
+                        <ChatMarkdown content={msg.content} size="lg" />
 
                         {msg.context && <ChatContextCard context={msg.context} />}
 
-                        <div className="flex items-center gap-2 pl-1">
+                        <div className="mt-3 flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleCopy(msg.content, idx)}
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[#57534E] transition hover:bg-white hover:text-[#0F172A]"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#57534E] transition hover:bg-[#EAE6DE]/60 hover:text-[#0F172A]"
                           >
                             {copiedIdx === idx ? (
                               <>
                                 <Check className="h-3.5 w-3.5 text-[#0D5C54]" />
-                                <span className="text-[#0D5C54]">Copied</span>
+                                <span className="text-[#0D5C54]">Copied response</span>
                               </>
                             ) : (
                               <>
                                 <Copy className="h-3.5 w-3.5" />
-                                <span>Copy</span>
+                                <span>Copy response</span>
                               </>
                             )}
                           </button>
                         </div>
                       </div>
-                    </div>
+                    </article>
                   );
                 })
               )}
 
               {sending && (
-                <div className="flex items-start gap-3.5">
-                  <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm sm:flex">
-                    <Sparkles className="h-5 w-5 animate-pulse" />
-                  </span>
-                  <div className="inline-flex items-center gap-2.5 rounded-full border border-[#E8E4DC] bg-white px-5 py-3 text-sm font-medium text-[#57534E] shadow-sm">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
-                    Checking live weather, places &amp; budgets...
+                <article className="min-w-0">
+                  <div className="mb-2.5 flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
+                      <Sparkles className="h-4 w-4 animate-pulse" />
+                    </span>
+                    <span className="text-sm font-bold text-[#0F172A]">VoyageAI</span>
                   </div>
-                </div>
+                  <div className="inline-flex items-center gap-2.5 text-[15px] font-medium text-[#57534E] sm:pl-[42px]">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
+                    Researching live weather, real places &amp; budgets...
+                  </div>
+                </article>
               )}
               <div ref={bottomRef} />
             </div>
           </div>
 
-          {/* Spacious Floating Composer Dock */}
-          <div className="shrink-0 border-t border-[#E8E4DC]/80 bg-white/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:px-8 sm:pb-5">
-            <div className="mx-auto max-w-4xl space-y-2.5 xl:max-w-5xl">
+          {/* Jump to latest floating pill */}
+          {showJumpBottom && (
+            <button
+              type="button"
+              onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}
+              aria-label="Jump to latest message"
+              className="absolute bottom-[132px] left-1/2 z-20 inline-flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] shadow-md transition hover:bg-[#EAF4F2] hover:text-[#0D5C54] sm:bottom-[140px]"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+          )}
+
+          {/* Spacious Floating ChatGPT / Gemini Composer Dock */}
+          <div className="shrink-0 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6] to-[#FAF9F6]/0 px-4 pb-3 pt-2 sm:px-8 sm:pb-5 lg:px-10">
+            <div className="mx-auto max-w-4xl space-y-2.5 xl:max-w-[980px] 2xl:max-w-[1060px]">
               {messages.length > 0 && (
                 <div className="flex flex-nowrap gap-2 overflow-x-auto pb-0.5 no-scrollbar">
                   {followupChips.map((chip) => (
@@ -658,7 +700,7 @@ export default function ChatbotPage() {
                       type="button"
                       disabled={sending}
                       onClick={() => handleQuickPrompt(chip)}
-                      className="shrink-0 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-4 py-2 text-xs font-medium text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95 disabled:opacity-50"
+                      className="shrink-0 rounded-full border border-[#E8E4DC] bg-white px-4 py-1.5 text-xs font-medium text-[#0F172A] shadow-sm transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95 disabled:opacity-50"
                     >
                       {chip}
                     </button>
@@ -684,60 +726,74 @@ export default function ChatbotPage() {
 
               <form
                 onSubmit={handleSend}
-                className="flex min-h-[58px] items-center gap-2 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-2 pl-2.5 shadow-sm transition focus-within:border-[#0D5C54] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#EAF4F2]"
+                className="flex flex-col gap-1.5 rounded-[28px] border border-[#DFDBD2] bg-white p-2.5 shadow-card transition focus-within:border-[#0D5C54]/70 focus-within:shadow-card-hover focus-within:ring-4 focus-within:ring-[#EAF4F2] sm:flex-row sm:items-end sm:gap-2 sm:p-2 sm:pl-2.5"
               >
-                <button
-                  type="button"
-                  onClick={() => handleLocate(false)}
-                  disabled={locating}
-                  title="Attach my current location"
-                  aria-label="Attach my current location"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
-                    gps
-                      ? 'bg-[#EAF4F2] text-[#0D5C54]'
-                      : 'text-[#57534E] hover:bg-white hover:text-[#0D5C54]'
-                  }`}
-                >
-                  {locating ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <LocateFixed className="h-5 w-5" />
-                  )}
-                </button>
-
-                {speechSupported && (
-                  <button
-                    type="button"
-                    onClick={handleToggleVoice}
-                    title={listening ? 'Stop listening' : 'Voice input'}
-                    aria-label={listening ? 'Stop voice input' : 'Start voice input'}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
-                      listening
-                        ? 'bg-rose-100 text-rose-600'
-                        : 'text-[#57534E] hover:bg-white hover:text-[#0D5C54]'
-                    }`}
-                  >
-                    {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                  </button>
-                )}
-
-                <input
-                  type="text"
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSend(e);
+                    }
+                  }}
                   placeholder="Ask VoyageAI anything about your trip..."
-                  className="min-w-0 flex-1 bg-transparent px-2 text-base text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none"
+                  className="max-h-40 min-w-0 w-full flex-1 resize-none bg-transparent px-2.5 py-2 text-base leading-snug text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none sm:order-2 sm:w-auto sm:px-2 sm:py-2.5"
                 />
 
-                <button
-                  type="submit"
-                  disabled={sending || !input.trim()}
-                  aria-label="Send message"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95 disabled:opacity-40"
-                >
-                  <Send className="h-5 w-5" />
-                </button>
+                <div className="flex items-center justify-between gap-1 sm:contents">
+                  <div className="flex items-center gap-1 sm:order-1">
+                    <button
+                      type="button"
+                      onClick={() => handleLocate(false)}
+                      disabled={locating}
+                      title="Attach my current location"
+                      aria-label="Attach my current location"
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 sm:h-11 sm:w-11 ${
+                        gps
+                          ? 'bg-[#EAF4F2] text-[#0D5C54]'
+                          : 'text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0D5C54]'
+                      }`}
+                    >
+                      {locating ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        <LocateFixed className="h-5 w-5" />
+                      )}
+                    </button>
+
+                    {speechSupported && (
+                      <button
+                        type="button"
+                        onClick={handleToggleVoice}
+                        title={listening ? 'Stop listening' : 'Voice input'}
+                        aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 sm:h-11 sm:w-11 ${
+                          listening
+                            ? 'bg-rose-100 text-rose-600'
+                            : 'text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0D5C54]'
+                        }`}
+                      >
+                        {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={sending || !input.trim()}
+                    aria-label="Send message"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95 disabled:opacity-35 sm:order-3 sm:h-11 sm:w-11"
+                  >
+                    <Send className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                </div>
               </form>
+              <p className="hidden text-center text-[11px] text-[#57534E]/80 sm:block">
+                Enter to send · Shift+Enter for new line · Always verify live booking fares and timings.
+              </p>
             </div>
           </div>
         </section>

@@ -20,13 +20,13 @@ function renderInline(text, keyPrefix) {
     const k = `${keyPrefix}-${i++}`;
     if (raw.startsWith('**') && raw.endsWith('**')) {
       tokens.push(
-        <strong key={k} className="font-semibold text-navy-900">
+        <strong key={k} className="font-semibold text-[#0F172A]">
           {raw.slice(2, -2)}
         </strong>
       );
     } else if (raw.startsWith('`') && raw.endsWith('`')) {
       tokens.push(
-        <code key={k} className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[12px] font-medium text-navy-900">
+        <code key={k} className="rounded-md bg-[#EAE6DE]/80 px-1.5 py-0.5 text-[0.9em] font-medium text-[#0F172A]">
           {raw.slice(1, -1)}
         </code>
       );
@@ -83,8 +83,10 @@ function splitTableRow(line) {
     .map((c) => c.trim());
 }
 
-export default function ChatMarkdown({ content }) {
+export default function ChatMarkdown({ content, size = 'md' }) {
   if (!content) return null;
+  const isLg = size === 'lg';
+  const bodyCls = isLg ? 'text-[15.5px] leading-[1.78] sm:text-[16.5px]' : 'text-sm leading-relaxed';
   const lines = String(content).replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
   let i = 0;
@@ -100,7 +102,7 @@ export default function ChatMarkdown({ content }) {
 
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      blocks.push(<hr key={`hr-${i}`} className="my-3 border-slate-200" />);
+      blocks.push(<hr key={`hr-${i}`} className="my-5 border-[#E8E4DC]" />);
       i++;
       continue;
     }
@@ -110,12 +112,17 @@ export default function ChatMarkdown({ content }) {
     if (hMatch) {
       const level = hMatch[1].length;
       const text = hMatch[2];
-      const cls =
-        level === 1
-          ? 'mt-3 mb-1.5 text-base font-extrabold text-navy-900'
+      const cls = isLg
+        ? level === 1
+          ? 'mt-6 mb-2.5 text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl'
           : level === 2
-          ? 'mt-3 mb-1 text-[15px] font-bold text-navy-900'
-          : 'mt-2.5 mb-1 text-sm font-bold text-navy-900';
+          ? 'mt-6 mb-2 text-lg font-bold tracking-tight text-[#0F172A] sm:text-[19px]'
+          : 'mt-5 mb-1.5 text-base font-bold text-[#0F172A] sm:text-[17px]'
+        : level === 1
+        ? 'mt-3 mb-1.5 text-base font-extrabold text-[#0F172A]'
+        : level === 2
+        ? 'mt-3 mb-1 text-[15px] font-bold text-[#0F172A]'
+        : 'mt-2.5 mb-1 text-sm font-bold text-[#0F172A]';
       blocks.push(
         <h4 key={`h-${i}`} className={cls}>
           {renderInline(text, `h-${i}`)}
@@ -135,22 +142,31 @@ export default function ChatMarkdown({ content }) {
         i++;
       }
       blocks.push(
-        <div key={`tbl-${i}`} className="my-2.5 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[320px] border-collapse text-left text-xs">
-            <thead className="bg-slate-50 text-navy-900">
+        <div
+          key={`tbl-${i}`}
+          className={`my-4 overflow-x-auto rounded-2xl border border-[#E8E4DC] bg-white shadow-sm`}
+        >
+          <table className={`w-full min-w-[320px] border-collapse text-left ${isLg ? 'text-[13.5px] sm:text-sm' : 'text-xs'}`}>
+            <thead className="bg-[#F5F3EE] text-[#0F172A]">
               <tr>
                 {header.map((col, ci) => (
-                  <th key={ci} className="border-b border-slate-200 px-3 py-2 font-bold">
+                  <th
+                    key={ci}
+                    className={`border-b border-[#E8E4DC] font-semibold ${isLg ? 'px-4 py-3' : 'px-3 py-2'}`}
+                  >
                     {renderInline(col, `th-${i}-${ci}`)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E8E4DC]/70">
               {rows.map((row, ri) => (
-                <tr key={ri}>
+                <tr key={ri} className="transition-colors hover:bg-[#FAF9F6]">
                   {row.map((cell, ci) => (
-                    <td key={ci} className="px-3 py-2 text-slate-700">
+                    <td
+                      key={ci}
+                      className={`text-[#292524] ${isLg ? 'px-4 py-3' : 'px-3 py-2'}`}
+                    >
                       {renderInline(cell, `td-${i}-${ri}-${ci}`)}
                     </td>
                   ))}
@@ -171,9 +187,12 @@ export default function ChatMarkdown({ content }) {
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="my-1.5 space-y-1.5 pl-4 text-sm text-[#57534E] list-disc marker:text-[#0D5C54]">
+        <ul
+          key={`ul-${i}`}
+          className={`my-3 list-disc space-y-2 pl-5 text-[#292524] marker:text-[#0D5C54] ${bodyCls}`}
+        >
           {items.map((item, idx) => (
-            <li key={idx} className="leading-relaxed">
+            <li key={idx} className="pl-0.5">
               {renderInline(item, `ul-${i}-${idx}`)}
             </li>
           ))}
@@ -190,9 +209,12 @@ export default function ChatMarkdown({ content }) {
         i++;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="my-1.5 space-y-1.5 pl-5 text-sm text-slate-700 list-decimal marker:font-semibold marker:text-navy-700">
+        <ol
+          key={`ol-${i}`}
+          className={`my-3 list-decimal space-y-2 pl-6 text-[#292524] marker:font-semibold marker:text-[#0D5C54] ${bodyCls}`}
+        >
           {items.map((item, idx) => (
-            <li key={idx} className="leading-relaxed">
+            <li key={idx} className="pl-0.5">
               {renderInline(item, `ol-${i}-${idx}`)}
             </li>
           ))}
@@ -213,11 +235,11 @@ export default function ChatMarkdown({ content }) {
       i++;
     }
     blocks.push(
-      <p key={`p-${i}`} className="my-1.5 text-sm leading-relaxed text-slate-700">
+      <p key={`p-${i}`} className={`my-2.5 text-[#292524] ${bodyCls}`}>
         {renderInline(paraLines.join(' '), `p-${i}`)}
       </p>
     );
   }
 
-  return <div className="space-y-0.5 break-words">{blocks}</div>;
+  return <div className="space-y-1 break-words">{blocks}</div>;
 }
