@@ -41,6 +41,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import MobileBottomNav from '../components/MobileBottomNav';
 import PlaceImage from '../components/PlaceImage';
+import { buildGoogleMapsPlaceUrl } from '../utils/mapUtils';
 import DestinationMarquee from '../components/DestinationMarquee';
 import TripPlannerModal from '../components/TripPlannerModal';
 import AskAiDrawer from '../components/AskAiDrawer';
@@ -310,10 +311,22 @@ function HomeDestinationCard({ destination, isSaved, onToggleSave, onAskAi, onPl
             <h3 className="truncate text-[17px] font-bold tracking-tight text-[#0F172A] transition-colors group-hover:text-[#0D5C54]">
               {destination.name}
             </h3>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-[#57534E]">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#57534E]/80" />
-              <span className="truncate">{destination.country}</span>
-            </p>
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-[#57534E]">
+              <span className="flex min-w-0 items-center gap-1">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#57534E]/80" />
+                <span className="truncate">{destination.country}</span>
+              </span>
+              <span aria-hidden="true" className="text-[#D3CDC2]">·</span>
+              <a
+                href={buildGoogleMapsPlaceUrl(destination.name, destination.latitude, destination.longitude, '', destination.country || '')}
+                onClick={(e) => e.stopPropagation()}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#0D5C54] hover:underline"
+              >
+                Maps
+              </a>
+            </div>
           </div>
 
           {destination.rating != null && (

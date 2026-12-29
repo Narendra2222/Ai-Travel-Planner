@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { X, Utensils, Star, MessageSquarePlus, Leaf, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { X, Utensils, Star, MessageSquarePlus, Leaf, Trash2, Loader2, AlertCircle, MapPin, ExternalLink } from 'lucide-react';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
+import { buildGoogleMapsPlaceUrl } from '../utils/mapUtils';
 
 /**
  * Slide-over / modal showing real database Restaurants ("Where to Eat")
@@ -97,7 +98,17 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
             <h2 className="truncate font-display text-lg font-bold text-[#0F172A]">
               {destination.name}
             </h2>
-            <p className="text-xs text-[#57534E]">{destination.country} · Local dining &amp; traveler reviews</p>
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-[#57534E]">
+              <span>{destination.country} · Local dining &amp; traveler reviews</span>
+              <a
+                href={buildGoogleMapsPlaceUrl(destination.name, destination.latitude, destination.longitude, '', destination.country || '')}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-0.5 font-semibold text-[#0D5C54] hover:underline"
+              >
+                <MapPin className="h-3 w-3" /> Google Maps <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+            </p>
           </div>
           <button
             type="button"
@@ -176,9 +187,19 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
                         </span>
                       </div>
                     </div>
-                    <p className="mt-2 text-xs font-semibold text-[#0D5C54]">
-                      Avg for two: {formatMoney(r.avgCostForTwo)}
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#0D5C54]">
+                        Avg for two: {formatMoney(r.avgCostForTwo)}
+                      </span>
+                      <a
+                        href={buildGoogleMapsPlaceUrl(r.name, null, null, destination.name, destination.country || '')}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
+                      >
+                        <MapPin className="h-3 w-3" /> Maps <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    </div>
                   </li>
                 ))}
               </ul>

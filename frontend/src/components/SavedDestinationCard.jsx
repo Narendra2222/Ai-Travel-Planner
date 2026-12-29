@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Star, Heart, Sun, Sparkles, CalendarPlus } from 'lucide-react';
+import { MapPin, Star, Heart, Sun, Sparkles, CalendarPlus, ExternalLink } from 'lucide-react';
 import PlaceImage from './PlaceImage';
 import { useCurrency } from '../context/CurrencyContext';
+import { buildGoogleMapsPlaceUrl } from '../utils/mapUtils';
 
 /**
  * Clean editorial photo-first card for bookmarked/saved destinations.
@@ -76,10 +77,21 @@ export default function SavedDestinationCard({
             >
               {destination.name}
             </Link>
-            <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#57534E]">
-              <MapPin className="h-3 w-3 shrink-0 text-[#57534E]/80" />
-              <span className="truncate">{destination.country}</span>
-            </p>
+            <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-[#57534E]">
+              <span className="flex min-w-0 items-center gap-1">
+                <MapPin className="h-3 w-3 shrink-0 text-[#57534E]/80" />
+                <span className="truncate">{destination.country}</span>
+              </span>
+              <span aria-hidden="true" className="text-[#D3CDC2]">·</span>
+              <a
+                href={buildGoogleMapsPlaceUrl(destination.name, destination.latitude, destination.longitude, '', destination.country || '')}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#0D5C54] hover:underline"
+              >
+                Maps <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+            </div>
           </div>
 
           {destination.rating != null && (

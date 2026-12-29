@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Users, CheckSquare, Square, Plus, Trash2, Utensils, Star, Leaf, RotateCcw, ArrowRight, Ticket } from 'lucide-react';
+import { Users, CheckSquare, Square, Plus, Trash2, Utensils, Star, Leaf, RotateCcw, ArrowRight, Ticket, MapPin, ExternalLink } from 'lucide-react';
 import TripBookingsPanel from './TripBookingsPanel';
 import apiClient from '../api/apiClient';
 import { useCurrency } from '../context/CurrencyContext';
+import { buildGoogleMapsPlaceUrl } from '../utils/mapUtils';
 
 function buildDefaultPacking(trip, hasRainRisk) {
   const days = Math.max(
@@ -383,9 +384,19 @@ export default function TripToolsPanel({ trip, expenses = [], hasRainRisk = fals
                     </span>
                   </div>
                 </div>
-                <p className="mt-1.5 text-xs font-semibold text-[#0D5C54]">
-                  Avg for two: {formatMoney(r.avgCostForTwo)}
-                </p>
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[#0D5C54]">
+                    Avg for two: {formatMoney(r.avgCostForTwo)}
+                  </span>
+                  <a
+                    href={buildGoogleMapsPlaceUrl(r.name, null, null, trip?.destinationName || '', trip?.country || '')}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-0.5 font-semibold text-[#0D5C54] hover:underline"
+                  >
+                    <MapPin className="h-3 w-3" /> Maps <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                </div>
               </div>
             ))}
           </div>

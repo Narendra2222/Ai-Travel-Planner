@@ -19,17 +19,21 @@ import {
   Compass,
   Info,
   Utensils,
+  LayoutGrid,
+  Map as MapIcon,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import MobileBottomNav from '../components/MobileBottomNav';
 import PlaceImage from '../components/PlaceImage';
 import DestinationInfoModal from '../components/DestinationInfoModal';
+import DestinationsGoogleMap from '../components/DestinationsGoogleMap';
 import apiClient from '../api/apiClient';
 import aiClient from '../api/aiClient';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { isValidCoord } from '../utils/dateUtils';
+import { buildGoogleMapsDirectionsUrl, buildGoogleMapsPlaceUrl } from '../utils/mapUtils';
 import { readDraft, writeDraft } from '../hooks/usePersistedState';
 
 const BASE_CATEGORIES = ['All', 'Adventure', 'Beach', 'Culture', 'Heritage', 'Mountain', 'Nature'];
@@ -133,18 +137,29 @@ function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanT
           {destination.description}
         </p>
 
-        {destination.id && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenInfo?.(destination);
-            }}
-            className="mt-2 inline-flex w-fit items-center gap-1 text-xs font-medium text-[#0D5C54] hover:underline"
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {destination.id && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenInfo?.(destination);
+              }}
+              className="inline-flex w-fit items-center gap-1 font-medium text-[#0D5C54] hover:underline"
+            >
+              <Utensils className="h-3 w-3" /> Food &amp; Reviews
+            </button>
+          )}
+          <a
+            href={buildGoogleMapsPlaceUrl(destination.name, destination.latitude, destination.longitude, '', destination.country || '')}
+            onClick={(e) => e.stopPropagation()}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex w-fit items-center gap-1 font-medium text-[#0D5C54] hover:underline"
           >
-            <Utensils className="h-3 w-3" /> Food &amp; Reviews
-          </button>
-        )}
+            <MapPin className="h-3 w-3" /> Google Maps <ExternalLink className="h-2.5 w-2.5" />
+          </a>
+        </div>
 
         <div className="mt-auto pt-4">
           <div className="flex items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-3.5">
@@ -218,6 +233,7 @@ export default function DestinationExplorerPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [infoDest, setInfoDest] = useState(null);
+  const [displayMode, setDisplayMode] = useState('grid'); // 'grid' | 'map'
 
   // Autocomplete dropdown state
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -590,16 +606,39 @@ export default function DestinationExplorerPage() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF9F6] font-sans text-[#0F172A]">
       <Navbar />
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 pb-16 pt-3 sm:px-5 sm:pt-5 lg:px-6 lg:pb-10 lg:pt-6">
-        <div className="mb-3 border-b border-[#E8E4DC]/80 pb-2.5 sm:mb-5 sm:pb-4">
-          <h1 className="font-display text-[19px] font-bold tracking-tight text-[#0F172A] sm:text-2xl lg:text-[28px] lg:leading-tight">
-            Explore Places
-          </h1>
-          <p className="mt-0.5 max-w-2xl text-[12px] leading-snug text-[#57534E] sm:text-[13.5px]">
-            {destinations.length > 0
-              ? `Browse ${destinations.length} curated destinations by style, season, or budget—or search any city worldwide.`
-              : 'Discover destinations by style, season, or budget—or search any city worldwide.'}
-          </p>
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 pb-6 pt-3 sm:px-5 sm:pt-5 lg:px-6 lg:pb-10 lg:pt-6">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-[#E8E4DC]/80 pb-2.5 sm:mb-5 sm:pb-4">
+          <div className="min-w-0">
+            <h1 className="font-display text-[19px] font-bold tracking-tight text-[#0F172A] sm:text-2xl lg:text-[28px] lg:leading-tight">
+              Explore Places
+            </h1>
+            <p className="mt-0.5 max-w-2xl text-[12px] leading-snug text-[#57534E] sm:text-[13.5px]">
+              {destinations.length > 0
+                ? `Browse ${destinations.length} curated destinations by style, season, or budget—or explore on Google Maps.`
+                : 'Discover destinations by style, season, or budget—or search any city worldwide.'}
+            </p>
+          </div>
+
+          <div className="inline-flex shrink-0 rounded-full border border-[#E8E4DC] bg-white p-0.5 text-xs font-semibold shadow-sm">
+            <button
+              type="button"
+              onClick={() => setDisplayMode('grid')}
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
+                displayMode === 'grid' ? 'bg-[#0F172A] text-white' : 'text-[#57534E] hover:text-[#0F172A]'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayMode('map')}
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
+                displayMode === 'map' ? 'bg-[#0D5C54] text-white' : 'text-[#57534E] hover:text-[#0D5C54]'
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5" /> Google Maps
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -1031,6 +1070,32 @@ export default function DestinationExplorerPage() {
               Reset Search &amp; Filters
             </button>
           </div>
+        ) : displayMode === 'map' ? (
+          <DestinationsGoogleMap
+            destinations={destinations}
+            worldPlaces={filteredWorldResults}
+            userCoords={coords}
+            onAskAi={(d, isWorld) =>
+              navigate(
+                `/chatbot?dest=${encodeURIComponent(d.name)}&country=${encodeURIComponent(d.country || '')}${
+                  isWorld ? '&auto=1' : `&category=${encodeURIComponent(d.category || '')}&auto=1`
+                }`
+              )
+            }
+            onPlanTrip={(d, isWorld) => {
+              const params = new URLSearchParams({
+                dest: d.name,
+                cost: String(isWorld ? d.estimatedDailyCostInr || 8500 : d.avgDailyCost || 3500),
+                auto: '1',
+              });
+              if (!isWorld) {
+                params.set('category', d.category || '');
+                params.set('days', String(d.idealDurationDays || 4));
+                params.set('season', d.bestSeason || '');
+              }
+              navigate(`/itinerary?${params.toString()}`);
+            }}
+          />
         ) : (
           <div className="space-y-6">
             {destinations.length > 0 && (
@@ -1115,6 +1180,30 @@ export default function DestinationExplorerPage() {
                         <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-[#57534E]">
                           {place.displayName}
                         </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <a
+                            href={buildGoogleMapsPlaceUrl(place.name, place.latitude, place.longitude, place.state || '', place.country || '')}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-[#0D5C54] hover:underline"
+                          >
+                            <MapPin className="h-3 w-3" /> Google Maps <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                          {coords && isValidCoord(coords.lat, coords.lon) && isValidCoord(place.latitude, place.longitude) && (
+                            <a
+                              href={buildGoogleMapsDirectionsUrl(
+                                { latitude: coords.lat, longitude: coords.lon },
+                                { latitude: place.latitude, longitude: place.longitude },
+                                'drive'
+                              )}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-medium text-[#57534E] hover:text-[#0D5C54] hover:underline"
+                            >
+                              <Navigation className="h-3 w-3" /> Directions
+                            </a>
+                          )}
+                        </div>
 
                         <div className="mt-auto pt-5">
                           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E4DC]/80 pt-4">

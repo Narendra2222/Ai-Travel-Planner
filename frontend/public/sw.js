@@ -1,6 +1,6 @@
 /* TravelAI Service Worker — App shell + offline saved itineraries */
-const SHELL_CACHE = 'travelai-shell-v3';
-const DATA_CACHE = 'travelai-data-v3';
+const SHELL_CACHE = 'travelai-shell-v4';
+const DATA_CACHE = 'travelai-data-v4';
 
 const PRECACHE_URLS = [
   '/',
