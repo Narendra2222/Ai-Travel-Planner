@@ -113,21 +113,21 @@ export default function Navbar({ onOpenAskAi }) {
 
   return (
     <header
-      className="sticky top-0 z-50 h-[62px] w-full shrink-0 border-b border-[#E8E4DC] backdrop-blur-md"
+      className="sticky top-0 z-50 h-[54px] lg:h-[62px] w-full shrink-0 border-b border-[#E8E4DC] backdrop-blur-md"
       style={{ backgroundColor: 'rgba(250, 249, 246, 0.9)' }}
     >
-      <nav className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-2 px-4 sm:px-5 lg:px-6">
-        {/* Left: VoyageAI compass logo mark */}
+      <nav className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+        {/* Left: TravelAI compass logo mark */}
         <Link
           to="/"
           className="flex shrink-0 items-center gap-1.5 whitespace-nowrap transition-opacity hover:opacity-85"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
-            <Compass className="h-[16px] w-[16px]" strokeWidth={2.2} />
+          <span className="flex h-7 w-7 lg:h-8 lg:w-8 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
+            <Compass className="h-[15px] w-[15px] lg:h-[16px] lg:w-[16px]" strokeWidth={2.2} />
           </span>
-          <span className="font-display text-[17px] font-bold tracking-tight text-[#0F172A] xl:text-[18px]">
-            Voyage
-            <span className="font-editorial ml-0.5 text-[21px] font-normal italic tracking-normal text-[#0D5C54]">
+          <span className="font-display text-[16px] font-bold tracking-tight text-[#0F172A] lg:text-[17px] xl:text-[18px]">
+            Travel
+            <span className="font-editorial ml-0.5 text-[19px] lg:text-[21px] font-normal italic tracking-normal text-[#0D5C54]">
               AI
             </span>
           </span>
@@ -314,7 +314,7 @@ export default function Navbar({ onOpenAskAi }) {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] transition active:scale-95"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] transition active:scale-95"
             aria-label="Toggle more menu"
             aria-expanded={mobileOpen}
           >
@@ -326,7 +326,7 @@ export default function Navbar({ onOpenAskAi }) {
       {/* Mobile collapsible menu — ONLY extra tools & account (zero repetition with bottom bar) */}
       <div
         className={`overflow-y-auto border-b border-[#E8E4DC] bg-[#FAF9F6] shadow-lg transition-all duration-200 ease-out pb-safe lg:hidden ${
-          mobileOpen ? 'max-h-[calc(100dvh-62px)] opacity-100' : 'max-h-0 overflow-hidden border-b-0 opacity-0'
+          mobileOpen ? 'max-h-[calc(100dvh-54px)] opacity-100' : 'max-h-0 overflow-hidden border-b-0 opacity-0'
         }`}
       >
         <div className="space-y-1 px-4 pb-5 pt-3">

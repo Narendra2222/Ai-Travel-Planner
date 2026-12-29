@@ -1,4 +1,4 @@
-# VoyageAI — AI Powered Personalized Smart Travel Planner
+# TravelAI — AI Powered Personalized Smart Travel Planner
 
 A full-stack travel planning platform integrating **Data Science**, **Machine Learning**, **Deep Learning**, and **Artificial Intelligence** across React, Spring Boot 3.3.5 (Java 21), MySQL 8.0, and Python 3.12 FastAPI.
 
@@ -96,6 +96,6 @@ Open **http://localhost:5173**.
 
 ## Copyright & License
 
-© 2026 **Narendra Gopavarapu** — VoyageAI. All rights reserved.
+© 2026 **Narendra Gopavarapu** — TravelAI. All rights reserved.
 
 See [LICENSE](./LICENSE) for full copyright terms. Unauthorized copying, redistribution, or commercial use without written permission is prohibited.

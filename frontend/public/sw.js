@@ -1,4 +1,4 @@
-/* VoyageAI Service Worker — App shell + offline saved itineraries */
+/* TravelAI Service Worker — App shell + offline saved itineraries */
 const SHELL_CACHE = 'voyageai-shell-v1';
 const DATA_CACHE = 'voyageai-data-v1';
 

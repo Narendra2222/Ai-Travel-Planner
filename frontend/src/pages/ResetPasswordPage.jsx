@@ -59,14 +59,14 @@ export default function ResetPasswordPage() {
           <Compass className="h-5 w-5" />
         </span>
         <span>
-          Voyage<span className="font-editorial text-3xl font-normal italic text-[#0D5C54]">AI</span>
+          Travel<span className="font-editorial text-3xl font-normal italic text-[#0D5C54]">AI</span>
         </span>
       </Link>
 
       <div className="card w-full max-w-md p-5 sm:p-6 shadow-editorial">
         <h1 className="font-editorial text-4xl font-normal text-[#0F172A]">Set new password</h1>
         <p className="mt-1.5 text-sm text-[#57534E]">
-          Choose a strong password (at least 8 characters) for your VoyageAI account.
+          Choose a strong password (at least 8 characters) for your TravelAI account.
         </p>
 
         {!token && !error && (

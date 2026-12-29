@@ -46,7 +46,7 @@ export default class ErrorBoundary extends Component {
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
             {isChunkError
-              ? 'We updated VoyageAI while this tab was open. Reload to get the latest version.'
+              ? 'We updated TravelAI while this tab was open. Reload to get the latest version.'
               : 'This screen hit an unexpected snag. Try reloading or head back to the home page.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">

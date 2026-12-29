@@ -686,7 +686,7 @@ export default function ItineraryPlannerPage() {
         plannedBudget: Number(form.budget_inr),
         transportMode: 'FLIGHT',
         weatherSummary: weatherText || 'Weather unavailable at generation time',
-        notes: plan.ai_narrative || `Planned with VoyageAI for ${plan.destination}`,
+        notes: plan.ai_narrative || `Planned with TravelAI for ${plan.destination}`,
         itineraryItems: items,
       });
       setSavedMsg(`Trip to ${plan.destination} saved! Opening trip details...`);

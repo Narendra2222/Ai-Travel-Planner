@@ -196,7 +196,7 @@ export default function TripPlannerModal({
                 .join(' · ')
             : '') || `Best season: ${activeDest.bestSeason || 'Flexible'}`
         ).slice(0, 255),
-        notes: plan?.ai_narrative || `Planned via VoyageAI Editorial Planner for ${activeDest.name}.`,
+        notes: plan?.ai_narrative || `Planned via TravelAI Editorial Planner for ${activeDest.name}.`,
         itineraryItems: items,
       });
       setSavedNotice(`Saved "${savedTrip.title}" to your trips.`);

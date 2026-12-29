@@ -1,6 +1,6 @@
 {
-  "name": "VoyageAI — Smart Travel Planner",
-  "short_name": "VoyageAI",
+  "name": "TravelAI — Smart Travel Planner",
+  "short_name": "TravelAI",
   "description": "Plan trips, discover destinations, track budgets, and view saved itineraries offline.",
   "start_url": "/",
   "scope": "/",

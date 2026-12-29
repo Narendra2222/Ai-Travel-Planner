@@ -573,7 +573,7 @@ export default function TripDetailPage() {
         <div className="min-w-0 space-y-4">
           {/* 1. Editorial Destination Hero Photo Banner */}
           <section className="relative overflow-hidden rounded-2xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
-            <div className="relative min-h-[260px] sm:min-h-[320px]">
+            <div className="relative min-h-[210px] sm:min-h-[300px]">
               <div aria-hidden="true" className="pointer-events-none absolute inset-0">
                 <PlaceImage
                   src={heroImageUrl}
@@ -590,7 +590,7 @@ export default function TripDetailPage() {
               />
 
               {/* Content overlay */}
-              <div className="relative z-10 flex min-h-[260px] flex-col justify-between p-5 sm:min-h-[320px] sm:p-5">
+              <div className="relative z-10 flex min-h-[210px] flex-col justify-between p-3.5 sm:min-h-[300px] sm:p-5">
                 {/* Top action bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link

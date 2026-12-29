@@ -47,7 +47,7 @@ export default function AskAiDrawer({
       role: 'assistant',
       isGreeting: true,
       content:
-        "Hello! I'm **VoyageAI** with live weather, verified landmarks, real hotels, Wikipedia facts, and realistic INR budgets. Ask about any city or tap the GPS icon for places near you.",
+        "Hello! I'm **TravelAI** with live weather, verified landmarks, real hotels, Wikipedia facts, and realistic INR budgets. Ask about any city or tap the GPS icon for places near you.",
     },
   ]);
   const [activeThreadId, setActiveThreadId] = useState(null);
@@ -225,7 +225,7 @@ export default function AskAiDrawer({
       className="fixed inset-0 z-[75] flex justify-end"
       role="dialog"
       aria-modal="true"
-      aria-label="Ask VoyageAI"
+      aria-label="Ask TravelAI"
     >
       <div
         className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-[2px] transition-opacity"
@@ -241,7 +241,7 @@ export default function AskAiDrawer({
             </span>
             <div>
               <h2 className="font-editorial text-[26px] font-normal leading-none tracking-normal text-[#0F172A]">
-                Ask VoyageAI
+                Ask TravelAI
               </h2>
               <p className="mt-1 text-xs font-medium text-[#57534E]">
                 {contextDestination?.name

@@ -71,7 +71,7 @@ export default function RegisterPage() {
           <Compass className="h-5 w-5" />
         </span>
         <span>
-          Voyage<span className="font-editorial text-3xl font-normal italic text-[#0D5C54]">AI</span>
+          Travel<span className="font-editorial text-3xl font-normal italic text-[#0D5C54]">AI</span>
         </span>
       </Link>
 

@@ -254,7 +254,7 @@ public class AuthService {
         try {
             String safeName = (name == null || name.isBlank()) ? "Traveler" : name.replace("<", "").replace(">", "");
             String html = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0F172A\">"
-                    + "<h2 style=\"color:#0D5C54;margin-bottom:8px\">Reset your VoyageAI password</h2>"
+                    + "<h2 style=\"color:#0D5C54;margin-bottom:8px\">Reset your TravelAI password</h2>"
                     + "<p>Hi " + safeName + ",</p>"
                     + "<p>Click the button below to choose a new password. This link expires in <strong>15 minutes</strong>.</p>"
                     + "<p style=\"margin:24px 0\"><a href=\"" + resetLink + "\" style=\"background:#0D5C54;color:#ffffff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block\">Reset Password</a></p>"
@@ -263,7 +263,7 @@ public class AuthService {
             Map<String, Object> body = Map.of(
                     "from", mailFrom.trim(),
                     "to", List.of(toEmail),
-                    "subject", "Reset your VoyageAI password",
+                    "subject", "Reset your TravelAI password",
                     "html", html
             );
             httpClient.post()

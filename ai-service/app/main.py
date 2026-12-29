@@ -55,9 +55,9 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 app = FastAPI(
-    title="VoyageAI Smart Travel Planner — AI Microservice",
+    title="TravelAI Smart Travel Planner — AI Microservice",
     version="1.0.0",
-    description="Data Science, Machine Learning, Deep Learning & AI services for VoyageAI.",
+    description="Data Science, Machine Learning, Deep Learning & AI services for TravelAI.",
 )
 
 origins = [

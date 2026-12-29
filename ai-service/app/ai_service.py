@@ -119,7 +119,7 @@ class AITravelAssistantService:
         client = getattr(self._wiki_local, "client", None)
         if client is None:
             client = wikipediaapi.Wikipedia(
-                user_agent="VoyageAI-SmartTravelPlanner/1.0 (https://voyageai-travel-planner-pi.vercel.app)",
+                user_agent="TravelAI-SmartTravelPlanner/1.0 (https://voyageai-travel-planner-pi.vercel.app)",
                 language="en",
             )
             self._wiki_local.client = client
@@ -398,7 +398,7 @@ class AITravelAssistantService:
         detected_name = (req.destination_hint or "").strip() or None
         catalog_row = None
 
-        # Check real VoyageAI catalog names inside current message
+        # Check real TravelAI catalog names inside current message
         if not detected_name and self.ml_service is not None and not self.ml_service.dest_df.empty:
             all_names = sorted(
                 [str(x) for x in self.ml_service.dest_df["destination"].dropna().unique()],
@@ -619,7 +619,7 @@ class AITravelAssistantService:
             )
 
         system_prompt = (
-            "You are VoyageAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
+            "You are TravelAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
             "Format every answer cleanly using short Markdown: "
             "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
             "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
@@ -684,7 +684,7 @@ class AITravelAssistantService:
             )
 
         system_prompt = (
-            "You are VoyageAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
+            "You are TravelAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
             "Format every answer cleanly using short Markdown: "
             "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
             "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
@@ -854,7 +854,7 @@ class AITravelAssistantService:
                 r = await client.get(
                     "https://nominatim.openstreetmap.org/search",
                     params={"q": name, "format": "jsonv2", "addressdetails": "1", "limit": "1"},
-                    headers={"User-Agent": "VoyageAI-SmartTravelPlanner/1.0"},
+                    headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"},
                 )
                 if r.status_code == 200 and r.json():
                     hit = r.json()[0]
@@ -1025,7 +1025,7 @@ class AITravelAssistantService:
         # 2. Free default: Wikipedia / Wikimedia pageimages (zero API key required)
         if not found:
             try:
-                async with httpx.AsyncClient(timeout=6.0, headers={"User-Agent": "VoyageAI-SmartTravelPlanner/1.0"}) as client:
+                async with httpx.AsyncClient(timeout=6.0, headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"}) as client:
                     r = await client.get(
                         "https://en.wikipedia.org/w/api.php",
                         params={
@@ -1132,7 +1132,7 @@ class AITravelAssistantService:
                 r = await client.get(
                     "https://nominatim.openstreetmap.org/reverse",
                     params={"lat": lat, "lon": lon, "format": "jsonv2"},
-                    headers={"User-Agent": "VoyageAI-SmartTravelPlanner/1.0"},
+                    headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"},
                 )
                 if r.status_code == 200:
                     addr = r.json().get("address") or {}
@@ -1719,7 +1719,7 @@ class AITravelAssistantService:
                     f'"activityDescription":"<1 practical sentence: what to see, timing tip, or local food spot>"}}]}}]}}'
                 )
                 raw = await self._call_llm(
-                    "You are VoyageAI, a practical travel planner. Output strictly valid JSON only.",
+                    "You are TravelAI, a practical travel planner. Output strictly valid JSON only.",
                     [{"role": "user", "content": prompt}],
                     timeout=50.0,
                 )

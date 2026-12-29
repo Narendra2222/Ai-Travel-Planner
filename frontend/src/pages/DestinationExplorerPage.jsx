@@ -104,7 +104,7 @@ function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanT
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-5">
         <div
           onClick={() => onPlanTrip?.(destination)}
           className="flex cursor-pointer items-start justify-between gap-2"
@@ -590,12 +590,12 @@ export default function DestinationExplorerPage() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF9F6] font-sans text-[#0F172A]">
       <Navbar />
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-20 pt-4 sm:px-5 sm:pt-5 lg:px-6 lg:pb-10 lg:pt-6">
-        <div className="mb-4 border-b border-[#E8E4DC]/80 pb-3 sm:mb-5 sm:pb-4">
-          <h1 className="font-display text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl lg:text-[28px] lg:leading-tight">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 pb-16 pt-3 sm:px-5 sm:pt-5 lg:px-6 lg:pb-10 lg:pt-6">
+        <div className="mb-3 border-b border-[#E8E4DC]/80 pb-2.5 sm:mb-5 sm:pb-4">
+          <h1 className="font-display text-[19px] font-bold tracking-tight text-[#0F172A] sm:text-2xl lg:text-[28px] lg:leading-tight">
             Explore Places
           </h1>
-          <p className="mt-0.5 max-w-2xl text-[12.5px] leading-snug text-[#57534E] sm:text-[13.5px]">
+          <p className="mt-0.5 max-w-2xl text-[12px] leading-snug text-[#57534E] sm:text-[13.5px]">
             {destinations.length > 0
               ? `Browse ${destinations.length} curated destinations by style, season, or budget—or search any city worldwide.`
               : 'Discover destinations by style, season, or budget—or search any city worldwide.'}
@@ -1034,7 +1034,7 @@ export default function DestinationExplorerPage() {
         ) : (
           <div className="space-y-6">
             {destinations.length > 0 && (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
                 {destinations.map((dest, idx) => (
                   <ExploreDestinationCard
                     key={dest.id}
@@ -1102,7 +1102,7 @@ export default function DestinationExplorerPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-1 flex-col p-5">
+                      <div className="flex flex-1 flex-col p-3.5 sm:p-5">
                         <h3 className="text-[17px] font-bold tracking-tight text-[#0F172A] transition-colors group-hover:text-[#0D5C54]">
                           {place.name}
                         </h3>
@@ -1180,7 +1180,7 @@ export default function DestinationExplorerPage() {
           </div>
         )}
       </main>
-      <div className="pb-20 lg:pb-0">
+      <div className="pb-16 lg:pb-0">
         <Footer />
       </div>
       <MobileBottomNav />

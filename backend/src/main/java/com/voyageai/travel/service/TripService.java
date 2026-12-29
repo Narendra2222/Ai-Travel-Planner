@@ -175,7 +175,7 @@ public class TripService {
         d.setCategory("Culture");
         d.setBestSeason("Oct-Mar");
         d.setClimateType("Moderate");
-        d.setDescription("Custom destination added from a saved VoyageAI itinerary for " + destName + ".");
+        d.setDescription("Custom destination added from a saved TravelAI itinerary for " + destName + ".");
         d.setAvgDailyCost(estDaily);
         d.setIdealDurationDays((int) Math.min(30, days));
         d.setLatitude(lat);

@@ -805,7 +805,7 @@ export default function HomePage() {
 
                 <motion.h1
                   variants={HERO_ITEM}
-                  className="mt-3 font-editorial text-[38px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:mt-4 sm:text-[58px] lg:text-[60px]"
+                  className="mt-3 font-editorial text-[32px] font-normal leading-[1.03] tracking-normal text-[#0F172A] sm:mt-4 sm:text-[54px] lg:text-[60px]"
                 >
                   Plan every trip{' '}
                   <span className="block italic text-[#0D5C54]">without the stress.</span>

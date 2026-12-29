@@ -720,7 +720,7 @@ export default function ChatbotPage() {
                           <Sparkles className="h-3.5 w-3.5" />
                         </span>
                         <span className="font-display text-[13.5px] font-bold tracking-tight text-[#0F172A]">
-                          VoyageAI
+                          TravelAI
                         </span>
                       </div>
 
@@ -761,7 +761,7 @@ export default function ChatbotPage() {
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
                       <Sparkles className="h-4 w-4 animate-pulse" />
                     </span>
-                    <span className="text-sm font-bold text-[#0F172A]">VoyageAI</span>
+                    <span className="text-sm font-bold text-[#0F172A]">TravelAI</span>
                   </div>
                   <div className="inline-flex items-center gap-2.5 text-[15px] font-medium text-[#57534E] sm:pl-[42px]">
                     <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
@@ -835,7 +835,7 @@ export default function ChatbotPage() {
                       handleSend(e);
                     }
                   }}
-                  placeholder="Ask VoyageAI anything about your trip..."
+                  placeholder="Ask TravelAI anything about your trip..."
                   className="max-h-40 min-w-0 w-full flex-1 resize-none bg-transparent px-2.5 py-2 text-base leading-snug text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none sm:order-2 sm:w-auto sm:px-2 sm:py-2.5"
                 />
 

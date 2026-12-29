@@ -74,15 +74,15 @@ export default function InstallAppBanner() {
   };
 
   return (
-    <div className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-md lg:bottom-5 lg:left-auto lg:right-5">
-      <div className="flex items-center gap-3 rounded-2xl border border-[#D2E7E3] bg-white/95 p-3 shadow-editorial backdrop-blur-md">
+    <div className="fixed bottom-[64px] left-2.5 right-2.5 z-40 mx-auto max-w-md lg:bottom-5 lg:left-auto lg:right-5">
+      <div className="flex items-center gap-2.5 rounded-2xl border border-[#D2E7E3] bg-white/95 p-2.5 shadow-editorial backdrop-blur-md lg:gap-3 lg:p-3">
         <img
           src="/icons/icon-192.png"
-          alt="VoyageAI"
-          className="h-10 w-10 shrink-0 rounded-xl shadow-sm"
+          alt="TravelAI"
+          className="h-9 w-9 shrink-0 rounded-xl shadow-sm lg:h-10 lg:w-10"
         />
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[13px] font-bold text-[#0F172A]">Install VoyageAI App</p>
+          <p className="font-display text-[13px] font-bold text-[#0F172A]">Install TravelAI App</p>
           {deferredPrompt ? (
             <p className="text-[11px] leading-snug text-[#57534E]">
               Add to your home screen for quick launch &amp; offline saved trips.

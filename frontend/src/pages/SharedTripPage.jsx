@@ -46,7 +46,7 @@ export default function SharedTripPage() {
               <Compass className="h-4 w-4" />
             </span>
             <span>
-              Voyage<span className="font-editorial text-xl font-normal italic text-[#0D5C54]">AI</span>
+              Travel<span className="font-editorial text-xl font-normal italic text-[#0D5C54]">AI</span>
             </span>
           </Link>
           <div className="flex items-center gap-2">
@@ -76,7 +76,7 @@ export default function SharedTripPage() {
             <AlertCircle className="mx-auto h-10 w-10 text-rose-500" />
             <h1 className="mt-3 font-display text-lg font-bold text-[#0F172A]">Link unavailable</h1>
             <p className="mt-1 text-sm text-[#57534E]">{error}</p>
-            <Link to="/" className="btn-primary mt-5">Explore VoyageAI</Link>
+            <Link to="/" className="btn-primary mt-5">Explore TravelAI</Link>
           </div>
         ) : (
           <div className="space-y-4">

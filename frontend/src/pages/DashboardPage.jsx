@@ -364,7 +364,7 @@ export default function DashboardPage() {
                   Where will your next journey take you?
                 </h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#E0EFEA]">
-                  Let VoyageAI plan your perfect trip with personalized recommendations and intelligent itineraries.
+                  Let TravelAI plan your perfect trip with personalized recommendations and intelligent itineraries.
                 </p>
               </div>
 
@@ -493,7 +493,7 @@ export default function DashboardPage() {
                     No trips planned yet
                   </h3>
                   <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#57534E]">
-                    Tell VoyageAI your destination, dates, and budget to generate a day-by-day itinerary with real routes and stays.
+                    Tell TravelAI your destination, dates, and budget to generate a day-by-day itinerary with real routes and stays.
                   </p>
                   <Link to="/itinerary" className="btn-blue mt-4 h-9 px-4 text-xs">
                     <CalendarPlus className="h-4 w-4" /> Plan Your First Trip
@@ -653,7 +653,7 @@ export default function DashboardPage() {
                   Need help planning your next adventure?
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
-                  Ask VoyageAI for destinations, itineraries, budget ideas and travel suggestions.
+                  Ask TravelAI for destinations, itineraries, budget ideas and travel suggestions.
                 </p>
                 <Link
                   to="/chatbot"
