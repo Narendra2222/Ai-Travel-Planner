@@ -3,19 +3,16 @@ import {
   User,
   History,
   Heart,
-  Trash2,
-  Loader2,
-  CalendarDays,
-  Pencil,
-  ExternalLink,
   AlertCircle,
   RotateCcw,
   ArrowRight,
   Bookmark,
+  CalendarPlus,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import SavedDestinationCard from '../components/SavedDestinationCard';
+import SavedTripCard from '../components/SavedTripCard';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 
@@ -24,6 +21,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [saved, setSaved] = useState([]);
   const [trips, setTrips] = useState([]);
+  const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [confirmTripId, setConfirmTripId] = useState(null);
@@ -31,10 +29,15 @@ export default function ProfilePage() {
   const [undoItem, setUndoItem] = useState(null);
 
   useEffect(() => {
-    Promise.all([apiClient.get('/saved-destinations'), apiClient.get('/trips')])
-      .then(([savedRes, tripsRes]) => {
+    Promise.all([
+      apiClient.get('/saved-destinations'),
+      apiClient.get('/trips'),
+      apiClient.get('/destinations').catch(() => ({ data: [] })),
+    ])
+      .then(([savedRes, tripsRes, destRes]) => {
         setSaved(Array.isArray(savedRes.data) ? savedRes.data : []);
         setTrips(Array.isArray(tripsRes.data) ? tripsRes.data : []);
+        setCatalog(Array.isArray(destRes.data) ? destRes.data : []);
       })
       .catch((err) => setError(err.message || 'Unable to load your profile data.'))
       .finally(() => setLoading(false));
@@ -236,99 +239,77 @@ export default function ProfilePage() {
         </section>
       </div>
 
-      {/* Saved Trips */}
-      <div className="card mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-4">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
-            <History className="h-4 w-4 text-[#0D5C54]" /> Saved Trips
-            <span className="rounded-full bg-[#FAF9F6] px-2.5 py-0.5 text-xs font-semibold text-[#57534E] ring-1 ring-[#E8E4DC]">
-              {trips.length}
-            </span>
-          </h3>
-          <Link to="/itinerary" className="text-xs font-semibold text-[#0D5C54] hover:underline">
-            Plan new trip
+      {/* Saved Trips — Modern Photo-First Grid */}
+      <section className="card mt-6 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E4DC]/80 pb-4">
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
+              <History className="h-4 w-4 text-[#0D5C54]" /> Saved Trip Plans
+              <span className="rounded-full bg-[#FAF9F6] px-2.5 py-0.5 text-xs font-semibold text-[#57534E] ring-1 ring-[#E8E4DC]">
+                {trips.length}
+              </span>
+            </h3>
+            <p className="mt-0.5 text-xs text-[#57534E]">
+              Click any saved plan to open its full day-by-day itinerary, photos, and expense tracker.
+            </p>
+          </div>
+          <Link
+            to="/itinerary"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0D5C54] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#09423C]"
+          >
+            <CalendarPlus className="h-3.5 w-3.5" /> Plan new trip
           </Link>
         </div>
 
         {loading ? (
-          <div className="flex items-center py-8 text-sm text-[#57534E]">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0D5C54]" /> Loading trips...
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="overflow-hidden rounded-3xl border border-[#E8E4DC] bg-[#FAF9F6]"
+              >
+                <div className="aspect-[16/10] animate-pulse bg-[#E8E4DC]/60" />
+                <div className="space-y-2.5 p-4">
+                  <div className="h-4 w-2/3 animate-pulse rounded bg-[#E8E4DC]" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-[#E8E4DC]/70" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : trips.length === 0 ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF9F6] p-5">
-            <p className="text-sm text-[#57534E]">
-              No saved trips yet. Build a day-by-day plan and save it here.
+          <div className="mt-5 rounded-3xl border border-dashed border-[#D3CDC2] bg-[#FAF9F6] px-6 py-10 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
+              <CalendarPlus className="h-5 w-5" />
+            </span>
+            <p className="mt-3 text-sm font-bold text-[#0F172A]">No saved trip plans yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-[#57534E]">
+              Build a day-by-day itinerary with real routes and stays, then save it here for easy access.
             </p>
-            <Link to="/itinerary" className="btn-primary h-9 px-4 py-0 text-xs">
-              Plan your first trip →
+            <Link to="/itinerary" className="btn-primary mt-5 h-9 px-5 py-0 text-xs">
+              Plan your first trip <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         ) : (
-          <ul className="mt-2 divide-y divide-[#E8E4DC]/70">
-            {trips.map((t) => (
-              <li
-                key={t.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl px-2 py-3.5 transition hover:bg-[#FAF9F6]"
-              >
-                <div
-                  onClick={() => navigate(`/trips/${t.id}`)}
-                  className="min-w-0 flex-1 cursor-pointer"
-                >
-                  <p className="flex items-center gap-1.5 font-semibold text-[#0F172A] hover:text-[#0D5C54]">
-                    <span className="truncate">{t.title}</span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
-                  </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#57534E]">
-                    <CalendarDays className="h-3.5 w-3.5" /> {t.startDate} → {t.endDate} · ₹
-                    {Number(t.plannedBudget).toLocaleString('en-IN')} · {t.status} ·{' '}
-                    {t.itinerary?.length || 0} stops
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {confirmTripId === t.id ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTrip(t.id)}
-                        className="rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700"
-                      >
-                        Delete
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmTripId(null)}
-                        className="rounded-full border border-[#E8E4DC] px-3 py-1 text-xs font-semibold text-[#57534E]"
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/trips/${t.id}?edit=1`)}
-                        className="rounded-full p-2 text-[#57534E] hover:bg-white hover:text-[#0F172A]"
-                        title="Edit trip"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmTripId(t.id)}
-                        className="rounded-full p-2 text-[#57534E] hover:bg-rose-50 hover:text-rose-600"
-                        title="Delete trip"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {trips.map((t) => {
+              const destMeta =
+                catalog.find((d) => d.id === t.destinationId) ||
+                catalog.find((d) => d.name?.toLowerCase() === (t.destinationName || '').toLowerCase());
+              return (
+                <SavedTripCard
+                  key={t.id}
+                  trip={t}
+                  imageUrl={destMeta?.imageUrl || ''}
+                  confirmingDelete={confirmTripId === t.id}
+                  onRequestDelete={(id) => setConfirmTripId(id)}
+                  onCancelDelete={() => setConfirmTripId(null)}
+                  onConfirmDelete={(tripItem) => handleDeleteTrip(tripItem.id)}
+                />
+              );
+            })}
+          </div>
         )}
-      </div>
+      </section>
     </DashboardLayout>
   );
 }

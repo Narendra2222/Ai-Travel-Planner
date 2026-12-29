@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import SavedDestinationCard from '../components/SavedDestinationCard';
+import SavedTripCard from '../components/SavedTripCard';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 
@@ -567,112 +568,21 @@ export default function DashboardPage() {
                   </Link>
                 </div>
               ) : (
-                <div className="mt-4 space-y-3">
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   {displayedTrips.map((trip) => {
                     const destMeta =
                       catalogMaps.byId.get(trip.destinationId) ||
                       catalogMaps.byName.get((trip.destinationName || '').toLowerCase());
-                    const badgeCls = STATUS_BADGES[trip.status] || STATUS_BADGES.PLANNED;
                     return (
-                      <article
+                      <SavedTripCard
                         key={trip.id}
-                        className="group flex flex-col gap-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6]/60 p-3 transition hover:border-slate-300 hover:bg-white sm:flex-row sm:items-center"
-                      >
-                        <Link
-                          to={`/trips/${trip.id}`}
-                          className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg bg-[#0F172A] sm:h-24 sm:w-32"
-                        >
-                          <SafeImage
-                            src={destMeta?.imageUrl}
-                            alt={trip.destinationName}
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                          />
-                          <span
-                            className={`absolute left-2 top-2 rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow-sm bg-white/95 ${badgeCls}`}
-                          >
-                            {trip.status}
-                          </span>
-                        </Link>
-
-                        <div className="min-w-0 flex-1">
-                          <Link to={`/trips/${trip.id}`} className="block">
-                            <h3 className="truncate font-display text-sm font-bold text-[#0F172A] group-hover:text-[#0D5C54] sm:text-[15px]">
-                              {trip.destinationName}
-                              {trip.country && (
-                                <span className="ml-1.5 font-sans text-xs font-normal text-[#57534E]">
-                                  {trip.country}
-                                </span>
-                              )}
-                            </h3>
-                            <p className="truncate text-xs text-[#57534E]">{trip.title}</p>
-                          </Link>
-
-                          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#475569]">
-                            <span className="inline-flex items-center gap-1">
-                              <CalendarDays className="h-3.5 w-3.5 text-[#57534E]" />
-                              {formatShortDate(trip.startDate)} → {formatShortDate(trip.endDate)}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <Users className="h-3.5 w-3.5 text-[#57534E]" />
-                              {trip.numTravelers} traveler{trip.numTravelers > 1 ? 's' : ''}
-                            </span>
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
-                              <Wallet className="h-3.5 w-3.5 text-[#0D5C54]" />
-                              {formatCurrency(trip.plannedBudget)}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0">
-                          <Link
-                            to={`/trips/${trip.id}`}
-                            className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition hover:bg-navy-800 sm:flex-none"
-                          >
-                            View Trip <ArrowRight className="h-3 w-3" />
-                          </Link>
-                          <div className="flex items-center gap-1">
-                            {confirmDeleteTripId === trip.id ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTrip(trip.id, trip.title)}
-                                  className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
-                                >
-                                  Delete
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteTripId(null)}
-                                  className="rounded-full border border-[#E8E4DC] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#57534E]"
-                                >
-                                  Cancel
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => navigate(`/trips/${trip.id}?edit=1`)}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#475569] transition hover:bg-[#FAF9F6] hover:text-[#0F172A]"
-                                  title="Edit trip"
-                                  aria-label={`Edit ${trip.title}`}
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteTripId(trip.id)}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                                  title="Delete trip"
-                                  aria-label={`Delete ${trip.title}`}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </article>
+                        trip={trip}
+                        imageUrl={destMeta?.imageUrl || ''}
+                        confirmingDelete={confirmDeleteTripId === trip.id}
+                        onRequestDelete={(id) => setConfirmDeleteTripId(id)}
+                        onCancelDelete={() => setConfirmDeleteTripId(null)}
+                        onConfirmDelete={(tripItem) => handleDeleteTrip(tripItem.id, tripItem.title)}
+                      />
                     );
                   })}
                 </div>

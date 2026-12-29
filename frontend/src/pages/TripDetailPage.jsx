@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,9 +16,84 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
+  Sparkles,
+  Sunrise,
+  Sun,
+  Sunset,
+  Utensils,
+  Car,
+  BedDouble,
+  Ticket,
+  ShoppingBag,
+  TrendingUp,
+  Compass,
+  StickyNote,
+  RefreshCw,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
+import PlaceImage from '../components/PlaceImage';
+import {
+  TRIP_STATUS_STYLES,
+  getTransportMeta,
+  formatTripINR,
+  formatTripDate,
+  getTripDurationDays,
+} from '../components/SavedTripCard';
 import apiClient from '../api/apiClient';
+
+const EXPENSE_META = {
+  Food: { Icon: Utensils, pill: 'bg-amber-50 text-amber-800 border-amber-200/70' },
+  Transport: { Icon: Car, pill: 'bg-sky-50 text-sky-800 border-sky-200/70' },
+  Accommodation: { Icon: BedDouble, pill: 'bg-[#EAF4F2] text-[#0D5C54] border-[#D2E7E3]' },
+  Activities: { Icon: Ticket, pill: 'bg-violet-50 text-violet-800 border-violet-200/70' },
+  Shopping: { Icon: ShoppingBag, pill: 'bg-rose-50 text-rose-800 border-rose-200/70' },
+};
+
+function getTimeSlotMeta(slot) {
+  const s = String(slot || '').toLowerCase();
+  if (s.includes('morn') || s.includes('breakfast') || s.includes('early')) {
+    return {
+      Icon: Sunrise,
+      cls: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',
+    };
+  }
+  if (s.includes('even') || s.includes('night') || s.includes('dinner') || s.includes('sunset')) {
+    return {
+      Icon: Sunset,
+      cls: 'bg-slate-100 text-[#0F172A] border-slate-200',
+    };
+  }
+  return {
+    Icon: Sun,
+    cls: 'bg-[#EAF4F2] text-[#0D5C54] border-[#D2E7E3]',
+  };
+}
+
+function cleanWeatherText(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .split(/[,·]/)
+    .map((s) => s.trim())
+    .filter((s) => s && !/\b(none|null|undefined|nan)\b/i.test(s))
+    .join(' · ');
+}
+
+function TripDetailSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="h-64 rounded-3xl bg-[#E8E4DC]/70 sm:h-80" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-28 rounded-3xl bg-[#E8E4DC]/60" />
+        ))}
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="h-72 rounded-3xl bg-[#E8E4DC]/60" />
+        <div className="h-72 rounded-3xl bg-[#E8E4DC]/60" />
+      </div>
+    </div>
+  );
+}
 
 export default function TripDetailPage() {
   const { tripId } = useParams();
@@ -26,10 +101,12 @@ export default function TripDetailPage() {
   const [searchParams] = useSearchParams();
 
   const [trip, setTrip] = useState(null);
+  const [catalog, setCatalog] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [activeDay, setActiveDay] = useState('all');
 
   // Trip Edit Mode
   const [editing, setEditing] = useState(searchParams.get('edit') === '1');
@@ -47,11 +124,17 @@ export default function TripDetailPage() {
     paymentMethod: 'UPI',
   });
   const [editingExpenseId, setEditingExpenseId] = useState(null);
+  const [savingExpense, setSavingExpense] = useState(false);
 
   useEffect(() => {
     setLoading(true);
-    Promise.all([apiClient.get(`/trips/${tripId}`), apiClient.get(`/trips/${tripId}/expenses`)])
-      .then(([tRes, eRes]) => {
+    setError('');
+    Promise.all([
+      apiClient.get(`/trips/${tripId}`),
+      apiClient.get(`/trips/${tripId}/expenses`),
+      apiClient.get('/destinations').catch(() => ({ data: [] })),
+    ])
+      .then(([tRes, eRes, dRes]) => {
         setTrip(tRes.data);
         setTripForm({
           title: tRes.data.title,
@@ -64,7 +147,8 @@ export default function TripDetailPage() {
           status: tRes.data.status || 'PLANNED',
           notes: tRes.data.notes || '',
         });
-        setExpenses(eRes.data);
+        setExpenses(Array.isArray(eRes.data) ? eRes.data : []);
+        setCatalog(Array.isArray(dRes.data) ? dRes.data : []);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -83,7 +167,7 @@ export default function TripDetailPage() {
       });
       setTrip(data);
       setEditing(false);
-      setSuccess('Trip updated successfully.');
+      setSuccess('Trip details updated.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -103,6 +187,7 @@ export default function TripDetailPage() {
   const handleSubmitExpense = async (e) => {
     e.preventDefault();
     if (!expForm.description.trim() || !expForm.amount) return;
+    setSavingExpense(true);
     setError('');
     setSuccess('');
     const payload = {
@@ -115,14 +200,17 @@ export default function TripDetailPage() {
     };
     try {
       if (editingExpenseId) {
-        const { data } = await apiClient.put(`/trips/${tripId}/expenses/${editingExpenseId}`, payload);
+        const { data } = await apiClient.put(
+          `/trips/${tripId}/expenses/${editingExpenseId}`,
+          payload
+        );
         setExpenses((prev) => prev.map((x) => (x.id === editingExpenseId ? data : x)));
         setEditingExpenseId(null);
         setSuccess('Expense updated.');
       } else {
         const { data } = await apiClient.post(`/trips/${tripId}/expenses`, payload);
         setExpenses((prev) => [data, ...prev]);
-        setSuccess('Expense added.');
+        setSuccess('Expense added to this trip.');
       }
       setExpForm({
         category: 'Food',
@@ -133,6 +221,8 @@ export default function TripDetailPage() {
       });
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSavingExpense(false);
     }
   };
 
@@ -151,275 +241,821 @@ export default function TripDetailPage() {
     try {
       await apiClient.delete(`/trips/${tripId}/expenses/${id}`);
       setExpenses((prev) => prev.filter((x) => x.id !== id));
-      setSuccess('Expense deleted.');
+      setSuccess('Expense removed.');
     } catch (err) {
       setError(err.message);
     }
   };
 
-  // Group itinerary items by day
-  const byDay = (trip?.itinerary || []).reduce((acc, item) => {
-    acc[item.dayNumber] = acc[item.dayNumber] || [];
-    acc[item.dayNumber].push(item);
-    return acc;
-  }, {});
+  const heroImageUrl = useMemo(() => {
+    if (!trip || !catalog.length) return '';
+    const match =
+      catalog.find((d) => d.id === trip.destinationId) ||
+      catalog.find((d) => d.name?.toLowerCase() === (trip.destinationName || '').toLowerCase());
+    return match?.imageUrl || '';
+  }, [trip, catalog]);
 
-  const totalExpenses = expenses.reduce((sum, x) => sum + Number(x.amount), 0);
+  // Group itinerary items by day sorted ascending
+  const dayEntries = useMemo(() => {
+    const grouped = (trip?.itinerary || []).reduce((acc, item) => {
+      const k = Number(item.dayNumber) || 1;
+      acc[k] = acc[k] || [];
+      acc[k].push(item);
+      return acc;
+    }, {});
+    return Object.entries(grouped)
+      .map(([day, items]) => [Number(day), items])
+      .sort(([a], [b]) => a - b);
+  }, [trip?.itinerary]);
+
+  const visibleDays = useMemo(
+    () =>
+      activeDay === 'all' ? dayEntries : dayEntries.filter(([d]) => d === Number(activeDay)),
+    [activeDay, dayEntries]
+  );
+
+  const totalExpenses = useMemo(
+    () => expenses.reduce((sum, x) => sum + (Number(x.amount) || 0), 0),
+    [expenses]
+  );
+  const plannedBudget = Number(trip?.plannedBudget) || 0;
+  const remaining = plannedBudget - totalExpenses;
+  const spentPct =
+    plannedBudget > 0 ? Math.min(100, Math.round((totalExpenses / plannedBudget) * 100)) : 0;
+  const perPerson =
+    trip?.numTravelers > 0 ? Math.round(plannedBudget / Number(trip.numTravelers)) : plannedBudget;
+
+  const expenseCategories = useMemo(() => {
+    const map = new Map();
+    expenses.forEach((e) => {
+      const cat = e.category || 'Other';
+      map.set(cat, (map.get(cat) || 0) + (Number(e.amount) || 0));
+    });
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [expenses]);
+
+  const statusKey = String(trip?.status || 'PLANNED').toUpperCase();
+  const statusStyle = TRIP_STATUS_STYLES[statusKey] || TRIP_STATUS_STYLES.PLANNED;
+  const { label: transportLabel, Icon: TransportIcon } = getTransportMeta(trip?.transportMode);
+  const tripDays = getTripDurationDays(trip?.startDate, trip?.endDate, trip?.itinerary);
+  const weatherClean = cleanWeatherText(trip?.weatherSummary);
+
+  const handleOpenInPlanner = () => {
+    if (!trip) return;
+    const params = new URLSearchParams({
+      dest: trip.destinationName || '',
+      days: String(tripDays || 4),
+      auto: '0',
+    });
+    navigate(`/itinerary?${params.toString()}`);
+  };
 
   return (
-    <DashboardLayout
-      title={trip ? trip.title : 'Trip Details'}
-      subtitle={trip ? `${trip.destinationName}, ${trip.country} · ${trip.startDate} → ${trip.endDate}` : 'Loading saved trip...'}
-      actions={
-        <div className="flex flex-wrap gap-2">
-          <Link to="/profile" className="btn-secondary">
-            <ArrowLeft className="h-4 w-4" /> Back
-          </Link>
-          {trip && (
-            <>
-              <button onClick={() => setEditing((v) => !v)} className="btn-secondary">
-                {editing ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-                {editing ? 'Cancel Edit' : 'Edit Trip'}
-              </button>
-              {confirmDeleteTrip ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleDeleteTrip}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700"
-                  >
-                    Confirm Delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteTrip(false)}
-                    className="btn-secondary h-10 py-0 text-xs"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteTrip(true)}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50"
-                >
-                  <Trash2 className="h-4 w-4" /> Delete Trip
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      }
-    >
+    <DashboardLayout>
       {error && (
-        <div className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {error}
+          </span>
+          <button
+            type="button"
+            onClick={() => setError('')}
+            className="text-xs font-semibold underline"
+          >
+            Dismiss
+          </button>
         </div>
       )}
+
       {success && (
-        <div className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{success}</span>
+        <div className="mb-5 flex items-center justify-between gap-2 rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2] px-4 py-3 text-sm font-medium text-[#0D5C54]">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {success}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSuccess('')}
+            className="text-xs font-semibold hover:underline"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-navy-700">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Opening saved trip...
-        </div>
+        <TripDetailSkeleton />
       ) : !trip ? (
-        <div className="card text-center">
-          <p className="font-semibold text-navy-900">Trip not found</p>
-          <Link to="/profile" className="btn-primary mt-4">Return to Profile</Link>
+        <div className="card py-16 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
+            <Compass className="h-6 w-6" />
+          </span>
+          <p className="mt-4 text-lg font-bold text-[#0F172A]">Trip not found</p>
+          <p className="mt-1 text-sm text-[#57534E]">
+            This saved itinerary may have been removed or is unavailable.
+          </p>
+          <Link to="/profile" className="btn-primary mt-6 h-10 px-6 text-xs">
+            Back to My Trips &amp; Saved
+          </Link>
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* Edit Form */}
+        <div className="min-w-0 space-y-6">
+          {/* 1. Editorial Destination Hero Photo Banner */}
+          <section className="relative overflow-hidden rounded-3xl border border-[#0B3A36]/15 bg-[#0B3A36] shadow-editorial">
+            <div className="relative min-h-[260px] sm:min-h-[320px]">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <PlaceImage
+                  src={heroImageUrl}
+                  name={trip.destinationName}
+                  country={trip.country || ''}
+                  alt={`${trip.destinationName}${trip.country ? `, ${trip.country}` : ''}`}
+                  aspectClass="h-full w-full"
+                  compact
+                />
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/45 to-[#0F172A]/25"
+              />
+
+              {/* Content overlay */}
+              <div className="relative z-10 flex min-h-[260px] flex-col justify-between p-5 sm:min-h-[320px] sm:p-7">
+                {/* Top action bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    to="/profile"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Saved Trips
+                  </Link>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Link
+                      to={`/chatbot?dest=${encodeURIComponent(trip.destinationName || '')}&country=${encodeURIComponent(trip.country || '')}&auto=1`}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[#86EFAC]" /> Ask AI
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditing((v) => !v)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#0F172A] shadow-sm transition hover:bg-[#FAF9F6] active:scale-95"
+                    >
+                      {editing ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                      {editing ? 'Close Edit' : 'Edit Trip'}
+                    </button>
+
+                    {confirmDeleteTrip ? (
+                      <div className="flex items-center gap-1 rounded-full bg-white/95 p-1 shadow-sm">
+                        <button
+                          type="button"
+                          onClick={handleDeleteTrip}
+                          className="inline-flex h-7 items-center rounded-full bg-rose-600 px-3 text-[11px] font-semibold text-white hover:bg-rose-700"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteTrip(false)}
+                          className="inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-semibold text-[#57534E] hover:text-[#0F172A]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteTrip(true)}
+                        aria-label="Delete trip"
+                        title="Delete trip"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md transition hover:bg-rose-600/90 hover:border-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Bottom title + metadata pills */}
+                <div className="mt-8 text-white">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold shadow-sm ${statusStyle.badge}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
+                      {statusStyle.label}
+                    </span>
+                    {tripDays && (
+                      <span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                        {tripDays} day{tripDays > 1 ? 's' : ''} · {trip.itinerary?.length || 0} stops
+                      </span>
+                    )}
+                  </div>
+
+                  <h1 className="mt-3 font-editorial text-3xl leading-tight tracking-normal sm:text-5xl">
+                    {trip.title}
+                  </h1>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/90 sm:text-sm">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <MapPin className="h-4 w-4 text-[#86EFAC]" />
+                      {trip.destinationName}
+                      {trip.country ? `, ${trip.country}` : ''}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarDays className="h-4 w-4 text-white/75" />
+                      {formatTripDate(trip.startDate)} → {formatTripDate(trip.endDate, true)}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="h-4 w-4 text-white/75" />
+                      {trip.numTravelers} traveler{trip.numTravelers > 1 ? 's' : ''}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <TransportIcon className="h-4 w-4 text-white/75" />
+                      {transportLabel} from {trip.startingLocation}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Modern Expandable Edit Trip Panel */}
           {editing && tripForm && (
-            <form onSubmit={handleUpdateTrip} className="card space-y-4 border-2 border-navy-200">
-              <h2 className="text-base font-bold text-navy-900">Update Trip Details</h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <form
+              onSubmit={handleUpdateTrip}
+              className="rounded-3xl border border-[#D2E7E3] bg-white p-5 shadow-card sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-4">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Title</label>
-                  <input type="text" value={tripForm.title} onChange={(e) => setTripForm({ ...tripForm, title: e.target.value })} className="input-field" required />
+                  <h2 className="text-lg font-bold text-[#0F172A]">Edit Trip Details</h2>
+                  <p className="text-xs text-[#57534E]">
+                    Update dates, travelers, budget, status, or personal notes.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF9F6] text-[#57534E] hover:text-[#0F172A]"
+                  aria-label="Close edit form"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Trip Title
+                  </label>
+                  <input
+                    type="text"
+                    value={tripForm.title}
+                    onChange={(e) => setTripForm({ ...tripForm, title: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Starting City</label>
-                  <input type="text" value={tripForm.startingLocation} onChange={(e) => setTripForm({ ...tripForm, startingLocation: e.target.value })} className="input-field" required />
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Starting City
+                  </label>
+                  <input
+                    type="text"
+                    value={tripForm.startingLocation}
+                    onChange={(e) =>
+                      setTripForm({ ...tripForm, startingLocation: e.target.value })
+                    }
+                    className="input-field text-base sm:text-sm"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Status</label>
-                  <select value={tripForm.status} onChange={(e) => setTripForm({ ...tripForm, status: e.target.value })} className="input-field">
-                    <option value="PLANNED">PLANNED</option>
-                    <option value="ONGOING">ONGOING</option>
-                    <option value="COMPLETED">COMPLETED</option>
-                    <option value="CANCELLED">CANCELLED</option>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Status
+                  </label>
+                  <select
+                    value={tripForm.status}
+                    onChange={(e) => setTripForm({ ...tripForm, status: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                  >
+                    <option value="PLANNED">Planned</option>
+                    <option value="ONGOING">Ongoing</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="CANCELLED">Cancelled</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Start Date</label>
-                  <input type="date" value={tripForm.startDate} onChange={(e) => setTripForm({ ...tripForm, startDate: e.target.value })} className="input-field" required />
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={tripForm.startDate}
+                    onChange={(e) => setTripForm({ ...tripForm, startDate: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">End Date</label>
-                  <input type="date" value={tripForm.endDate} onChange={(e) => setTripForm({ ...tripForm, endDate: e.target.value })} className="input-field" required />
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    End Date
+                  </label>
+                  <input
+                    type="date"
+                    value={tripForm.endDate}
+                    onChange={(e) => setTripForm({ ...tripForm, endDate: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Travelers</label>
-                  <input type="number" min="1" max="50" value={tripForm.numTravelers} onChange={(e) => setTripForm({ ...tripForm, numTravelers: e.target.value })} className="input-field" required />
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Travelers
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="50"
+                    value={tripForm.numTravelers}
+                    onChange={(e) => setTripForm({ ...tripForm, numTravelers: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Planned Budget (₹)</label>
-                  <input type="number" min="0" step="500" value={tripForm.plannedBudget} onChange={(e) => setTripForm({ ...tripForm, plannedBudget: e.target.value })} className="input-field" required />
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Planned Budget (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="500"
+                    value={tripForm.plannedBudget}
+                    onChange={(e) => setTripForm({ ...tripForm, plannedBudget: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Transport Mode</label>
-                  <select value={tripForm.transportMode} onChange={(e) => setTripForm({ ...tripForm, transportMode: e.target.value })} className="input-field">
-                    <option value="FLIGHT">FLIGHT</option>
-                    <option value="TRAIN">TRAIN</option>
-                    <option value="CAR">CAR</option>
-                    <option value="BUS">BUS</option>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Transport Mode
+                  </label>
+                  <select
+                    value={tripForm.transportMode}
+                    onChange={(e) => setTripForm({ ...tripForm, transportMode: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                  >
+                    <option value="FLIGHT">Flight</option>
+                    <option value="TRAIN">Train</option>
+                    <option value="CAR">Car</option>
+                    <option value="BUS">Bus</option>
                   </select>
                 </div>
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Notes</label>
-                  <textarea rows={2} value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} className="input-field" />
+                  <label className="mb-1.5 block text-xs font-semibold text-[#57534E]">
+                    Notes &amp; Overview
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={tripForm.notes}
+                    onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })}
+                    className="input-field text-base sm:text-sm"
+                  />
                 </div>
               </div>
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setEditing(false)} className="btn-secondary">Cancel</button>
-                <button type="submit" disabled={savingTrip} className="btn-primary">
-                  <Save className="h-4 w-4" /> {savingTrip ? 'Saving...' : 'Save Changes'}
+
+              <div className="mt-5 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="btn-secondary h-10 px-5 text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingTrip}
+                  className="btn-primary h-10 px-6 text-xs"
+                >
+                  {savingTrip ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  {savingTrip ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>
           )}
 
-          {/* Summary KPIs */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="card">
-              <span className="flex items-center gap-1 text-xs font-semibold uppercase text-slate-400">
-                <MapPin className="h-3.5 w-3.5" /> Destination
+          {/* 3. Editorial KPI Strip */}
+          <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
+                <Wallet className="h-4 w-4" />
               </span>
-              <p className="mt-1 font-display text-xl font-bold text-navy-900">{trip.destinationName}</p>
-              <span className="text-xs font-semibold text-teal-600">{trip.status}</span>
-            </div>
-            <div className="card">
-              <span className="flex items-center gap-1 text-xs font-semibold uppercase text-slate-400">
-                <Wallet className="h-3.5 w-3.5" /> Planned Budget
-              </span>
-              <p className="mt-1 font-display text-xl font-bold text-navy-900">
-                ₹{Number(trip.plannedBudget).toLocaleString('en-IN')}
+              <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                Planned Budget
               </p>
-              <span className="text-xs text-slate-500">Logged: ₹{totalExpenses.toLocaleString('en-IN')}</span>
-            </div>
-            <div className="card">
-              <span className="flex items-center gap-1 text-xs font-semibold uppercase text-slate-400">
-                <Users className="h-3.5 w-3.5" /> Travelers
-              </span>
-              <p className="mt-1 font-display text-xl font-bold text-navy-900">{trip.numTravelers}</p>
-              <span className="text-xs text-slate-500">From {trip.startingLocation}</span>
-            </div>
-            <div className="card">
-              <span className="flex items-center gap-1 text-xs font-semibold uppercase text-slate-400">
-                <CloudSun className="h-3.5 w-3.5" /> Weather Note
-              </span>
-              <p className="mt-1 text-xs font-medium text-navy-900">
-                {(typeof trip.weatherSummary === 'string'
-                  ? trip.weatherSummary
-                      .split(/[,·]/)
-                      .map((s) => s.trim())
-                      .filter((s) => s && !/\b(none|null|undefined|nan)\b/i.test(s))
-                      .join(' · ')
-                  : '') || 'Not recorded'}
+              <p className="mt-0.5 text-xl font-bold text-[#0F172A] sm:text-2xl">
+                {formatTripINR(plannedBudget)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#57534E]">
+                {formatTripINR(perPerson)} / person
               </p>
             </div>
-          </div>
 
-          {trip.notes && (
-            <div className="card bg-navy-50/60 border-navy-100 text-sm text-navy-900">
-              <strong className="block mb-1">Trip Notes</strong>
-              {trip.notes}
+            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-50 text-[#B45309]">
+                <TrendingUp className="h-4 w-4" />
+              </span>
+              <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                Logged Expenses
+              </p>
+              <p className="mt-0.5 text-xl font-bold text-[#0F172A] sm:text-2xl">
+                {formatTripINR(totalExpenses)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#57534E]">
+                {expenses.length} recorded entr{expenses.length === 1 ? 'y' : 'ies'}
+              </p>
             </div>
+
+            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+              <span
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-2xl ${
+                  remaining >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" />
+              </span>
+              <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                {remaining >= 0 ? 'Remaining' : 'Over Budget'}
+              </p>
+              <p
+                className={`mt-0.5 text-xl font-bold sm:text-2xl ${
+                  remaining >= 0 ? 'text-[#0D5C54]' : 'text-rose-600'
+                }`}
+              >
+                {formatTripINR(Math.abs(remaining))}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#57534E]">
+                {plannedBudget > 0 ? `${spentPct}% of budget used` : 'No budget limit set'}
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+                <CloudSun className="h-4 w-4" />
+              </span>
+              <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                Weather Note
+              </p>
+              <p className="mt-1 line-clamp-2 text-xs font-semibold leading-relaxed text-[#0F172A] sm:text-[13px]">
+                {weatherClean || 'Best season varies'}
+              </p>
+            </div>
+          </section>
+
+          {/* 4. Visual Budget Progress Bar */}
+          {plannedBudget > 0 && (
+            <section className="rounded-3xl border border-[#E8E4DC] bg-white p-5 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold uppercase tracking-wider text-[#57534E]">
+                  Budget Utilization
+                </span>
+                <span className="font-semibold text-[#0F172A]">
+                  {formatTripINR(totalExpenses)} spent of {formatTripINR(plannedBudget)} ({spentPct}
+                  %)
+                </span>
+              </div>
+              <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-[#FAF9F6] ring-1 ring-[#E8E4DC]">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    remaining >= 0 ? 'bg-[#0D5C54]' : 'bg-rose-500'
+                  }`}
+                  style={{ width: `${spentPct}%` }}
+                />
+              </div>
+              {expenseCategories.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {expenseCategories.map(([cat, amt]) => {
+                    const meta = EXPENSE_META[cat] || {
+                      Icon: Wallet,
+                      pill: 'bg-[#FAF9F6] text-[#57534E] border-[#E8E4DC]',
+                    };
+                    const CatIcon = meta.Icon;
+                    return (
+                      <span
+                        key={cat}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.pill}`}
+                      >
+                        <CatIcon className="h-3 w-3" />
+                        {cat}: {formatTripINR(amt)}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           )}
 
-          {/* Day-by-Day Itinerary */}
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-navy-900">
-              <CalendarDays className="h-5 w-5 text-navy-700" /> Saved Itinerary ({trip.itinerary?.length || 0} activities)
-            </h2>
-            {Object.keys(byDay).length === 0 ? (
-              <div className="card text-sm text-slate-500">No itinerary activities attached to this trip.</div>
-            ) : (
-              <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
-                {Object.entries(byDay).map(([day, items]) => (
-                  <div key={day} className="card min-w-0 overflow-hidden p-4 sm:p-6">
-                    <h3 className="text-base font-bold text-navy-900">Day {day}</h3>
-                    <ul className="mt-3 space-y-2.5">
-                      {items.map((item) => (
-                        <li key={item.id} className="rounded-xl bg-slate-50 p-3">
-                          <div className="flex justify-between text-xs font-semibold text-navy-700">
-                            <span>{item.timeSlot}</span>
-                            <span>₹{Number(item.estimatedCost).toLocaleString('en-IN')}</span>
-                          </div>
-                          <p className="mt-1 text-sm font-semibold text-navy-900">{item.activityTitle}</p>
-                          <p className="text-xs text-slate-600">{item.activityDescription}</p>
-                          {item.locationName && (
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                item.locationName.toLowerCase().includes((trip.destinationName || '').toLowerCase())
-                                  ? `${item.locationName}, ${trip.country || ''}`
-                                  : `${item.locationName}, ${trip.destinationName || ''}, ${trip.country || ''}`
-                              )}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="mt-2 inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-teal-700 border border-teal-100 hover:bg-teal-50 active:scale-95"
-                            >
-                              <MapPin className="h-3.5 w-3.5 shrink-0" />
-                              <span className="break-words text-left">{item.locationName}</span>
-                              <ExternalLink className="h-3 w-3 shrink-0" />
-                            </a>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+          {/* 5. Trip Notes / AI Overview */}
+          {trip.notes && (
+            <section className="rounded-3xl border border-[#D2E7E3] bg-[#EAF4F2]/65 p-5 sm:p-6">
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0D5C54]">
+                <StickyNote className="h-3.5 w-3.5" /> Trip Summary &amp; Notes
+              </p>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#0F172A]">
+                {trip.notes}
+              </p>
+            </section>
+          )}
+
+          {/* 6. Modern Day-by-Day Itinerary */}
+          <section className="min-w-0">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#0F172A]">
+                  <CalendarDays className="h-5 w-5 text-[#0D5C54]" />
+                  Day-by-Day Itinerary
+                </h2>
+                <p className="mt-0.5 text-xs text-[#57534E]">
+                  {dayEntries.length} day{dayEntries.length === 1 ? '' : 's'} ·{' '}
+                  {trip.itinerary?.length || 0} saved stop
+                  {(trip.itinerary?.length || 0) === 1 ? '' : 's'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenInPlanner}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-4 text-xs font-semibold text-[#0F172A] shadow-sm transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Re-plan in Trip Planner
+              </button>
+            </div>
+
+            {dayEntries.length > 1 && (
+              <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveDay('all')}
+                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                    activeDay === 'all'
+                      ? 'bg-[#0F172A] text-white shadow-sm'
+                      : 'border border-[#E8E4DC] bg-white text-[#57534E] hover:border-[#0D5C54]/40 hover:text-[#0D5C54]'
+                  }`}
+                >
+                  All Days ({dayEntries.length})
+                </button>
+                {dayEntries.map(([day]) => (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => setActiveDay(day)}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                      Number(activeDay) === day
+                        ? 'bg-[#0D5C54] text-white shadow-sm'
+                        : 'border border-[#E8E4DC] bg-white text-[#57534E] hover:border-[#0D5C54]/40 hover:text-[#0D5C54]'
+                    }`}
+                  >
+                    Day {day}
+                  </button>
                 ))}
               </div>
             )}
-          </div>
 
-          {/* Trip Expenses CRUD */}
-          <div className="card space-y-4">
-            <h2 className="text-lg font-bold text-navy-900">
-              Trip Expenses (Total: ₹{totalExpenses.toLocaleString('en-IN')})
-            </h2>
-            <form onSubmit={handleSubmitExpense} className="grid grid-cols-1 gap-3 sm:grid-cols-6">
-              <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="input-field">
+            {dayEntries.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-[#D3CDC2] bg-white px-6 py-10 text-center">
+                <p className="text-sm font-bold text-[#0F172A]">No day-by-day stops saved yet</p>
+                <p className="mx-auto mt-1 max-w-sm text-xs text-[#57534E]">
+                  Open Trip Planner to generate curated stops and real routes for{' '}
+                  {trip.destinationName}.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleOpenInPlanner}
+                  className="btn-primary mt-4 h-9 px-5 text-xs"
+                >
+                  Generate Itinerary
+                </button>
+              </div>
+            ) : (
+              <div
+                className={`grid min-w-0 items-start gap-5 ${
+                  visibleDays.length > 1 ? 'md:grid-cols-2' : 'grid-cols-1'
+                }`}
+              >
+                {visibleDays.map(([day, items]) => {
+                  const daySubtotal = items.reduce(
+                    (sum, x) => sum + (Number(x.estimatedCost) || 0),
+                    0
+                  );
+                  return (
+                    <article
+                      key={day}
+                      className="min-w-0 overflow-hidden rounded-3xl border border-[#E8E4DC] bg-white p-4 shadow-card sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex h-8 items-center rounded-full bg-[#0D5C54] px-3.5 text-xs font-bold tracking-wide text-white">
+                            DAY {day}
+                          </span>
+                          <span className="text-xs font-medium text-[#57534E]">
+                            {items.length} stop{items.length === 1 ? '' : 's'}
+                          </span>
+                        </div>
+                        {daySubtotal > 0 && (
+                          <span className="rounded-full bg-[#FAF9F6] px-3 py-1 text-xs font-bold text-[#0F172A] ring-1 ring-[#E8E4DC]">
+                            {formatTripINR(daySubtotal)}
+                          </span>
+                        )}
+                      </div>
+
+                      <ol className="relative mt-4 space-y-3">
+                        {items.map((item, idx) => {
+                          const slotMeta = getTimeSlotMeta(item.timeSlot);
+                          const SlotIcon = slotMeta.Icon;
+                          const isLast = idx === items.length - 1;
+                          return (
+                            <li key={item.id || idx} className="relative min-w-0">
+                              {!isLast && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute bottom-[-14px] left-[44px] top-[76px] z-0 w-[2px] rounded-full bg-[#E8E4DC] sm:left-[54px] sm:top-[92px]"
+                                />
+                              )}
+
+                              <div className="relative z-10 flex min-w-0 gap-3 rounded-2xl border border-[#E8E4DC]/80 bg-[#FAF9F6] p-3 transition hover:border-[#D2E7E3] hover:bg-white sm:gap-3.5 sm:p-3.5">
+                                {/* Landmark thumbnail */}
+                                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#0B3A36] sm:h-20 sm:w-20">
+                                  <PlaceImage
+                                    name={item.locationName || item.activityTitle}
+                                    country={`${trip.destinationName || ''} ${trip.country || ''}`.trim()}
+                                    alt={item.locationName || item.activityTitle}
+                                    aspectClass="h-full w-full"
+                                    compact
+                                  />
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                    <span
+                                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${slotMeta.cls}`}
+                                    >
+                                      <SlotIcon className="h-3 w-3" />
+                                      {item.timeSlot}
+                                    </span>
+                                    {item.estimatedCost != null && Number(item.estimatedCost) > 0 && (
+                                      <span className="text-xs font-bold text-[#0F172A]">
+                                        {formatTripINR(item.estimatedCost)}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <p className="mt-1.5 break-words text-sm font-bold leading-snug text-[#0F172A]">
+                                    {item.activityTitle}
+                                  </p>
+                                  {item.activityDescription && (
+                                    <p className="mt-1 break-words text-xs leading-relaxed text-[#57534E]">
+                                      {item.activityDescription}
+                                    </p>
+                                  )}
+
+                                  {item.locationName && (
+                                    <a
+                                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                        item.locationName
+                                          .toLowerCase()
+                                          .includes((trip.destinationName || '').toLowerCase())
+                                          ? `${item.locationName}, ${trip.country || ''}`
+                                          : `${item.locationName}, ${trip.destinationName || ''}, ${trip.country || ''}`
+                                      )}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="mt-2.5 inline-flex min-h-[34px] max-w-full items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-white px-3 py-1 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#EAF4F2] active:scale-95"
+                                    >
+                                      <MapPin className="h-3 w-3 shrink-0" />
+                                      <span className="truncate">{item.locationName}</span>
+                                      <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* 7. Modern Trip Expenses Tracker */}
+          <section className="rounded-3xl border border-[#E8E4DC] bg-white p-5 shadow-card sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 pb-4">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
+                  <Wallet className="h-5 w-5 text-[#0D5C54]" />
+                  Trip Expenses
+                  <span className="rounded-full bg-[#FAF9F6] px-2.5 py-0.5 text-xs font-semibold text-[#57534E] ring-1 ring-[#E8E4DC]">
+                    {expenses.length}
+                  </span>
+                </h2>
+                <p className="mt-0.5 text-xs text-[#57534E]">
+                  Track actual spending against your {formatTripINR(plannedBudget)} planned budget.
+                </p>
+              </div>
+              <span className="rounded-full bg-[#EAF4F2] px-3.5 py-1.5 text-xs font-bold text-[#0D5C54]">
+                Total: {formatTripINR(totalExpenses)}
+              </span>
+            </div>
+
+            <form
+              onSubmit={handleSubmitExpense}
+              className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6] p-4 sm:grid-cols-2 lg:grid-cols-12"
+            >
+              <select
+                value={expForm.category}
+                onChange={(e) => setExpForm({ ...expForm, category: e.target.value })}
+                aria-label="Expense category"
+                className="input-field bg-white text-base sm:text-sm lg:col-span-2"
+              >
                 <option>Food</option>
                 <option>Transport</option>
                 <option>Accommodation</option>
                 <option>Activities</option>
                 <option>Shopping</option>
               </select>
-              <input type="text" placeholder="Description" value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} className="input-field sm:col-span-2" required />
-              <input type="number" min="1" placeholder="Amount (₹)" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} className="input-field" required />
-              <input type="date" value={expForm.expenseDate} onChange={(e) => setExpForm({ ...expForm, expenseDate: e.target.value })} className="input-field" required />
-              <div className="flex gap-1.5">
-                <button type="submit" className="btn-primary flex-1 px-3">
-                  {editingExpenseId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                  {editingExpenseId ? 'Update' : 'Add'}
+              <input
+                type="text"
+                placeholder="What did you spend on?"
+                value={expForm.description}
+                onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
+                className="input-field bg-white text-base sm:text-sm lg:col-span-3"
+                required
+              />
+              <input
+                type="number"
+                min="1"
+                placeholder="Amount (₹)"
+                value={expForm.amount}
+                onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })}
+                className="input-field bg-white text-base sm:text-sm lg:col-span-2"
+                required
+              />
+              <input
+                type="date"
+                value={expForm.expenseDate}
+                onChange={(e) => setExpForm({ ...expForm, expenseDate: e.target.value })}
+                aria-label="Expense date"
+                className="input-field bg-white text-base sm:text-sm lg:col-span-2"
+                required
+              />
+              <select
+                value={expForm.paymentMethod}
+                onChange={(e) => setExpForm({ ...expForm, paymentMethod: e.target.value })}
+                aria-label="Payment method"
+                className="input-field bg-white text-base sm:text-sm lg:col-span-1"
+              >
+                <option value="UPI">UPI</option>
+                <option value="CARD">Card</option>
+                <option value="CASH">Cash</option>
+              </select>
+              <div className="flex gap-1.5 sm:col-span-2 lg:col-span-2">
+                <button
+                  type="submit"
+                  disabled={savingExpense}
+                  className="btn-primary h-11 flex-1 justify-center rounded-xl px-4 text-xs sm:h-10"
+                >
+                  {savingExpense ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : editingExpenseId ? (
+                    <Save className="h-4 w-4" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  {editingExpenseId ? 'Update' : 'Add Expense'}
                 </button>
                 {editingExpenseId && (
                   <button
                     type="button"
                     onClick={() => {
                       setEditingExpenseId(null);
-                      setExpForm({ category: 'Food', description: '', amount: '', expenseDate: new Date().toISOString().slice(0, 10), paymentMethod: 'UPI' });
+                      setExpForm({
+                        category: 'Food',
+                        description: '',
+                        amount: '',
+                        expenseDate: new Date().toISOString().slice(0, 10),
+                        paymentMethod: 'UPI',
+                      });
                     }}
-                    className="btn-secondary px-2.5"
+                    className="btn-secondary h-11 rounded-xl px-3 sm:h-10"
+                    aria-label="Cancel editing expense"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -428,51 +1064,102 @@ export default function TripDetailPage() {
             </form>
 
             {expenses.length === 0 ? (
-              <p className="text-sm text-slate-500">No expenses logged for this trip yet.</p>
+              <div className="mt-4 rounded-2xl border border-dashed border-[#D3CDC2] bg-[#FAF9F6] px-5 py-8 text-center">
+                <p className="text-sm font-semibold text-[#0F172A]">No expenses logged yet</p>
+                <p className="mt-1 text-xs text-[#57534E]">
+                  Add meals, stays, or transport above to see your real-time remaining budget.
+                </p>
+              </div>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
-                {expenses.map((x) => (
-                  <li key={x.id} className="flex items-center justify-between py-2.5">
-                    <span>
-                      <strong className="text-navy-900">{x.description}</strong>{' '}
-                      <span className="text-xs text-slate-500">({x.category} · {x.expenseDate})</span>
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <strong className="mr-1">₹{Number(x.amount).toLocaleString('en-IN')}</strong>
-                      <button onClick={() => startEditExpense(x)} className="rounded-lg p-1.5 text-slate-500 hover:bg-navy-50 hover:text-navy-900" title="Edit expense">
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      {confirmDeleteExpId === x.id ? (
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmDeleteExpId(null);
-                              handleDeleteExpense(x.id);
-                            }}
-                            className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
-                          >
-                            Confirm
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteExpId(null)}
-                            className="rounded-full border border-[#E8E4DC] px-2.5 py-1 text-[11px] font-semibold text-[#57534E]"
-                          >
-                            Cancel
-                          </button>
+              <ul className="mt-4 space-y-2.5">
+                {expenses.map((x) => {
+                  const meta = EXPENSE_META[x.category] || {
+                    Icon: Wallet,
+                    pill: 'bg-[#FAF9F6] text-[#57534E] border-[#E8E4DC]',
+                  };
+                  const CatIcon = meta.Icon;
+                  return (
+                    <li
+                      key={x.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DC] bg-[#FAF9F6]/60 px-4 py-3 transition hover:bg-white"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span
+                          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${meta.pill}`}
+                        >
+                          <CatIcon className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-[#0F172A]">
+                            {x.description}
+                          </p>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[#57534E]">
+                            <span>{x.category}</span>
+                            <span>·</span>
+                            <span>{formatTripDate(x.expenseDate, true)}</span>
+                            {x.paymentMethod && (
+                              <>
+                                <span>·</span>
+                                <span className="font-semibold text-[#0D5C54]">
+                                  {x.paymentMethod}
+                                </span>
+                              </>
+                            )}
+                          </p>
                         </div>
-                      ) : (
-                        <button onClick={() => setConfirmDeleteExpId(x.id)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete expense">
-                          <Trash2 className="h-4 w-4" />
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="mr-1 text-sm font-bold text-[#0F172A]">
+                          {formatTripINR(x.amount)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => startEditExpense(x)}
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54]"
+                          title="Edit expense"
+                          aria-label={`Edit ${x.description}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
                         </button>
-                      )}
-                    </span>
-                  </li>
-                ))}
+                        {confirmDeleteExpId === x.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmDeleteExpId(null);
+                                handleDeleteExpense(x.id);
+                              }}
+                              className="inline-flex h-8 items-center rounded-full bg-rose-600 px-3 text-[11px] font-semibold text-white"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteExpId(null)}
+                              className="inline-flex h-8 items-center rounded-full border border-[#E8E4DC] bg-white px-2.5 text-[11px] font-semibold text-[#57534E]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteExpId(x.id)}
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#57534E] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                            title="Delete expense"
+                            aria-label={`Delete ${x.description}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
-          </div>
+          </section>
         </div>
       )}
     </DashboardLayout>
