@@ -27,7 +27,6 @@ import aiClient from '../api/aiClient';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import {
-  buildGoogleMapsDirectionsUrl,
   buildGoogleMapsPlaceUrl,
   formatDistance,
   formatDuration,
@@ -484,7 +483,7 @@ export default function TripPlannerModal({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 font-semibold text-[#0D5C54] hover:underline"
                 >
-                  <Navigation className="h-3 w-3" /> Google Directions <ExternalLink className="h-2.5 w-2.5" />
+                  <Navigation className="h-3 w-3" /> Directions <ExternalLink className="h-2.5 w-2.5" />
                 </a>
               </div>
             )}
@@ -492,9 +491,6 @@ export default function TripPlannerModal({
             {plan?.days?.length > 0 ? (
               plan.days.map((day) => {
                 const dayNum = day.day ?? day.day_number;
-                const routeUrl = day.route?.google_maps_url || day.route_summary?.maps_url;
-                const routeKm = day.route?.total_distance_km ?? day.route_summary?.total_distance_km;
-                const routeMin = day.route?.total_duration_min;
                 const isMapOpen = expandedMapDay === dayNum;
                 const selectedIdx = selectedStopByDay[dayNum] ?? null;
                 return (
@@ -507,31 +503,18 @@ export default function TripPlannerModal({
                         Day {dayNum}
                         {day.theme ? ` — ${day.theme}` : ''}
                       </h4>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setExpandedMapDay(isMapOpen ? null : dayNum)}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                            isMapOpen
-                              ? 'bg-[#0F172A] text-white'
-                              : 'border border-[#D2E7E3] bg-white text-[#0D5C54] hover:bg-[#EAF4F2]'
-                          }`}
-                        >
-                          <MapIcon className="h-3 w-3" />
-                          {isMapOpen ? 'Hide Map' : 'Map & Distances'}
-                        </button>
-                        {routeUrl && (
-                          <a
-                            href={routeUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3]"
-                          >
-                            {formatDistance(routeKm)}{routeMin ? ` · ~${formatDuration(routeMin)}` : ''}
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedMapDay(isMapOpen ? null : dayNum)}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                          isMapOpen
+                            ? 'bg-[#0F172A] text-white'
+                            : 'border border-[#D2E7E3] bg-white text-[#0D5C54] hover:bg-[#EAF4F2]'
+                        }`}
+                      >
+                        <MapIcon className="h-3 w-3" />
+                        {isMapOpen ? 'Hide Map' : 'Map & Distances'}
+                      </button>
                     </div>
 
                     {isMapOpen && (
@@ -640,23 +623,12 @@ export default function TripPlannerModal({
                               </div>
                             </div>
                             {!isLast && leg && (
-                              <div className="flex flex-wrap items-center gap-1.5 pl-4 text-[11px] text-[#57534E]">
-                                <span className="inline-flex items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2 py-0.5 font-semibold text-[#0D5C54]">
+                              <div className="pl-4 text-[11px]">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 font-semibold text-[#0D5C54]">
                                   <Navigation className="h-2.5 w-2.5" />
                                   {idx + 1}→{idx + 2}: {formatDistance(leg.distance_km)}
                                   {leg.duration_min ? ` · ~${formatDuration(leg.duration_min)}` : ''}
                                 </span>
-                                <a
-                                  href={
-                                    leg.google_maps_url ||
-                                    buildGoogleMapsDirectionsUrl(item, day.items[idx + 1], day.route?.mode || 'drive')
-                                  }
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="font-semibold text-[#57534E] hover:text-[#0D5C54] hover:underline"
-                                >
-                                  Directions ↗
-                                </a>
                               </div>
                             )}
                           </li>

@@ -7,8 +7,6 @@ import {
   ExternalLink,
   Sparkles,
   CalendarPlus,
-  Route,
-  Map as MapIcon,
   Star,
 } from 'lucide-react';
 import PlaceImage from './PlaceImage';
@@ -16,7 +14,6 @@ import { useCurrency } from '../context/CurrencyContext';
 import { isValidCoord } from '../utils/dateUtils';
 import {
   buildGoogleMapsDirectionsUrl,
-  buildGoogleMapsEmbedUrl,
   buildGoogleMapsPlaceUrl,
   formatDistance,
   haversineKm,
@@ -74,8 +71,7 @@ function FitAllDestBounds({ pins, selectedPin }) {
 }
 
 /**
- * Interactive map displaying all Explore destinations (curated + worldwide matches)
- * with a live Route Map | Google Maps toggle, distance from GPS location, and direct Directions.
+ * Clean interactive map of Explore destinations (no redundant inner toggle toolbar).
  */
 export default function DestinationsGoogleMap({
   destinations = [],
@@ -85,7 +81,6 @@ export default function DestinationsGoogleMap({
   onPlanTrip,
 }) {
   const { formatMoney } = useCurrency();
-  const [viewMode, setViewMode] = useState('all'); // 'all' | 'google'
   const [selectedKey, setSelectedKey] = useState(null);
 
   const pins = useMemo(() => {
@@ -100,9 +95,6 @@ export default function DestinationsGoogleMap({
         category: d.category || 'Getaway',
         rating: d.rating,
         avgDailyCost: d.avgDailyCost,
-        bestSeason: d.bestSeason,
-        idealDurationDays: d.idealDurationDays,
-        description: d.description,
         imageUrl: d.imageUrl,
         latitude: Number(d.latitude),
         longitude: Number(d.longitude),
@@ -115,10 +107,8 @@ export default function DestinationsGoogleMap({
         isWorld: true,
         name: w.name,
         country: w.country || '',
-        state: w.state || '',
         category: w.type || 'Place',
         avgDailyCost: w.estimatedDailyCostInr,
-        description: w.displayName,
         imageUrl: w.imageUrl,
         latitude: Number(w.latitude),
         longitude: Number(w.longitude),
@@ -137,23 +127,6 @@ export default function DestinationsGoogleMap({
       ? haversineKm(userCoords.lat, userCoords.lon, selected.latitude, selected.longitude)
       : null;
 
-  const googleEmbedSrc = useMemo(() => {
-    if (!selected) return '';
-    if (userCoords && isValidCoord(userCoords.lat, userCoords.lon)) {
-      return buildGoogleMapsEmbedUrl({
-        from: { latitude: userCoords.lat, longitude: userCoords.lon },
-        to: { latitude: selected.latitude, longitude: selected.longitude },
-        mode: 'drive',
-      });
-    }
-    return buildGoogleMapsEmbedUrl({
-      lat: selected.latitude,
-      lon: selected.longitude,
-      query: `${selected.name}, ${selected.country}`.replace(/,\s*$/, ''),
-      zoom: 11,
-    });
-  }, [selected, userCoords]);
-
   const openGoogleUrl = selected
     ? userCoords && isValidCoord(userCoords.lat, userCoords.lon)
       ? buildGoogleMapsDirectionsUrl(
@@ -167,7 +140,7 @@ export default function DestinationsGoogleMap({
   if (pins.length === 0) {
     return (
       <div className="rounded-2xl border border-[#E8E4DC] bg-white p-8 text-center text-sm text-[#57534E]">
-        No mapped coordinates available for these results yet. Try clearing filters or searching another city.
+        No mapped coordinates available for these results yet.
       </div>
     );
   }
@@ -175,113 +148,53 @@ export default function DestinationsGoogleMap({
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card">
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E4DC]/80 px-3 py-2">
-          <div className="inline-flex shrink-0 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] p-0.5 text-[11px] font-semibold">
-            <button
-              type="button"
-              onClick={() => setViewMode('all')}
-              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 transition ${
-                viewMode === 'all' ? 'bg-[#0F172A] text-white shadow-sm' : 'text-[#57534E] hover:text-[#0F172A]'
-              }`}
-            >
-              <Route className="h-3 w-3 shrink-0" /> All Pins ({pins.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('google')}
-              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 transition ${
-                viewMode === 'google' ? 'bg-[#0D5C54] text-white shadow-sm' : 'text-[#57534E] hover:text-[#0D5C54]'
-              }`}
-            >
-              <MapIcon className="h-3 w-3 shrink-0" /> Google Maps
-            </button>
-          </div>
-
-          {selected && openGoogleUrl && (
-            <a
-              href={openGoogleUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-full bg-[#0D5C54] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#09423C]"
-            >
-              <Navigation className="h-3 w-3 shrink-0" />
-              {userDistKm != null ? `Directions (${formatDistance(userDistKm)})` : `Open ${selected.name} in Google Maps`}
-              <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-            </a>
-          )}
-        </div>
-
-        {/* Map Canvas */}
         <div className="h-[340px] w-full sm:h-[440px]">
-          {viewMode === 'google' && googleEmbedSrc ? (
-            <iframe
-              key={googleEmbedSrc}
-              title={selected ? `${selected.name} on Google Maps` : 'Google Maps'}
-              src={googleEmbedSrc}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="h-full w-full border-0"
-              allowFullScreen
+          <MapContainer
+            center={[pins[0].latitude, pins[0].longitude]}
+            zoom={4}
+            scrollWheelZoom
+            className="z-0 h-full w-full"
+          >
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-          ) : (
-            <MapContainer
-              center={[pins[0].latitude, pins[0].longitude]}
-              zoom={4}
-              scrollWheelZoom
-              className="z-0 h-full w-full"
-            >
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-              <FitAllDestBounds pins={pins} selectedPin={selectedKey ? selected : null} />
-              {pins.map((p) => {
-                const isActive = selected?.key === p.key;
-                const color = p.isWorld ? '#0D5C54' : CAT_COLORS[p.category] || '#0F172A';
-                return (
-                  <Marker
-                    key={p.key}
-                    position={[p.latitude, p.longitude]}
-                    icon={createDestPin(color, isActive)}
-                    eventHandlers={{ click: () => setSelectedKey(p.key) }}
-                  >
-                    <Tooltip direction="top" offset={[0, -10]}>
-                      <strong>{p.name}</strong> ({p.category})
-                    </Tooltip>
-                    <Popup>
-                      <div className="min-w-[165px] space-y-1.5">
-                        <p className="text-sm font-bold text-[#0F172A]">{p.name}</p>
-                        <p className="text-xs text-[#57534E]">
-                          {p.country || 'Worldwide'} · {p.category}
-                        </p>
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          <a
-                            href={buildGoogleMapsPlaceUrl(p.name, p.latitude, p.longitude, '', p.country)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full bg-[#0D5C54] px-2.5 py-0.5 text-[11px] font-semibold text-white"
-                          >
-                            <MapPin className="h-3 w-3" /> Google Maps
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => onPlanTrip?.(p.raw, p.isWorld)}
-                            className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[11px] font-semibold text-white"
-                          >
-                            <CalendarPlus className="h-3 w-3" /> Plan
-                          </button>
-                        </div>
-                      </div>
-                    </Popup>
-                  </Marker>
-                );
-              })}
-            </MapContainer>
-          )}
+            <FitAllDestBounds pins={pins} selectedPin={selectedKey ? selected : null} />
+            {pins.map((p) => {
+              const isActive = selected?.key === p.key;
+              const color = p.isWorld ? '#0D5C54' : CAT_COLORS[p.category] || '#0F172A';
+              return (
+                <Marker
+                  key={p.key}
+                  position={[p.latitude, p.longitude]}
+                  icon={createDestPin(color, isActive)}
+                  eventHandlers={{ click: () => setSelectedKey(p.key) }}
+                >
+                  <Tooltip direction="top" offset={[0, -10]}>
+                    <strong>{p.name}</strong> ({p.category})
+                  </Tooltip>
+                  <Popup>
+                    <div className="min-w-[160px] space-y-1.5">
+                      <p className="text-sm font-bold text-[#0F172A]">{p.name}</p>
+                      <p className="text-xs text-[#57534E]">
+                        {p.country || 'Worldwide'} · {p.category}
+                      </p>
+                      <a
+                        href={buildGoogleMapsPlaceUrl(p.name, p.latitude, p.longitude, '', p.country)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#0D5C54] px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                      >
+                        <MapPin className="h-3 w-3" /> Google Maps
+                      </a>
+                    </div>
+                  </Popup>
+                </Marker>
+              );
+            })}
+          </MapContainer>
         </div>
 
-        {/* Selected Destination Card */}
         {selected && (
           <div className="flex flex-col gap-3 border-t border-[#E8E4DC] bg-[#FAF9F6] p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
@@ -313,23 +226,15 @@ export default function DestinationsGoogleMap({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {viewMode !== 'google' && (
-                <button
-                  type="button"
-                  onClick={() => setViewMode('google')}
-                  className="inline-flex h-8 items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-3 text-xs font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
-                >
-                  <MapIcon className="h-3.5 w-3.5" /> Google View
-                </button>
-              )}
               <a
                 href={openGoogleUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54] hover:bg-[#D2E7E3]"
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0D5C54] px-3 text-xs font-semibold text-white hover:bg-[#09423C]"
               >
                 <Navigation className="h-3.5 w-3.5" />
                 {userDistKm != null ? 'Directions' : 'Google Maps'}
+                <ExternalLink className="h-2.5 w-2.5" />
               </a>
               <button
                 type="button"
@@ -350,7 +255,6 @@ export default function DestinationsGoogleMap({
         )}
       </div>
 
-      {/* Tap-friendly Destination Pills */}
       <div className="flex flex-wrap gap-1.5">
         {pins.map((p) => {
           const isActive = selected?.key === p.key;

@@ -1,7 +1,6 @@
 import aiClient from '../api/aiClient';
 import { isValidCoord } from './dateUtils';
 
-const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
 const ROUTE_CACHE_PREFIX = 'travelai_route_v1_';
 const memRouteCache = new Map();
 
@@ -98,62 +97,6 @@ export function buildGoogleMapsMultiStopUrl(stops = [], mode = 'drive') {
   return `https://www.google.com/maps/dir/${pts.join('/')}/data=!4m2!4m1!3e${modeCode}`;
 }
 
-/**
- * Builds an embeddable Google Maps iframe URL.
- * Uses the official Maps Embed API v1 when VITE_GOOGLE_MAPS_API_KEY is set,
- * otherwise uses Google Maps' public embed endpoint with raw lat,lon & literal +to: waypoints.
- */
-export function buildGoogleMapsEmbedUrl({ from, to, waypoints = [], query, lat, lon, mode = 'drive', zoom = 14 } = {}) {
-  const gmode = mode === 'walk' ? 'walking' : 'driving';
-  const toRaw = (pt) => {
-    if (!pt) return '';
-    if (typeof pt === 'string') return pt.trim();
-    const la = pt.latitude ?? pt.lat;
-    const lo = pt.longitude ?? pt.lon;
-    if (isValidCoord(la, lo)) {
-      return `${Number(la)},${Number(lo)}`;
-    }
-    return String(pt.locationName || pt.name || pt.activityTitle || '').trim();
-  };
-
-  const originStr = toRaw(from);
-  const destStr = toRaw(to);
-
-  if (GOOGLE_MAPS_API_KEY) {
-    if (originStr && destStr) {
-      let url = `https://www.google.com/maps/embed/v1/directions?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destStr)}&mode=${gmode}`;
-      const wpList = waypoints.map(toRaw).filter(Boolean);
-      if (wpList.length > 0) {
-        url += `&waypoints=${encodeURIComponent(wpList.join('|'))}`;
-      }
-      return url;
-    }
-    const q = isValidCoord(lat, lon) ? `${Number(lat)},${Number(lon)}` : String(query || '').trim();
-    if (q) {
-      return `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&q=${encodeURIComponent(q)}&zoom=${zoom}`;
-    }
-  }
-
-  // Keyless Google Maps embed URLs — keep commas and +to: literal so Google renders full blue directions!
-  if (originStr && destStr) {
-    const dirFlag = mode === 'walk' ? 'w' : 'd';
-    const encS = encodeMapsPoint(from);
-    const encStops = [...waypoints, to].map(encodeMapsPoint).filter(Boolean);
-    const daddr = encStops.join('+to:');
-    return `https://maps.google.com/maps?saddr=${encS}&daddr=${daddr}&dirflg=${dirFlag}&output=embed`;
-  }
-
-  if (isValidCoord(lat, lon)) {
-    return `https://maps.google.com/maps?q=${Number(lat)},${Number(lon)}&z=${zoom}&output=embed`;
-  }
-
-  if (query) {
-    return `https://maps.google.com/maps?q=${encodeURIComponent(String(query).trim())}&z=${zoom}&output=embed`;
-  }
-
-  return '';
-}
-
 function makeRouteCacheKey({ city, country, originCity, mode, stops }) {
   const sig = (stops || [])
     .map((s) => `${(s.locationName || s.name || '').trim().toLowerCase()}@${s.latitude ?? ''},${s.longitude ?? ''}`)
@@ -224,14 +167,6 @@ export async function fetchRoadRoute({ city = '', country = '', originCity = '',
   );
   if (data) writeCachedRoute(key, data);
   return data;
-}
-
-export function getRouteSourceLabel(source, mode = 'drive') {
-  if (source === 'geoapify_routing' || source === 'osrm_routing') {
-    return mode === 'walk' ? 'Exact walk route' : 'Exact road route';
-  }
-  if (mode === 'flight_estimate') return 'Direct air distance';
-  return 'Straight-line est.';
 }
 
 /**

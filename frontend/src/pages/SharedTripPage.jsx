@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Compass, CalendarDays, Users, MapPin, Printer, AlertCircle, Loader2, Route, Navigation, ArrowRight, ExternalLink, Map as MapIcon } from 'lucide-react';
+import { Compass, CalendarDays, Users, MapPin, Printer, AlertCircle, Loader2, Route, Navigation, ArrowRight, ExternalLink } from 'lucide-react';
 import apiClient from '../api/apiClient';
 import { useCurrency } from '../context/CurrencyContext';
 import PlaceImage from '../components/PlaceImage';
 import DayRouteMap from '../components/DayRouteMap';
 import {
   buildGoogleMapsDirectionsUrl,
-  buildGoogleMapsEmbedUrl,
   buildGoogleMapsPlaceUrl,
   fetchRoadRoute,
   formatDistance,
   formatDuration,
-  getRouteSourceLabel,
 } from '../utils/mapUtils';
 
 export default function SharedTripPage() {
@@ -23,7 +21,6 @@ export default function SharedTripPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [originRoute, setOriginRoute] = useState(null);
-  const [showOriginMap, setShowOriginMap] = useState(false);
   const [dayRoutes, setDayRoutes] = useState({});
   const [dayResolvedStops, setDayResolvedStops] = useState({});
   const [selectedStopByDay, setSelectedStopByDay] = useState({});
@@ -156,75 +153,36 @@ export default function SharedTripPage() {
             {trip.startingLocation &&
               trip.destinationName &&
               trip.startingLocation.trim().toLowerCase() !== trip.destinationName.trim().toLowerCase() && (
-                <section className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card print:hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-                        <span className="text-[#57534E]">From</span>
-                        <span>{originRoute?.from || trip.startingLocation}</span>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]" />
-                        <span>{originRoute?.to || trip.destinationName}</span>
+                <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E8E4DC] bg-white px-4 py-3 shadow-card print:hidden">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+                      <span className="text-[#57534E]">From</span>
+                      <span>{originRoute?.from || trip.startingLocation}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]" />
+                      <span>{originRoute?.to || trip.destinationName}</span>
+                    </p>
+                    {originRoute && (
+                      <p className="mt-0.5 text-xs text-[#57534E]">
+                        <strong className="text-[#0D5C54]">{formatDistance(originRoute.distance_km)}</strong>
+                        {originRoute.duration_min ? ` · ~${formatDuration(originRoute.duration_min)} drive` : ''}
                       </p>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#57534E]">
-                        {originRoute ? (
-                          <>
-                            <strong className="text-[#0D5C54]">{formatDistance(originRoute.distance_km)}</strong>
-                            {originRoute.duration_min ? <span>~{formatDuration(originRoute.duration_min)} drive</span> : null}
-                            <span className="rounded-full bg-[#FAF9F6] px-2 py-0.5 text-[11px] ring-1 ring-[#E8E4DC]">
-                              {getRouteSourceLabel(originRoute.source, originRoute.mode)}
-                            </span>
-                          </>
-                        ) : (
-                          <span>Tap to view exact road distance on Google Maps</span>
-                        )}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setShowOriginMap((v) => !v)}
-                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54]"
-                      >
-                        <MapIcon className="h-3.5 w-3.5" />
-                        {showOriginMap ? 'Hide' : 'Google Maps'}
-                      </button>
-                      <a
-                        href={
-                          originRoute?.google_maps_url ||
-                          buildGoogleMapsDirectionsUrl(
-                            trip.startingLocation,
-                            `${trip.destinationName}, ${trip.country || ''}`,
-                            'drive'
-                          )
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex h-8 items-center gap-1 rounded-full bg-[#0D5C54] px-3 text-xs font-semibold text-white"
-                      >
-                        <Navigation className="h-3 w-3" /> Directions
-                      </a>
-                    </div>
+                    )}
                   </div>
-                  {showOriginMap && (
-                    <div className="h-56 w-full border-t border-[#E8E4DC]">
-                      <iframe
-                        title={`Route from ${trip.startingLocation} to ${trip.destinationName}`}
-                        src={buildGoogleMapsEmbedUrl({
-                          from: originRoute
-                            ? { latitude: originRoute.origin_lat, longitude: originRoute.origin_lon }
-                            : trip.startingLocation,
-                          to: originRoute
-                            ? { latitude: originRoute.dest_lat, longitude: originRoute.dest_lon }
-                            : `${trip.destinationName}, ${trip.country || ''}`,
-                          mode: 'drive',
-                        })}
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                        className="h-full w-full border-0"
-                        allowFullScreen
-                      />
-                    </div>
-                  )}
+                  <a
+                    href={
+                      originRoute?.google_maps_url ||
+                      buildGoogleMapsDirectionsUrl(
+                        trip.startingLocation,
+                        `${trip.destinationName}, ${trip.country || ''}`,
+                        'drive'
+                      )
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#0D5C54] px-3 text-xs font-semibold text-white"
+                  >
+                    <Navigation className="h-3 w-3" /> Directions
+                  </a>
                 </section>
               )}
 
@@ -322,27 +280,19 @@ export default function SharedTripPage() {
                         </div>
                       </div>
                       {!isLast && leg && (
-                        <div className="flex flex-wrap items-center gap-1.5 pl-3 text-[11px]">
+                        <div className="pl-3 text-[11px]">
                           <button
                             type="button"
                             onClick={() => {
                               setSelectedStopByDay((prev) => ({ ...prev, [day]: null }));
                               setSelectedLegByDay((prev) => ({ ...prev, [day]: idx }));
                             }}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2 py-0.5 font-semibold text-[#0D5C54]"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#D2E7E3] bg-white px-2.5 py-0.5 font-semibold text-[#0D5C54] hover:bg-[#EAF4F2]"
                           >
                             <Navigation className="h-2.5 w-2.5" />
                             {idx + 1}→{idx + 2}: {formatDistance(leg.distance_km)}
                             {leg.duration_min ? ` · ${formatDuration(leg.duration_min)}` : ''}
                           </button>
-                          <a
-                            href={leg.google_maps_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-semibold text-[#57534E] hover:text-[#0D5C54] hover:underline"
-                          >
-                            Directions ↗
-                          </a>
                         </div>
                       )}
                     </li>

@@ -19,7 +19,6 @@ import {
   Landmark,
   Compass,
   ArrowRight,
-  Map as MapIcon,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import DayRouteMap from '../components/DayRouteMap';
@@ -30,11 +29,9 @@ import { useAuth } from '../context/AuthContext';
 import { addDaysISO, isValidCoord, toLocalISO } from '../utils/dateUtils';
 import {
   buildGoogleMapsDirectionsUrl,
-  buildGoogleMapsEmbedUrl,
   buildGoogleMapsPlaceUrl,
   formatDistance,
   formatDuration,
-  getRouteSourceLabel,
   haversineKm as mapHaversineKm,
 } from '../utils/mapUtils';
 import { readDraft, writeDraft, removeDraft } from '../hooks/usePersistedState';
@@ -553,7 +550,6 @@ export default function ItineraryPlannerPage() {
   const [selectedStopByDay, setSelectedStopByDay] = useState({});
   const [selectedLegByDay, setSelectedLegByDay] = useState({});
   const [dayRoutesOverride, setDayRoutesOverride] = useState({});
-  const [showOriginMap, setShowOriginMap] = useState(false);
 
   // Load live catalog destinations for exact autocomplete picker
   useEffect(() => {
@@ -632,7 +628,6 @@ export default function ItineraryPlannerPage() {
     setSelectedStopByDay({});
     setSelectedLegByDay({});
     setDayRoutesOverride({});
-    setShowOriginMap(false);
     setSavedMsg('');
     setError('');
     autoRan.current = false;
@@ -651,7 +646,6 @@ export default function ItineraryPlannerPage() {
         setSelectedStopByDay({});
         setSelectedLegByDay({});
         setDayRoutesOverride({});
-        setShowOriginMap(false);
       }
     } catch (err) {
       if (genReqRef.current === reqId) setError(err.message);
@@ -1061,93 +1055,45 @@ export default function ItineraryPlannerPage() {
                   </div>
                 )}
 
-                {/* Origin -> Destination Distance & Google Maps Route Card */}
+                {/* Origin -> Destination Distance & Google Directions Strip */}
                 {form.starting_location &&
                   form.starting_location.trim().toLowerCase() !== (plan.destination || '').trim().toLowerCase() && (
-                    <div className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white">
-                      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3">
-                        <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A] sm:text-sm">
-                            <span className="text-[#57534E]">From</span>
-                            <span>{plan.origin_route?.from || form.starting_location}</span>
-                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]" />
-                            <span>{plan.origin_route?.to || plan.destination}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#E8E4DC] bg-white px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A] sm:text-sm">
+                          <span className="text-[#57534E]">From</span>
+                          <span>{plan.origin_route?.from || form.starting_location}</span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]" />
+                          <span>{plan.origin_route?.to || plan.destination}</span>
+                        </p>
+                        {plan.origin_route && (
+                          <p className="mt-0.5 text-xs text-[#57534E]">
+                            <strong className="text-[#0D5C54]">
+                              {formatDistance(plan.origin_route.distance_km)}
+                            </strong>
+                            {plan.origin_route.duration_min ? ` · ~${formatDuration(plan.origin_route.duration_min)} drive` : ''}
                           </p>
-                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#57534E]">
-                            {plan.origin_route ? (
-                              <>
-                                <strong className="text-[#0D5C54]">
-                                  {formatDistance(plan.origin_route.distance_km)}
-                                </strong>
-                                {plan.origin_route.duration_min ? (
-                                  <span>~{formatDuration(plan.origin_route.duration_min)} drive</span>
-                                ) : null}
-                                {plan.origin_route.source !== 'haversine_estimate' &&
-                                  plan.origin_route.air_distance_km != null && (
-                                    <span>Straight-line: {formatDistance(plan.origin_route.air_distance_km)}</span>
-                                  )}
-                                <span className="rounded-full bg-[#FAF9F6] px-2 py-0.5 text-[11px] font-medium ring-1 ring-[#E8E4DC]">
-                                  {getRouteSourceLabel(plan.origin_route.source, plan.origin_route.mode)}
-                                </span>
-                              </>
-                            ) : (
-                              <span>View exact road distance &amp; directions on Google Maps</span>
-                            )}
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setShowOriginMap((v) => !v)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3]"
-                          >
-                            <MapIcon className="h-3.5 w-3.5" />
-                            {showOriginMap ? 'Hide Map' : 'Preview Google Maps'}
-                          </button>
-                          <a
-                            href={
-                              plan.origin_route?.google_maps_url ||
-                              buildGoogleMapsDirectionsUrl(
-                                form.starting_location,
-                                isValidCoord(plan.latitude, plan.longitude)
-                                  ? { latitude: plan.latitude, longitude: plan.longitude }
-                                  : `${plan.destination}, ${plan.country || ''}`,
-                                'drive'
-                              )
-                            }
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0D5C54] px-3 text-xs font-semibold text-white transition hover:bg-[#09423C]"
-                          >
-                            <Navigation className="h-3.5 w-3.5" /> Google Directions
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        </div>
+                        )}
                       </div>
 
-                      {showOriginMap && (
-                        <div className="h-60 w-full border-t border-[#E8E4DC] sm:h-72">
-                          <iframe
-                            title={`Route from ${form.starting_location} to ${plan.destination}`}
-                            src={buildGoogleMapsEmbedUrl({
-                              from: plan.origin_route
-                                ? { latitude: plan.origin_route.origin_lat, longitude: plan.origin_route.origin_lon }
-                                : form.starting_location,
-                              to: plan.origin_route
-                                ? { latitude: plan.origin_route.dest_lat, longitude: plan.origin_route.dest_lon }
-                                : isValidCoord(plan.latitude, plan.longitude)
-                                  ? { latitude: plan.latitude, longitude: plan.longitude }
-                                  : `${plan.destination}, ${plan.country || ''}`,
-                              mode: 'drive',
-                            })}
-                            loading="lazy"
-                            referrerPolicy="no-referrer-when-downgrade"
-                            className="h-full w-full border-0"
-                            allowFullScreen
-                          />
-                        </div>
-                      )}
+                      <a
+                        href={
+                          plan.origin_route?.google_maps_url ||
+                          buildGoogleMapsDirectionsUrl(
+                            form.starting_location,
+                            isValidCoord(plan.latitude, plan.longitude)
+                              ? { latitude: plan.latitude, longitude: plan.longitude }
+                              : `${plan.destination}, ${plan.country || ''}`,
+                            'drive'
+                          )
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#0D5C54] px-3.5 text-xs font-semibold text-white transition hover:bg-[#09423C]"
+                      >
+                        <Navigation className="h-3.5 w-3.5" /> Directions
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
                     </div>
                   )}
               </div>
@@ -1280,20 +1226,6 @@ export default function ItineraryPlannerPage() {
                           >
                             <MapPin className="h-3 w-3 text-[#0D5C54]" /> Map
                           </a>
-                          {isValidCoord(h.latitude, h.longitude) && isValidCoord(plan.latitude, plan.longitude) && (
-                            <a
-                              href={buildGoogleMapsDirectionsUrl(
-                                { latitude: h.latitude, longitude: h.longitude },
-                                { latitude: plan.latitude, longitude: plan.longitude },
-                                'drive'
-                              )}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#D2E7E3] bg-[#EAF4F2]/70 px-3 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3]"
-                            >
-                              <Navigation className="h-3 w-3" /> Route
-                            </a>
-                          )}
                           {h.website && (
                             <a
                               href={h.website}
@@ -1354,21 +1286,6 @@ export default function ItineraryPlannerPage() {
                       ({d.items.length} stop{d.items.length === 1 ? '' : 's'})
                     </span>
                   </h4>
-                  {activeRoute && (
-                    <a
-                      href={activeRoute.google_maps_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#D2E7E3] bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3] active:scale-95"
-                    >
-                      <Navigation className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">
-                        {formatDistance(activeRoute.total_distance_km)}
-                        {activeRoute.total_duration_min ? ` · ~${formatDuration(activeRoute.total_duration_min)}` : ' (est.)'}
-                      </span>
-                      <ExternalLink className="h-3 w-3 shrink-0" />
-                    </a>
-                  )}
                 </div>
 
                 {/* Inline day-wise Google Maps & Route Map with clickable distance badges */}
@@ -1443,22 +1360,6 @@ export default function ItineraryPlannerPage() {
                             </p>
 
                             <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedLegByDay((prev) => ({ ...prev, [d.day]: null }));
-                                  setSelectedStopByDay((prev) => ({ ...prev, [d.day]: i }));
-                                }}
-                                className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
-                                  isSelected
-                                    ? 'border-[#D97706] bg-[#D97706] text-white'
-                                    : 'border-[#D2E7E3] bg-[#EAF4F2] text-[#0D5C54] hover:bg-[#D2E7E3]'
-                                }`}
-                              >
-                                <Navigation className="h-3 w-3 shrink-0" />
-                                {isSelected ? 'Pinned' : 'Pin & Distance'}
-                              </button>
                               {item.locationName && (
                                 <a
                                   href={buildGoogleMapsPlaceUrl(
@@ -1501,37 +1402,24 @@ export default function ItineraryPlannerPage() {
                               className="absolute bottom-0 left-[44px] top-0 w-0.5 bg-[#D2E7E3] sm:left-[54px]"
                             />
                             {leg ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedStopByDay((prev) => ({ ...prev, [d.day]: null }));
-                                    setSelectedLegByDay((prev) => ({ ...prev, [d.day]: isLegSelected ? null : i }));
-                                  }}
-                                  className={`relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold shadow-sm transition ${
-                                    isLegSelected
-                                      ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                                      : 'border-[#D2E7E3] bg-white text-[#0D5C54] hover:border-[#0D5C54] hover:bg-[#EAF4F2]'
-                                  }`}
-                                >
-                                  <Navigation className="h-3 w-3 shrink-0" />
-                                  <span className="truncate">
-                                    {i + 1}→{i + 2}: {formatDistance(leg.distance_km)}
-                                    {leg.duration_min ? ` · ~${formatDuration(leg.duration_min)}` : ' (est.)'}
-                                  </span>
-                                </button>
-                                <a
-                                  href={
-                                    leg.google_maps_url ||
-                                    buildGoogleMapsDirectionsUrl(item, d.items[i + 1], activeRoute?.mode || 'drive')
-                                  }
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="relative z-10 inline-flex items-center gap-1 rounded-full border border-[#E8E4DC] bg-white px-2 py-0.5 text-[11px] font-medium text-[#57534E] hover:border-[#0D5C54]/40 hover:text-[#0D5C54]"
-                                >
-                                  Google Directions <ExternalLink className="h-2.5 w-2.5" />
-                                </a>
-                              </>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedStopByDay((prev) => ({ ...prev, [d.day]: null }));
+                                  setSelectedLegByDay((prev) => ({ ...prev, [d.day]: isLegSelected ? null : i }));
+                                }}
+                                className={`relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold shadow-sm transition ${
+                                  isLegSelected
+                                    ? 'border-[#0F172A] bg-[#0F172A] text-white'
+                                    : 'border-[#D2E7E3] bg-white text-[#0D5C54] hover:border-[#0D5C54] hover:bg-[#EAF4F2]'
+                                }`}
+                              >
+                                <Navigation className="h-3 w-3 shrink-0" />
+                                <span className="truncate">
+                                  {i + 1}→{i + 2}: {formatDistance(leg.distance_km)}
+                                  {leg.duration_min ? ` · ~${formatDuration(leg.duration_min)}` : ''}
+                                </span>
+                              </button>
                             ) : (
                               <span className="h-2" />
                             )}
