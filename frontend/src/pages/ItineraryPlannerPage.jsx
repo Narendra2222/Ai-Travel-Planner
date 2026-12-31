@@ -546,6 +546,60 @@ export default function ItineraryPlannerPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
+  const [nlPrompt, setNlPrompt] = useState('');
+  const [nlParsing, setNlParsing] = useState(false);
+  const [nlChips, setNlChips] = useState([]);
+  const [nlError, setNlError] = useState('');
+
+  const handleParsePrompt = async () => {
+    const trimmed = nlPrompt.trim();
+    if (trimmed.length < 3) return;
+    setNlParsing(true);
+    setNlError('');
+    try {
+      const { data } = await aiClient.post(
+        '/api/nlp/parse-trip',
+        {
+          text: trimmed,
+          catalog_names: catalog.map((d) => d.name).filter(Boolean),
+        },
+        { timeout: 10000 }
+      );
+      setForm((prev) => {
+        const hit = data.destination
+          ? catalog.find((d) => d.name.toLowerCase() === data.destination.toLowerCase())
+          : null;
+        const nextDays = data.duration_days || (hit ? Math.min(14, Number(hit.idealDurationDays) || prev.duration_days) : prev.duration_days);
+        const nextTravelers = data.num_travelers || prev.num_travelers;
+        const nextBudget =
+          data.budget_inr ||
+          (hit ? Math.round((Number(hit.avgDailyCost) * nextDays * nextTravelers) / 100) * 100 : prev.budget_inr);
+        const nextStartDate =
+          data.start_date || (hit ? getBestSeasonStartDate(hit.bestSeason) : prev.start_date);
+        return {
+          ...prev,
+          destination: data.destination || prev.destination,
+          starting_location: data.starting_location || prev.starting_location,
+          duration_days: nextDays,
+          num_travelers: nextTravelers,
+          budget_inr: nextBudget,
+          start_date: nextStartDate,
+          interests:
+            Array.isArray(data.interests) && data.interests.length > 0
+              ? data.interests
+              : prev.interests,
+        };
+      });
+      setNlChips(Array.isArray(data.extracted_chips) ? data.extracted_chips : []);
+      if (!data.extracted_chips || data.extracted_chips.length === 0) {
+        setNlError('Try mentioning a city, days, travelers, or budget (e.g. "4 days in Goa for 3 under ₹25k").');
+      }
+    } catch (err) {
+      setNlError(err.message || 'Could not parse that description.');
+    } finally {
+      setNlParsing(false);
+    }
+  };
   const [error, setError] = useState('');
   const [selectedStopByDay, setSelectedStopByDay] = useState({});
   const [selectedLegByDay, setSelectedLegByDay] = useState({});
@@ -628,6 +682,9 @@ export default function ItineraryPlannerPage() {
     setSelectedStopByDay({});
     setSelectedLegByDay({});
     setDayRoutesOverride({});
+    setNlPrompt('');
+    setNlChips([]);
+    setNlError('');
     setSavedMsg('');
     setError('');
     autoRan.current = false;
@@ -776,6 +833,53 @@ export default function ItineraryPlannerPage() {
       )}
 
       <form onSubmit={handleGenerate} className="card mb-6 space-y-4">
+        <div className="rounded-xl border border-[#D2E7E3] bg-[#EAF4F2]/55 p-2.5 sm:p-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Sparkles className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#0D5C54]" />
+              <input
+                type="text"
+                value={nlPrompt}
+                onChange={(e) => setNlPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleParsePrompt();
+                  }
+                }}
+                placeholder='Quick fill: "4 days in Goa for 3 friends under ₹25k from Bengaluru"'
+                aria-label="Describe your trip to auto-fill the form"
+                className="input-field bg-white pl-9"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleParsePrompt}
+              disabled={nlParsing || nlPrompt.trim().length < 3}
+              className="btn-soft-teal h-[38px] shrink-0 justify-center whitespace-nowrap border border-[#0D5C54]/25 bg-white px-4 disabled:opacity-60"
+            >
+              {nlParsing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              Auto-fill
+            </button>
+          </div>
+          {nlError && (
+            <p className="mt-1.5 text-[11px] font-medium text-amber-800">{nlError}</p>
+          )}
+          {nlChips.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-[#0D5C54]">Filled:</span>
+              {nlChips.map((chip) => (
+                <span
+                  key={chip}
+                  className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F172A] ring-1 ring-[#D2E7E3]"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#57534E]">Starting City</label>

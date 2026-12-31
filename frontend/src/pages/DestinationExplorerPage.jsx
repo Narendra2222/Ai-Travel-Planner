@@ -227,6 +227,8 @@ export default function DestinationExplorerPage() {
     qParam ? [] : readDraft('explore_world_results', userId, [])
   );
   const [worldLoading, setWorldLoading] = useState(false);
+  const [nlpData, setNlpData] = useState(null);
+  const [nlpLoading, setNlpLoading] = useState(false);
   const [addingPlace, setAddingPlace] = useState('');
   const [savedIds, setSavedIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -360,6 +362,74 @@ export default function DestinationExplorerPage() {
       controller.abort();
     };
   }, [query]);
+
+  // Semantic NLP search (TF-IDF + cosine + typo recovery) for descriptive queries or 0-hit searches
+  useEffect(() => {
+    const trimmed = query.trim();
+    const isMultiWord = trimmed.split(/\s+/).filter(Boolean).length >= 2;
+    const shouldRun = trimmed.length >= 3 && (destinations.length === 0 || isMultiWord);
+    if (!shouldRun) {
+      setNlpData(null);
+      setNlpLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => {
+      setNlpLoading(true);
+      const extraDestinations = allCatalog.slice(0, 120).map((d) => ({
+        id: d.id,
+        name: d.name,
+        country: d.country || '',
+        category: d.category || '',
+        description: d.description || '',
+        bestSeason: d.bestSeason || '',
+        avgDailyCost: d.avgDailyCost != null ? Number(d.avgDailyCost) : null,
+        rating: d.rating != null ? Number(d.rating) : null,
+      }));
+      aiClient
+        .post(
+          '/api/nlp/search',
+          {
+            query: trimmed,
+            top_n: 6,
+            category: category && category !== 'All' ? category : null,
+            extra_destinations: extraDestinations,
+          },
+          { signal: controller.signal, timeout: 10000 }
+        )
+        .then(({ data }) => {
+          if (active) setNlpData(data);
+        })
+        .catch(() => {
+          if (active) setNlpData(null);
+        })
+        .finally(() => {
+          if (active) setNlpLoading(false);
+        });
+    }, 240);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, category, destinations.length, allCatalog]);
+
+  const nlpMatchedCards = useMemo(() => {
+    const results = nlpData?.results;
+    if (!Array.isArray(results) || results.length === 0) return [];
+    const exactNames = new Set(destinations.map((d) => String(d.name || '').toLowerCase()));
+    const byName = new Map(allCatalog.map((d) => [String(d.name || '').toLowerCase(), d]));
+    return results
+      .filter((hit) => !exactNames.has(String(hit.destination || '').toLowerCase()))
+      .map((hit) => {
+        const catalogItem = byName.get(String(hit.destination || '').toLowerCase());
+        return catalogItem ? { hit, dest: catalogItem } : null;
+      })
+      .filter(Boolean);
+  }, [nlpData, destinations, allCatalog]);
 
   // Load user's saved destinations when signed in
   useEffect(() => {
@@ -1050,7 +1120,11 @@ export default function DestinationExplorerPage() {
               </div>
             ))}
           </div>
-        ) : destinations.length === 0 && filteredWorldResults.length === 0 && !worldLoading ? (
+        ) : destinations.length === 0 &&
+          nlpMatchedCards.length === 0 &&
+          filteredWorldResults.length === 0 &&
+          !worldLoading &&
+          !nlpLoading ? (
           <div className="rounded-2xl border border-[#E8E4DC] bg-white p-8 text-center shadow-sm">
             <Compass className="mx-auto h-10 w-10 text-[#0D5C54]/70" />
             <p className="mt-3 text-lg font-bold text-[#0F172A]">No matching destinations</p>
@@ -1098,6 +1172,80 @@ export default function DestinationExplorerPage() {
           />
         ) : (
           <div className="space-y-6">
+            {(nlpMatchedCards.length > 0 || (nlpData?.typo_correction && destinations.length === 0)) && (
+              <section className="space-y-3 rounded-2xl border border-[#D2E7E3] bg-[#EAF4F2]/40 p-3.5 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0D5C54] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      <Sparkles className="h-3 w-3" /> Smart Matches
+                    </span>
+                    {nlpData?.typo_correction?.to ? (
+                      <button
+                        type="button"
+                        onClick={() => setQuery(nlpData.typo_correction.to)}
+                        className="text-xs font-medium text-[#0F172A] hover:text-[#0D5C54]"
+                      >
+                        Showing closest match for &ldquo;{nlpData.typo_correction.from}&rdquo; →{' '}
+                        <span className="font-bold underline">{nlpData.typo_correction.to}</span>
+                      </button>
+                    ) : (
+                      <span className="text-xs text-[#57534E]">
+                        Best semantic matches for &ldquo;{query.trim()}&rdquo;
+                      </span>
+                    )}
+                  </div>
+                  {nlpLoading && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D5C54]" />
+                  )}
+                </div>
+
+                {nlpMatchedCards.length > 0 && (
+                  <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+                    {nlpMatchedCards.map(({ hit, dest }, idx) => (
+                      <div key={`nlp-${dest.id}`} className="flex flex-col gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5 px-1">
+                          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0D5C54] ring-1 ring-[#D2E7E3]">
+                            {hit.match_percent}% match
+                          </span>
+                          {(hit.matched_terms || []).slice(0, 3).map((term) => (
+                            <span
+                              key={term}
+                              className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium capitalize text-[#57534E]"
+                            >
+                              {term}
+                            </span>
+                          ))}
+                        </div>
+                        <ExploreDestinationCard
+                          destination={dest}
+                          index={idx}
+                          isSaved={savedIds.has(dest.id)}
+                          onSave={handleToggleSave}
+                          onOpenInfo={(d) => setInfoDest(d)}
+                          onPlanTrip={(d) => {
+                            const params = new URLSearchParams({
+                              dest: d.name,
+                              category: d.category || '',
+                              days: String(d.idealDurationDays || 4),
+                              cost: String(d.avgDailyCost || 3500),
+                              season: d.bestSeason || '',
+                              auto: '1',
+                            });
+                            navigate(`/itinerary?${params.toString()}`);
+                          }}
+                          onAskAi={(d) =>
+                            navigate(
+                              `/chatbot?dest=${encodeURIComponent(d.name)}&country=${encodeURIComponent(d.country)}&category=${encodeURIComponent(d.category)}&auto=1`
+                            )
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
             {destinations.length > 0 && (
               <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
                 {destinations.map((dest, idx) => (

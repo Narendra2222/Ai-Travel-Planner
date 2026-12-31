@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, Utensils, Star, MessageSquarePlus, Leaf, Trash2, Loader2, AlertCircle, MapPin, ExternalLink } from 'lucide-react';
 import apiClient from '../api/apiClient';
+import aiClient from '../api/aiClient';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { buildGoogleMapsPlaceUrl } from '../utils/mapUtils';
@@ -15,6 +16,7 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
   const [tab, setTab] = useState(initialTab);
   const [restaurants, setRestaurants] = useState([]);
   const [reviewData, setReviewData] = useState({ totalReviews: 0, averageRating: 0, reviews: [] });
+  const [sentimentData, setSentimentData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ rating: 5, title: '', comment: '', visitedSeason: 'Oct-Mar' });
@@ -49,6 +51,34 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
       active = false;
     };
   }, [open, destination?.id]);
+
+  // Run lightweight travel-domain sentiment analysis across loaded reviews
+  useEffect(() => {
+    const reviews = reviewData?.reviews || [];
+    if (!open || reviews.length === 0) {
+      setSentimentData(null);
+      return undefined;
+    }
+    let active = true;
+    const payload = {
+      reviews: reviews.map((rev) => ({
+        id: rev.id,
+        text: [rev.title, rev.comment].filter(Boolean).join('. '),
+        rating: rev.rating,
+      })),
+    };
+    aiClient
+      .post('/api/nlp/sentiment', payload, { timeout: 8000 })
+      .then(({ data }) => {
+        if (active) setSentimentData(data || null);
+      })
+      .catch(() => {
+        if (active) setSentimentData(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, reviewData?.reviews]);
 
   if (!open || !destination) return null;
 
@@ -207,14 +237,109 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
           ) : (
             <div className="space-y-4">
               {reviewData.totalReviews > 0 && (
-                <div className="flex items-center gap-3 rounded-xl border border-[#D2E7E3] bg-[#EAF4F2]/60 p-3">
-                  <span className="font-display text-2xl font-bold text-[#0D5C54]">
-                    {Number(reviewData.averageRating).toFixed(1)}
-                  </span>
-                  <div className="text-xs text-[#0F172A]">
-                    <p className="font-semibold">Community Rating</p>
-                    <p className="text-[#57534E]">Based on {reviewData.totalReviews} traveler review{reviewData.totalReviews === 1 ? '' : 's'}</p>
+                <div className="space-y-2.5 rounded-xl border border-[#D2E7E3] bg-[#EAF4F2]/60 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span className="font-display text-2xl font-bold text-[#0D5C54]">
+                        {Number(reviewData.averageRating).toFixed(1)}
+                      </span>
+                      <div className="text-xs text-[#0F172A]">
+                        <p className="font-semibold">Community Rating</p>
+                        <p className="text-[#57534E]">
+                          Based on {reviewData.totalReviews} traveler review{reviewData.totalReviews === 1 ? '' : 's'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {sentimentData?.summary && (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          sentimentData.summary.overall_label === 'Positive'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : sentimentData.summary.overall_label === 'Negative'
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-stone-200 text-stone-700'
+                        }`}
+                      >
+                        {sentimentData.summary.overall_label} tone
+                      </span>
+                    )}
                   </div>
+
+                  {sentimentData?.summary && (
+                    <div className="space-y-2 border-t border-[#D2E7E3]/80 pt-2">
+                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-stone-200">
+                        {sentimentData.summary.positive_percent > 0 && (
+                          <div
+                            className="bg-[#0D5C54]"
+                            style={{ width: `${sentimentData.summary.positive_percent}%` }}
+                          />
+                        )}
+                        {sentimentData.summary.neutral_percent > 0 && (
+                          <div
+                            className="bg-stone-400"
+                            style={{ width: `${sentimentData.summary.neutral_percent}%` }}
+                          />
+                        )}
+                        {sentimentData.summary.negative_percent > 0 && (
+                          <div
+                            className="bg-rose-500"
+                            style={{ width: `${sentimentData.summary.negative_percent}%` }}
+                          />
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-[#57534E]">
+                        <span className="text-[#0D5C54]">
+                          {sentimentData.summary.positive_percent}% Positive
+                        </span>
+                        <span>{sentimentData.summary.neutral_percent}% Neutral</span>
+                        {sentimentData.summary.negative_percent > 0 && (
+                          <span className="text-rose-600">
+                            {sentimentData.summary.negative_percent}% Negative
+                          </span>
+                        )}
+                      </div>
+                      {(sentimentData.summary.top_pros?.length > 0 ||
+                        sentimentData.summary.top_cons?.length > 0) && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(sentimentData.summary.top_pros || []).slice(0, 3).map((pro) => (
+                            <span
+                              key={`pro-${pro}`}
+                              className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200"
+                            >
+                              + {pro}
+                            </span>
+                          ))}
+                          {(sentimentData.summary.top_cons || []).slice(0, 3).map((con) => (
+                            <span
+                              key={`con-${con}`}
+                              className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-200"
+                            >
+                              − {con}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {sentimentData.summary.aspects?.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {sentimentData.summary.aspects.slice(0, 5).map((asp) => (
+                            <span
+                              key={asp.aspect}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                asp.sentiment === 'Positive'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : asp.sentiment === 'Negative'
+                                  ? 'bg-rose-50 text-rose-700'
+                                  : 'bg-white text-[#57534E]'
+                              }`}
+                            >
+                              {asp.aspect}: {asp.sentiment}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -274,6 +399,7 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
                 <ul className="space-y-2.5">
                   {reviewData.reviews.map((rev) => {
                     const canDelete = user && (user.id === rev.userId || String(user.role || '').toUpperCase().includes('ADMIN'));
+                    const sent = (sentimentData?.results || []).find((s) => String(s.id) === String(rev.id));
                     return (
                       <li key={rev.id} className="rounded-xl border border-[#E8E4DC] bg-white p-3.5">
                         <div className="flex items-start justify-between gap-2">
@@ -283,6 +409,20 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
                               <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E]">
                                 <Star className="h-3 w-3 fill-[#D97706] text-[#D97706]" /> {rev.rating}
                               </span>
+                              {sent && (
+                                <span
+                                  title={`Confidence ${Math.round((sent.confidence || 0) * 100)}%`}
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    sent.label === 'Positive'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : sent.label === 'Negative'
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : 'bg-stone-100 text-stone-600'
+                                  }`}
+                                >
+                                  {sent.label}
+                                </span>
+                              )}
                               {rev.visitedSeason && (
                                 <span className="text-[11px] text-[#57534E]">· {rev.visitedSeason}</span>
                               )}

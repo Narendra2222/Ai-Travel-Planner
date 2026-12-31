@@ -28,6 +28,9 @@ _RATE_RULES: dict[str, int] = {
     "/api/ai/nearby-places": 25,
     "/api/ai/route": 45,
     "/api/ml/recommend": 30,
+    "/api/nlp/search": 60,
+    "/api/nlp/sentiment": 60,
+    "/api/nlp/parse-trip": 60,
 }
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,6 +47,12 @@ from app.ai_service import (
 )
 from app.dl_service import DeepLearningImageService
 from app.ml_service import MLRecommendationService, RecommendRequest
+from app.nlp_service import (
+    NLPService,
+    ParseTripRequest,
+    SemanticSearchRequest,
+    SentimentRequest,
+)
 
 SUMMARY_PATH = ROOT / "reports" / "analytics_summary.json"
 CHARTS_DIR = ROOT / "reports" / "charts"
@@ -111,6 +120,7 @@ async def rate_limit_middleware(request: Request, call_next):
 ml_service = MLRecommendationService()
 dl_service = DeepLearningImageService()
 ai_service = AITravelAssistantService(ml_service)
+nlp_service = NLPService()
 
 
 @app.get("/health")
@@ -124,6 +134,7 @@ def health():
             "machine_learning": "READY" if ml_service.is_ready else "NOT_TRAINED",
             "deep_learning": "READY" if dl_service.is_enabled else "NOT_TRAINED",
             "llm_assistant": "CONFIGURED" if ai_service.is_configured else "NOT_CONFIGURED",
+            "nlp": "READY" if nlp_service.is_ready else "EMPTY",
         },
     }
 
@@ -260,3 +271,23 @@ async def nearby_places(req: NearbyPlacesRequest):
 @app.post("/api/ai/route")
 async def compute_route(req: RouteRequest):
     return await ai_service.compute_route(req)
+
+
+@app.get("/api/nlp/status")
+def get_nlp_status():
+    return nlp_service.status()
+
+
+@app.post("/api/nlp/search")
+def nlp_semantic_search(req: SemanticSearchRequest):
+    return nlp_service.semantic_search(req)
+
+
+@app.post("/api/nlp/sentiment")
+def nlp_sentiment_analysis(req: SentimentRequest):
+    return nlp_service.analyze_sentiment(req)
+
+
+@app.post("/api/nlp/parse-trip")
+def nlp_parse_trip(req: ParseTripRequest):
+    return nlp_service.parse_trip_prompt(req)
