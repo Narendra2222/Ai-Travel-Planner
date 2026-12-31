@@ -127,6 +127,7 @@ class AITravelAssistantService:
         self._photo_cache: OrderedDict[str, Optional[str]] = OrderedDict()
         self._wiki_cache: OrderedDict[str, Optional[dict]] = OrderedDict()
         self._geo_cache: OrderedDict[str, Optional[tuple[float, float, str]]] = OrderedDict()
+        self._wikidata_cache: OrderedDict[str, int] = OrderedDict()
         self._cache_lock = threading.Lock()
         self._wiki_local = threading.local()
 
@@ -641,6 +642,7 @@ class AITravelAssistantService:
             "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
             "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
             "Keep answers accurate, scannable, practical, and easy to read on mobile phones. "
+            "When suggesting places to visit, ONLY list the most famous, most-visited, iconic must-see landmarks (prioritizing major iconic temples in pilgrimage cities like Tirupati, Shirdi, Varanasi, Madurai, Puri, Amritsar, Ujjain, Rishikesh). NEVER include minor neighborhood parks, small local shrines, offices, or unimportant places. "
             "Never invent live ticket prices or claim real-time bookings."
             + live_block
         )
@@ -706,6 +708,7 @@ class AITravelAssistantService:
             "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
             "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
             "Keep answers accurate, scannable, practical, and easy to read on mobile phones. "
+            "When suggesting places to visit, ONLY list the most famous, most-visited, iconic must-see landmarks (prioritizing major iconic temples in pilgrimage cities like Tirupati, Shirdi, Varanasi, Madurai, Puri, Amritsar, Ujjain, Rishikesh). NEVER include minor neighborhood parks, small local shrines, offices, or unimportant places. "
             "Never invent live ticket prices or claim real-time bookings."
             + live_block
         )
@@ -906,26 +909,69 @@ class AITravelAssistantService:
         self._lru_put(self._geo_cache, cache_key, result)
         return result
 
+    async def _fetch_wikidata_sitelinks(self, qids: List[str]) -> dict[str, int]:
+        """Batch-fetches Wikidata sitelink counts (global language coverage) to rank truly iconic places first."""
+        clean_qids = list(dict.fromkeys(q.strip() for q in qids if q and re.fullmatch(r"Q\d+", q.strip())))
+        result: dict[str, int] = {}
+        missing: List[str] = []
+        with self._cache_lock:
+            for q in clean_qids:
+                if q in self._wikidata_cache:
+                    self._wikidata_cache.move_to_end(q)
+                    result[q] = self._wikidata_cache[q]
+                else:
+                    missing.append(q)
+        if not missing:
+            return result
+        headers = {"User-Agent": "TravelAI-SmartTravelPlanner/1.0 (https://voyageai-travel-planner-pi.vercel.app)"}
+        try:
+            async with httpx.AsyncClient(timeout=6.0, headers=headers) as client:
+                for i in range(0, min(len(missing), 50), 50):
+                    batch = missing[i : i + 50]
+                    r = await client.get(
+                        "https://www.wikidata.org/w/api.php",
+                        params={
+                            "action": "wbgetentities",
+                            "ids": "|".join(batch),
+                            "props": "sitelinks",
+                            "format": "json",
+                        },
+                    )
+                    if r.status_code == 200:
+                        entities = (r.json() or {}).get("entities") or {}
+                        for q in batch:
+                            cnt = len(((entities.get(q) or {}).get("sitelinks")) or {})
+                            result[q] = cnt
+                            self._lru_put(self._wikidata_cache, q, cnt)
+        except Exception:
+            pass
+        return result
+
     async def _fetch_real_places(
         self, lat: float, lon: float, category: str, limit: int = 24, radius_m: int = 20000
     ) -> List[dict]:
-        """Fetches iconic, famous, and trending attractions around (lat, lon) via Geoapify Places API."""
+        """Fetches ONLY the most important, famous, most-visited attractions around (lat, lon) via Geoapify + Wikidata."""
         if not self.geoapify_key:
             return []
 
-        famous_cats = "tourism.sights,heritage,tourism.attraction,entertainment.museum"
-        extra_cats = ["leisure.park", "natural"]
+        # Include major places of worship so iconic temples/shrines are always captured
+        # (strictly gated below so minor local shrines are dropped!).
+        famous_cats = "tourism.sights,heritage,tourism.attraction,entertainment.museum,religion.place_of_worship"
+        extra_cats: List[str] = []
         cl = (category or "").lower()
         if "beach" in cl:
-            extra_cats.insert(0, "beach")
-        if "heritage" in cl or "culture" in cl:
-            extra_cats.insert(0, "building.historic")
+            extra_cats.extend(["beach", "natural"])
+        elif "mountain" in cl or "nature" in cl or "adventure" in cl:
+            extra_cats.extend(["natural", "leisure.park"])
+        elif "heritage" in cl or "culture" in cl:
+            extra_cats.append("building.historic")
+        else:
+            extra_cats.extend(["building.historic", "beach", "natural"])
 
         features = []
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
-                r1, r2 = await asyncio.gather(
-                    # Primary: pure iconic landmarks (no neighborhood parks flooding the limit!)
+                reqs = [
                     client.get(
                         "https://api.geoapify.com/v2/places",
                         params={
@@ -933,37 +979,62 @@ class AITravelAssistantService:
                             "conditions": "named",
                             "filter": f"circle:{lon},{lat},{radius_m}",
                             "lang": "en",
-                            "limit": "50",
+                            "limit": "80",
                             "apiKey": self.geoapify_key,
                         },
-                    ),
-                    # Secondary: beaches / parks / natural spots for variety
-                    client.get(
-                        "https://api.geoapify.com/v2/places",
-                        params={
-                            "categories": ",".join(extra_cats),
-                            "conditions": "named",
-                            "filter": f"circle:{lon},{lat},{radius_m}",
-                            "lang": "en",
-                            "limit": "25",
-                            "apiKey": self.geoapify_key,
-                        },
-                    ),
-                )
-                if r1.status_code == 200:
-                    features.extend(r1.json().get("features") or [])
-                if r2.status_code == 200:
-                    features.extend(r2.json().get("features") or [])
+                    )
+                ]
+                if extra_cats:
+                    reqs.append(
+                        client.get(
+                            "https://api.geoapify.com/v2/places",
+                            params={
+                                "categories": ",".join(extra_cats),
+                                "conditions": "named",
+                                "filter": f"circle:{lon},{lat},{radius_m}",
+                                "lang": "en",
+                                "limit": "30",
+                                "apiKey": self.geoapify_key,
+                            },
+                        )
+                    )
+                responses = await asyncio.gather(*reqs)
+                for resp in responses:
+                    if resp.status_code == 200:
+                        features.extend(resp.json().get("features") or [])
         except Exception:
             return []
 
         seen = set()
         generic_names = {
-            "park", "garden", "temple", "church", "mosque", "beach", "lake",
-            "viewpoint", "monument", "museum", "ground", "statue",
+            "park", "garden", "temple", "mandir", "church", "mosque", "masjid", "shrine",
+            "beach", "lake", "viewpoint", "monument", "museum", "ground", "statue",
+            "circle", "chowk", "square", "bazaar", "market", "road", "street", "bridge",
+            "gate", "entrance", "hall", "tower", "ghat", "fort", "palace",
         }
-        noise_words = ("bsnl", "office", "headquarter", "station", "parking", "toilet", "atm", "bank")
-        scored: List[tuple[int, dict]] = []
+        noise_words = (
+            "bsnl", "office", "headquarter", "parking", "toilet", "restroom", "washroom",
+            "atm", "bank", "hospital", "clinic", "pharmacy", "school", "college",
+            "university", "institute", "playground", "play ground", "children park",
+            "colony", "ward ", "sector ", "police", "post office", "petrol", "diesel",
+            "gas station", "water tank", "marriage hall", "kalyana mandapam",
+            "community hall", "dharamshala", "lodge", "hostel", "guest house",
+            "ticket counter", "booking office", "queue complex", "bus stop", "bus stand",
+            "depot", "auto stand", "taxi stand", "junction", "roundabout", "flyover",
+            "toll plaza", "railway", "metro station", "substation", "godown", "warehouse",
+            "apartment", "residency", "enclave", "supermarket", "grocery", "medical",
+            "gate no", "gate #", "exit gate", "entry gate", "check post", "workshop",
+            "garage", "municipal", "panchayat", "corporation", "collectorate", "stadium",
+            "gym", "fitness", "salon", "station", "dining hall", "bhojanalaya", "canteen",
+        )
+        major_worship_terms = (
+            "samadhi", "sansthan", "jyotirlinga", "shakti", "dham", "sai baba", "saibaba",
+            "dwarkamai", "chavadi", "mahakal", "somnath", "kashi vishwanath", "meenakshi",
+            "jagannath", "golden temple", "tirumala", "venkateswara", "venkateshwara",
+            "padmavathi", "srikalahasti", "badrinath", "kedarnath", "vaishno devi",
+            "sabarimala", "rameshwaram", "ramanathaswamy", "brihadeeswarar", "iskcon",
+        )
+        candidates: List[dict] = []
         for feat in features:
             props = feat.get("properties") or {}
             raw = (props.get("datasource") or {}).get("raw") or {}
@@ -971,7 +1042,12 @@ class AITravelAssistantService:
             if len(name) < 4:
                 continue
             low = name.lower()
-            if low in seen or low in generic_names or any(nw in low for nw in noise_words):
+            if (
+                low in seen
+                or low in generic_names
+                or any(nw in low for nw in noise_words)
+                or re.search(r"\bgate\s*\d+\b|\bblock\s*[a-z0-9]+\b|\bphase\s*\d+\b", low)
+            ):
                 continue
             seen.add(low)
 
@@ -979,43 +1055,122 @@ class AITravelAssistantService:
             p_lon = props.get("lon")
             if p_lat is None or p_lon is None:
                 continue
+
             cats = props.get("categories") or []
-            raw = (props.get("datasource") or {}).get("raw") or {}
-            # Strongly favor famous/trending landmarks (Wikipedia/Wikidata + tourism.sights/heritage + website)
-            score = 0
-            if raw.get("wikipedia") or raw.get("wikidata"):
-                score += 6
-            if "tourism.sights" in cats or "heritage" in cats or "tourism.attraction" in cats:
-                score += 3
-            if "entertainment.museum" in cats or "beach" in cats or "building.historic" in cats:
-                score += 2
-            if props.get("website") or raw.get("website"):
-                score += 2
+            has_wiki = bool(raw.get("wikipedia"))
+            qid = str(raw.get("wikidata") or "").strip()
+            has_wikidata = bool(qid and re.fullmatch(r"Q\d+", qid))
+            has_website = bool(props.get("website") or raw.get("website"))
+            is_worship = any(c.startswith("religion.place_of_worship") for c in cats)
+            is_major_named_worship = is_worship and any(t in low for t in major_worship_terms)
+            is_primary_sight = any(c in ("tourism.sights", "heritage", "tourism.attraction") for c in cats)
+            is_supporting_sight = any(c in ("entertainment.museum", "beach", "building.historic") for c in cats)
+
+            # Critical: skip minor unmapped corner shrines/temples/parks that have NO Wikipedia, Wikidata, website, or iconic pilgrimage name
+            if is_worship and not (has_wiki or has_wikidata or has_website or is_major_named_worship):
+                continue
+            if not is_primary_sight and not is_worship and not (has_wiki or has_wikidata or has_website):
+                continue
+            if "statue" in low and not (has_wiki or has_wikidata):
+                continue
+
+            base_score = 0.0
+            if has_wiki:
+                base_score += 8.0
+            if has_wikidata:
+                base_score += 6.0
+            if is_major_named_worship:
+                base_score += 6.0
+            if is_primary_sight:
+                base_score += 4.0
+            if is_supporting_sight or (is_worship and (has_wiki or has_wikidata or has_website)):
+                base_score += 3.0
+            if has_website:
+                base_score += 2.0
 
             short_cat = "Attraction"
-            for c in cats:
-                if "." in c:
-                    short_cat = c.split(".")[-1].replace("_", " ").title()
-                    break
+            bad_cat_tokens = {"yes", "no", "restaurant", "catering", "amenity", "tourism"}
+            if is_worship:
+                short_cat = "Temple / Shrine"
+            else:
+                for c in cats:
+                    if "." in c:
+                        tok = c.split(".")[-1].replace("_", " ").strip().lower()
+                        if tok in bad_cat_tokens or len(tok) < 3:
+                            continue
+                        if tok == "unesco":
+                            short_cat = "UNESCO Site"
+                        elif tok == "sights":
+                            short_cat = "Landmark"
+                        else:
+                            short_cat = tok.title()
+                        break
 
+            candidates.append({
+                "name": name,
+                "address": str(props.get("address_line2") or props.get("formatted") or "").strip(),
+                "category": short_cat,
+                "latitude": round(float(p_lat), 6),
+                "longitude": round(float(p_lon), 6),
+                "has_wiki": has_wiki,
+                "wikidata": qid if has_wikidata else "",
+                "base_score": base_score,
+                "is_primary": is_primary_sight or is_worship,
+                "is_major_named_worship": is_major_named_worship,
+                "is_supporting_sight": is_supporting_sight,
+                "has_website": has_website,
+            })
+
+        # Sort by base_score and fetch Wikidata sitelink counts for the top 50 candidates in one fast call
+        candidates.sort(key=lambda x: x["base_score"], reverse=True)
+        qids = [c["wikidata"] for c in candidates[:50] if c["wikidata"]]
+        sitelinks_map = await self._fetch_wikidata_sitelinks(qids) if qids else {}
+
+        scored: List[tuple[float, dict]] = []
+        for c in candidates:
+            sl = sitelinks_map.get(c["wikidata"], 0)
+            # Don't penalize globally famous landmarks when OSM only tagged wikidata (without wikipedia tag)
+            wiki_bonus = 8.0 if (c["has_wiki"] or sl >= 1) else 0.0
+            cat_bonus = 4.0 if c["is_primary"] else (3.0 if c["is_supporting_sight"] else 0.0)
+            web_bonus = 2.0 if c["has_website"] else 0.0
+            name_bonus = 6.0 if c["is_major_named_worship"] else 0.0
+            total_score = wiki_bonus + (6.0 if c["wikidata"] else 0.0) + cat_bonus + web_bonus + name_bonus + (math.log1p(sl) * 7.5 if sl > 0 else 0.0)
+            is_iconic = bool(c["has_wiki"] or sl >= 3 or c["is_major_named_worship"] or (c["wikidata"] and c["is_primary"]))
             scored.append((
-                score,
+                total_score,
                 {
-                    "name": name,
-                    "address": str(props.get("address_line2") or props.get("formatted") or "").strip(),
-                    "category": short_cat,
-                    "latitude": round(float(p_lat), 6),
-                    "longitude": round(float(p_lon), 6),
+                    "name": c["name"],
+                    "address": c["address"],
+                    "category": c["category"],
+                    "latitude": c["latitude"],
+                    "longitude": c["longitude"],
+                    "has_wiki": bool(c["has_wiki"] or sl >= 1),
+                    "wiki_sitelinks": sl,
+                    "is_iconic": is_iconic,
+                    "importance_score": round(total_score, 1),
                 },
             ))
 
-        # Sort famous/trending first, then diversify so nearby sub-gates (<0.35 km) don't dominate
-        scored.sort(key=lambda x: x[0], reverse=True)
+        # Sort strictly most-important / most-visited first
+        scored.sort(key=lambda x: (1 if x[1]["is_iconic"] else 0, x[0]), reverse=True)
+
+        # Hard quality gate: keep ONLY important/notable landmarks; only relax for tiny towns with < 5 notable hits
+        strict_pool = [pair for pair in scored if pair[1]["is_iconic"] or pair[0] >= 10.0]
+        min_needed = min(limit, 5)
+        if len(strict_pool) < min_needed:
+            active_pool = [pair for pair in scored if pair[0] >= 6.0]
+            if len(active_pool) < 3:
+                active_pool = strict_pool or [pair for pair in scored if pair[0] >= 4.5]
+        else:
+            active_pool = strict_pool
+
+        # Diversify slightly while NEVER dropping closely spaced iconic temples/landmarks (e.g. Samadhi Mandir + Dwarkamai)
         chosen_list: List[dict] = []
         overflow_list: List[dict] = []
-        for _, item in scored:
+        for _, item in active_pool:
+            min_gap = 0.08 if item["is_iconic"] else 0.35
             too_close = any(
-                haversine_km(item["latitude"], item["longitude"], prev["latitude"], prev["longitude"]) < 0.35
+                haversine_km(item["latitude"], item["longitude"], prev["latitude"], prev["longitude"]) < min_gap
                 for prev in chosen_list
             )
             if not too_close:
@@ -1024,8 +1179,66 @@ class AITravelAssistantService:
                 overflow_list.append(item)
             if len(chosen_list) >= limit:
                 break
-        if len(chosen_list) < limit:
-            chosen_list.extend(overflow_list[: limit - len(chosen_list)])
+        if len(chosen_list) < min_needed and overflow_list:
+            chosen_list.extend(overflow_list[: min_needed - len(chosen_list)])
+
+        # Supplement tiny towns (like Shirdi) with real Wikipedia landmarks if Geoapify had < 3 iconic hits
+        if len([p for p in chosen_list if p.get("is_iconic")]) < 3 and len(chosen_list) < min_needed:
+            try:
+                wiki_headers = {"User-Agent": "TravelAI-SmartTravelPlanner/1.0 (https://voyageai-travel-planner-pi.vercel.app)"}
+                valid_desc_words = (
+                    "temple", "shrine", "fort", "palace", "monument", "ghat", "museum",
+                    "waterfall", "lake", "beach", "cave", "monastery", "church", "mosque",
+                    "gurdwara", "cathedral", "memorial", "sanctuary", "national park",
+                    "heritage", "historic", "stepwell", "observatory", "pilgrimage", "tomb",
+                )
+                async with httpx.AsyncClient(timeout=6.0, headers=wiki_headers) as client:
+                    wr = await client.get(
+                        "https://en.wikipedia.org/w/api.php",
+                        params={
+                            "action": "query",
+                            "generator": "geosearch",
+                            "ggscoord": f"{lat}|{lon}",
+                            "ggsradius": str(min(10000, radius_m)),
+                            "ggslimit": "40",
+                            "prop": "coordinates|description|pageprops",
+                            "ppprop": "wikibase_item",
+                            "format": "json",
+                        },
+                    )
+                    if wr.status_code == 200:
+                        wpages = list(((wr.json() or {}).get("query") or {}).get("pages", {}).values())
+                        existing_names = {p["name"].lower() for p in chosen_list}
+                        for wp in wpages:
+                            title = str(wp.get("title") or "").strip()
+                            desc = str(wp.get("description") or "").strip()
+                            desc_low = desc.lower()
+                            if not title or title.lower() in existing_names:
+                                continue
+                            if not any(kw in desc_low for kw in valid_desc_words):
+                                continue
+                            coord = (wp.get("coordinates") or [{}])[0]
+                            w_lat, w_lon = coord.get("lat"), coord.get("lon")
+                            if w_lat is None or w_lon is None:
+                                continue
+                            is_t = any(k in desc_low for k in ("temple", "shrine", "gurdwara", "church", "mosque", "cathedral", "monastery"))
+                            chosen_list.insert(0, {
+                                "name": title,
+                                "address": desc,
+                                "category": "Temple / Shrine" if is_t else "Landmark",
+                                "latitude": round(float(w_lat), 6),
+                                "longitude": round(float(w_lon), 6),
+                                "has_wiki": True,
+                                "wiki_sitelinks": 1,
+                                "is_iconic": True,
+                                "importance_score": 20.0,
+                            })
+                            existing_names.add(title.lower())
+                            if len(chosen_list) >= limit:
+                                break
+            except Exception:
+                pass
+
         return chosen_list[:limit]
 
     async def _fetch_place_photo(self, place_name: str, city: str) -> Optional[str]:
@@ -1067,7 +1280,7 @@ class AITravelAssistantService:
         # 2. Free default: Wikipedia / Wikimedia pageimages (zero API key required)
         if not found:
             try:
-                async with httpx.AsyncClient(timeout=6.0, headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0"}) as client:
+                async with httpx.AsyncClient(timeout=6.0, headers={"User-Agent": "TravelAI-SmartTravelPlanner/1.0 (https://voyageai-travel-planner-pi.vercel.app)"}) as client:
                     r = await client.get(
                         "https://en.wikipedia.org/w/api.php",
                         params={
@@ -1915,29 +2128,35 @@ class AITravelAssistantService:
                 )
                 verified_block = ""
                 if real_places:
-                    zones = self._cluster_places_by_zone(real_places[:24], req.duration_days)
+                    top_iconic = real_places[:16]
+                    zones = self._cluster_places_by_zone(top_iconic, req.duration_days)
+                    def _fmt_place(p: dict) -> str:
+                        tag = " ★ Most-Visited" if p.get("is_iconic") or (p.get("wiki_sitelinks") or 0) >= 3 else ""
+                        return f"{p['name']} ({p['category']}{tag})"
                     if len(zones) > 1:
                         zone_lines = []
                         for zi, zplaces in enumerate(zones, start=1):
-                            names = ", ".join(f"{p['name']} ({p['category']})" for p in zplaces[:6])
+                            names = ", ".join(_fmt_place(p) for p in zplaces[:6])
                             zone_lines.append(f"- Day {zi} Zone: {names}")
                         verified_block = (
-                            "\nVERIFIED REAL PLACES GROUPED BY NEIGHBORHOOD ZONE (keeps daily travel short!):\n"
+                            "\nMOST-VISITED ICONIC PLACES GROUPED BY NEARBY ZONE:\n"
                             + "\n".join(zone_lines)
-                            + "\nIMPORTANT: Keep each day within its assigned nearby zone whenever possible, combining iconic must-see landmarks with verified real places above. "
+                            + "\nSTRICT SELECTION RULE: Include ONLY the most famous, iconic, most-visited places (especially the main iconic temples & sacred landmarks in pilgrimage/temple cities like Tirupati, Shirdi, Varanasi, Madurai, Puri, Amritsar, Ujjain, Rishikesh). "
+                            "Prioritize ★ Most-Visited places above. NEVER include minor neighborhood parks, small local street shrines, offices, residential areas, parking lots, random gates, or unimportant stops. "
                             "Schedule outdoor sights in the Morning / Evening and indoor spots/museums/lunch during midday.\n"
                         )
                     else:
-                        lines = [f"- {p['name']} ({p['category']})" for p in real_places[:24]]
+                        lines = [f"- {_fmt_place(p)}" for p in top_iconic]
                         verified_block = (
-                            "\nVERIFIED REAL PLACES CURRENTLY IN THIS CITY (from Geoapify Places API):\n"
+                            "\nMOST-VISITED ICONIC PLACES IN THIS CITY:\n"
                             + "\n".join(lines)
-                            + "\nIMPORTANT: Combine the city's MOST FAMOUS, iconic, and trending real landmarks (must-see sights travelers actually go for) with verified real places from the list above. "
-                            "Schedule outdoor sights in the Morning / Evening and indoor spots/lunch during midday. Skip minor neighborhood parks, offices, or tiny inner gates.\n"
+                            + "\nSTRICT SELECTION RULE: Include ONLY the most famous, iconic, most-visited attractions that the majority of travelers and pilgrims actually visit (especially main iconic temples in pilgrimage/temple cities). "
+                            "Prioritize ★ Most-Visited places above. NEVER include minor neighborhood parks, small local street shrines, offices, residential areas, parking lots, random gates, or unimportant stops. "
+                            "Schedule outdoor sights in the Morning / Evening and indoor spots/museums/lunch during midday.\n"
                         )
                 prompt = (
-                    f"Create a realistic day-by-day itinerary using REAL, currently existing attractions, landmarks, "
-                    f"lakes, beaches, forts, viewpoints, neighborhoods, markets, and local food areas in "
+                    f"Create a realistic day-by-day itinerary using ONLY the MOST IMPORTANT, MOST-VISITED, famous "
+                    f"attractions (main temples, iconic landmarks, UNESCO/heritage sites, famous viewpoints, beaches, or renowned food/market areas) in "
                     f"{dest_name}, {chosen['country']} for a {req.duration_days}-day trip.\n"
                     f"Travelers: {req.num_travelers}. Starting from: {req.starting_location}. "
                     f"Total budget: INR {int(req.budget_inr)} (~INR {int(per_day_total)}/day). "
@@ -1946,6 +2165,7 @@ class AITravelAssistantService:
                     f"{verified_block}\n"
                     f"Rules:\n"
                     f"- Return ONLY valid JSON (no markdown code fences, no commentary).\n"
+                    f"- Only include major must-visit places most travelers/pilgrims go to — never pad with unimportant or obscure places.\n"
                     f"- Never repeat a landmark across days.\n"
                     f"- Group nearby places on the same day for a realistic travel pace.\n"
                     f"- Do NOT invent live ticket prices or claim real-time bookings.\n"
