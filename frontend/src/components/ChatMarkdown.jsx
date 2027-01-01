@@ -81,7 +81,7 @@ function splitTableRow(line) {
     .map((c) => c.trim());
 }
 
-export default function ChatMarkdown({ content, size = 'md' }) {
+export default function ChatMarkdown({ content, size = 'md', typing = false }) {
   if (!content) return null;
   const isLg = size === 'lg';
   const bodyCls = isLg ? 'text-[15px] leading-[1.66] sm:text-[15.5px]' : 'text-[13.5px] leading-relaxed';
@@ -239,5 +239,28 @@ export default function ChatMarkdown({ content, size = 'md' }) {
     );
   }
 
-  return <div className="space-y-1 break-words">{blocks}</div>;
+  const lastBlockIdx = blocks.length - 1;
+  return (
+    <div className="space-y-1 break-words">
+      {blocks.map((block, idx) =>
+        typing && idx === lastBlockIdx && block?.type === 'p' ? (
+          <p key={block.key} className={block.props.className}>
+            {block.props.children}
+            <span
+              aria-hidden="true"
+              className="ml-1 inline-block h-[16px] w-[2px] animate-pulse rounded-full bg-[#0D5C54] align-middle"
+            />
+          </p>
+        ) : (
+          block
+        )
+      )}
+      {typing && (lastBlockIdx < 0 || blocks[lastBlockIdx]?.type !== 'p') && (
+        <span
+          aria-hidden="true"
+          className="mt-1 inline-block h-[16px] w-[2px] animate-pulse rounded-full bg-[#0D5C54]"
+        />
+      )}
+    </div>
+  );
 }

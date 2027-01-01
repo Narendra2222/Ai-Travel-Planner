@@ -337,11 +337,23 @@ export default function ChatbotPage() {
   const [historyDrawerMobile, setHistoryDrawerMobile] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showJumpBottom, setShowJumpBottom] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+
+  const typingRafRef = useRef(null);
+  const targetTextRef = useRef('');
+  const shownLenRef = useRef(0);
+  const typingBaseMsgsRef = useRef([]);
+  const typingCtxRef = useRef(null);
+  const typingLastPaintRef = useRef(0);
+  const typingDoneResolveRef = useRef(null);
+  const typingStreamEndedRef = useRef(false);
+  const nearBottomRef = useRef(true);
 
   const handleCanvasScroll = () => {
     const el = scrollAreaRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    nearBottomRef.current = distanceFromBottom < 140;
     setShowJumpBottom(distanceFromBottom > 240);
   };
 
@@ -416,16 +428,108 @@ export default function ChatbotPage() {
     };
   }, [userId]);
 
+  const stopTypingLoop = (keepPartial = false) => {
+    if (typingRafRef.current) {
+      cancelAnimationFrame(typingRafRef.current);
+      typingRafRef.current = null;
+    }
+    if (keepPartial && shownLenRef.current > 0) {
+      const partial = targetTextRef.current.slice(0, shownLenRef.current);
+      setMessages([
+        ...typingBaseMsgsRef.current,
+        { role: 'assistant', content: partial, context: typingCtxRef.current || null },
+      ]);
+    }
+    typingDoneResolveRef.current?.();
+    typingDoneResolveRef.current = null;
+    setIsTyping(false);
+  };
+
+  const startTypingLoop = (reqId) => {
+    if (typingRafRef.current) return;
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const tick = (now) => {
+      if (chatReqIdRef.current !== reqId) {
+        typingRafRef.current = null;
+        typingDoneResolveRef.current?.();
+        typingDoneResolveRef.current = null;
+        setIsTyping(false);
+        return;
+      }
+
+      const full = targetTextRef.current;
+      const backlog = full.length - shownLenRef.current;
+
+      if (backlog > 0) {
+        const minGapMs = full.length > 2600 ? 28 : 14;
+        if (reduceMotion || now - typingLastPaintRef.current >= minGapMs) {
+          typingLastPaintRef.current = now;
+          const step = reduceMotion
+            ? backlog
+            : backlog > 650
+            ? 18
+            : backlog > 300
+            ? 10
+            : backlog > 120
+            ? 6
+            : backlog > 40
+            ? 3
+            : 2;
+          shownLenRef.current = Math.min(full.length, shownLenRef.current + step);
+          const nextSlice = full.slice(0, shownLenRef.current);
+          setMessages([
+            ...typingBaseMsgsRef.current,
+            { role: 'assistant', content: nextSlice, context: null },
+          ]);
+          if (nearBottomRef.current && scrollAreaRef.current) {
+            scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+          }
+        }
+      }
+
+      if (shownLenRef.current < targetTextRef.current.length || !typingStreamEndedRef.current) {
+        typingRafRef.current = requestAnimationFrame(tick);
+      } else {
+        typingRafRef.current = null;
+        setIsTyping(false);
+        typingDoneResolveRef.current?.();
+        typingDoneResolveRef.current = null;
+      }
+    };
+
+    setIsTyping(true);
+    typingLastPaintRef.current = 0;
+    typingRafRef.current = requestAnimationFrame(tick);
+  };
+
+  const waitForTypingFinish = (reqId) =>
+    new Promise((resolve) => {
+      if (
+        chatReqIdRef.current !== reqId ||
+        (shownLenRef.current >= targetTextRef.current.length && typingStreamEndedRef.current)
+      ) {
+        setIsTyping(false);
+        resolve();
+        return;
+      }
+      typingDoneResolveRef.current = resolve;
+      startTypingLoop(reqId);
+    });
+
   useEffect(() => {
-    if (messages.length > 0 || sending) {
+    if ((messages.length > 0 || sending) && !isTyping && nearBottomRef.current) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
-  }, [messages, sending]);
+  }, [messages, sending, isTyping]);
 
   useEffect(() => {
     return () => {
       streamAbortRef.current?.abort();
       chatReqIdRef.current += 1;
+      stopTypingLoop(false);
       try {
         recogRef.current?.stop();
       } catch {}
@@ -446,14 +550,15 @@ export default function ChatbotPage() {
     return targetId;
   };
 
-  const handleStopStream = () => {
+  const handleStopStream = (keepPartial = true) => {
     streamAbortRef.current?.abort();
     chatReqIdRef.current += 1;
+    stopTypingLoop(keepPartial);
     setSending(false);
   };
 
   const handleNewChat = () => {
-    handleStopStream();
+    handleStopStream(false);
     setActiveThreadId(null);
     setMessages([]);
     setInput('');
@@ -480,7 +585,7 @@ export default function ChatbotPage() {
   };
 
   const handleSelectThread = (thread) => {
-    handleStopStream();
+    handleStopStream(false);
     setActiveThreadId(thread.id);
     setMessages(thread.messages || []);
     setError('');
@@ -497,7 +602,7 @@ export default function ChatbotPage() {
     setThreads(next);
     if (userId) deleteThreadFromCloud(threadId);
     if (activeThreadId === threadId) {
-      handleStopStream();
+      handleStopStream(false);
       setActiveThreadId(null);
       setMessages([]);
     }
@@ -539,11 +644,19 @@ export default function ChatbotPage() {
       : threads.find((t) => t.id === activeThreadId)?.title || deriveThreadTitle(safeDisplay);
 
     streamAbortRef.current?.abort();
+    stopTypingLoop(false);
     const controller = new AbortController();
     streamAbortRef.current = controller;
     const reqId = ++chatReqIdRef.current;
 
     const withUser = [...currentHistory, { role: 'user', content: safeDisplay }];
+    typingBaseMsgsRef.current = withUser;
+    targetTextRef.current = '';
+    shownLenRef.current = 0;
+    typingCtxRef.current = null;
+    typingStreamEndedRef.current = false;
+    nearBottomRef.current = true;
+
     setMessages(withUser);
     const currentId = persistMessages(isFresh ? null : activeThreadId, threadTitle, withUser, false);
 
@@ -579,10 +692,6 @@ export default function ChatbotPage() {
           let buffer = '';
           let eventName = '';
 
-          if (chatReqIdRef.current === reqId) {
-            setMessages([...withUser, { role: 'assistant', content: '', context: null }]);
-          }
-
           while (true) {
             const { value, done } = await reader.read();
             if (done || chatReqIdRef.current !== reqId) break;
@@ -600,10 +709,11 @@ export default function ChatbotPage() {
                   if (chatReqIdRef.current !== reqId) break;
                   if (eventName === 'context' && data.context) {
                     streamedCtx = data.context;
-                    setMessages([...withUser, { role: 'assistant', content: streamedText, context: streamedCtx }]);
+                    typingCtxRef.current = streamedCtx;
                   } else if (eventName === 'delta' && typeof data.text === 'string') {
                     streamedText += data.text;
-                    setMessages([...withUser, { role: 'assistant', content: streamedText, context: streamedCtx }]);
+                    targetTextRef.current = streamedText;
+                    startTypingLoop(reqId);
                   } else if (eventName === 'done') {
                     streamSucceeded = streamedText.trim().length > 0;
                   } else if (eventName === 'error') {
@@ -629,6 +739,9 @@ export default function ChatbotPage() {
       if (chatReqIdRef.current !== reqId) return;
 
       if (streamSucceeded) {
+        typingStreamEndedRef.current = true;
+        await waitForTypingFinish(reqId);
+        if (chatReqIdRef.current !== reqId) return;
         const finalMsgs = [
           ...withUser,
           { role: 'assistant', content: streamedText, context: streamedCtx },
@@ -636,23 +749,37 @@ export default function ChatbotPage() {
         setMessages(finalMsgs);
         persistMessages(currentId, threadTitle, finalMsgs, true);
       } else {
+        stopTypingLoop(false);
         const { data } = await aiClient.post('/api/ai/chat', payload, {
           timeout: 60000,
           signal: controller.signal,
         });
         if (chatReqIdRef.current !== reqId) return;
+        const replyText = String(data.reply || '');
+        const replyCtx = data.context || null;
+        targetTextRef.current = replyText;
+        shownLenRef.current = 0;
+        typingCtxRef.current = replyCtx;
+        typingStreamEndedRef.current = true;
+        startTypingLoop(reqId);
+        await waitForTypingFinish(reqId);
+        if (chatReqIdRef.current !== reqId) return;
         const withReply = [
           ...withUser,
-          { role: 'assistant', content: data.reply, context: data.context || null },
+          { role: 'assistant', content: replyText, context: replyCtx },
         ];
         setMessages(withReply);
         persistMessages(currentId, threadTitle, withReply, true);
       }
     } catch (err) {
       if (controller.signal.aborted || chatReqIdRef.current !== reqId) return;
+      stopTypingLoop(false);
       setError(err.message || 'Assistant could not respond right now. Please try again.');
     } finally {
-      if (chatReqIdRef.current === reqId) setSending(false);
+      if (chatReqIdRef.current === reqId) {
+        setIsTyping(false);
+        setSending(false);
+      }
     }
   };
 
@@ -1047,8 +1174,8 @@ export default function ChatbotPage() {
         <section className="relative flex min-w-0 flex-1 flex-col bg-[#FAF9F6]">
           {/* Ultra-minimal top utility bar (only shows mobile history trigger & active thread actions) */}
           <div
-            className={`flex h-12 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 ${
-              isEmpty ? '' : 'border-b border-[#E8E4DC]/70 bg-[#FAF9F6]/90 backdrop-blur-md'
+            className={`flex shrink-0 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${
+              isEmpty ? 'h-12' : 'h-11 border-b border-[#E8E4DC]/70 bg-[#FAF9F6]/90 backdrop-blur-md'
             }`}
           >
             <div className="flex min-w-0 items-center gap-2">
@@ -1199,63 +1326,66 @@ export default function ChatbotPage() {
             </div>
           ) : (
             <>
-              {/* Spacious Open Reading Canvas */}
+              {/* Expanded Open Reading Canvas */}
               <div
                 ref={scrollAreaRef}
                 onScroll={handleCanvasScroll}
-                className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:py-7"
+                className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6"
               >
-                <div className="mx-auto max-w-[760px] space-y-6 xl:max-w-[820px]">
+                <div className="mx-auto w-full max-w-[960px] space-y-6 xl:max-w-[1140px] 2xl:max-w-[1260px]">
                   {messages.map((msg, idx) => {
                     if (msg.role === 'user') {
                       return (
                         <div key={idx} className="flex justify-end">
-                          <div className="max-w-[86%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-[#EAE6DE] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#0F172A] sm:max-w-[72%] sm:text-[15px]">
+                          <div className="max-w-[88%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-[#EAE6DE] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#0F172A] sm:max-w-[74%] sm:text-[15px]">
                             {msg.content}
                           </div>
                         </div>
                       );
                     }
+                    const isActiveTypingMsg = isTyping && idx === messages.length - 1;
                     return (
                       <article key={idx} className="min-w-0">
                         <div className="mb-1.5 flex items-center gap-2">
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
-                            <Sparkles className="h-3.5 w-3.5" />
+                            <Sparkles className={`h-3.5 w-3.5 ${isActiveTypingMsg ? 'animate-pulse' : ''}`} />
                           </span>
                           <span className="font-display text-[13px] font-bold tracking-tight text-[#0F172A]">
                             TravelAI
                           </span>
                         </div>
 
-                        <div className="min-w-0 sm:pl-8">
-                          <ChatMarkdown content={msg.content} size="lg" />
-                          {msg.context && <ChatContextCard context={msg.context} />}
+                        <div className="min-w-0">
+                          <ChatMarkdown content={msg.content} size="lg" typing={isActiveTypingMsg} />
+                          {!isActiveTypingMsg && msg.context && <ChatContextCard context={msg.context} />}
 
-                          <div className="mt-2.5 flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleCopy(msg.content, idx)}
-                              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0F172A]"
-                            >
-                              {copiedIdx === idx ? (
-                                <>
-                                  <Check className="h-3.5 w-3.5 text-[#0D5C54]" />
-                                  <span className="text-[#0D5C54]">Copied</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="h-3.5 w-3.5" />
-                                  <span>Copy</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
+                          {!isActiveTypingMsg && (
+                            <div className="mt-2 flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleCopy(msg.content, idx)}
+                                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0F172A]"
+                              >
+                                {copiedIdx === idx ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5 text-[#0D5C54]" />
+                                    <span className="text-[#0D5C54]">Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3.5 w-3.5" />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </article>
                     );
                   })}
 
-                  {sending && (
+                  {sending && !isTyping && (
                     <article className="min-w-0">
                       <div className="mb-2 flex items-center gap-2">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
@@ -1265,7 +1395,7 @@ export default function ChatbotPage() {
                           TravelAI
                         </span>
                       </div>
-                      <div className="inline-flex items-center gap-2 text-[14.5px] font-medium text-[#57534E] sm:pl-8">
+                      <div className="inline-flex items-center gap-2 text-[14.5px] font-medium text-[#57534E]">
                         <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
                         {thinkMode
                           ? 'Thinking through routes, timings & budgets...'
@@ -1280,17 +1410,20 @@ export default function ChatbotPage() {
               {showJumpBottom && (
                 <button
                   type="button"
-                  onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}
+                  onClick={() => {
+                    nearBottomRef.current = true;
+                    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                  }}
                   aria-label="Jump to latest message"
-                  className="absolute bottom-[126px] left-1/2 z-20 inline-flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] shadow-md transition hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
+                  className="absolute bottom-[120px] left-1/2 z-20 inline-flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] shadow-md transition hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
                 >
                   <ArrowDown className="h-4 w-4" />
                 </button>
               )}
 
-              {/* Bottom Docked Pill Composer */}
-              <div className="shrink-0 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6] to-[#FAF9F6]/0 px-4 pb-3 pt-2 sm:px-6 sm:pb-4">
-                <div className="mx-auto max-w-[760px] space-y-2 xl:max-w-[820px]">
+              {/* Bottom Docked Pill Composer (matches expanded reading width) */}
+              <div className="shrink-0 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6] to-[#FAF9F6]/0 px-4 pb-2.5 pt-1.5 sm:px-6 sm:pb-3 lg:px-8">
+                <div className="mx-auto w-full max-w-[960px] space-y-1.5 xl:max-w-[1140px] 2xl:max-w-[1260px]">
                   <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                     {followupChips.map((chip) => (
                       <button
@@ -1307,7 +1440,7 @@ export default function ChatbotPage() {
 
                   {renderComposer('bottom')}
 
-                  <p className="hidden text-center text-[11px] text-[#57534E]/75 sm:block">
+                  <p className="hidden text-center text-[10.5px] text-[#57534E]/75 sm:block">
                     TravelAI can make mistakes. Always verify live fares and timings.
                   </p>
                 </div>
