@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Compass } from 'lucide-react';
+import { Compass, Images } from 'lucide-react';
 import {
   getCachedPlaceImage,
   isValidPlaceImageUrl,
   resolvePlaceImage,
 } from '../utils/placeImage';
+import { usePlaceGallery } from '../context/PlaceGalleryContext';
 
 /**
- * Reusable photo component for Explore Places:
+ * Reusable photo component for Explore Places & Trip views:
  * 1) Uses valid curated URL immediately.
  * 2) Falls back to Wikipedia REST Summary / MediaWiki pageimages (1200px) with caching.
  * 3) Displays a shimmer skeleton while loading and a deep-teal compass gradient on failure.
+ * 4) When enableGallery is true, clicking opens the reference photo gallery popup.
  */
 export default function PlaceImage({
   src,
@@ -23,7 +25,10 @@ export default function PlaceImage({
   aspectClass = 'aspect-[4/3]',
   compact = false,
   loading = 'lazy',
+  enableGallery = false,
+  mapsUrl = null,
 }) {
+  const { openGallery } = usePlaceGallery();
   const curatedValid = isValidPlaceImageUrl(src) ? src.trim() : null;
 
   const [resolvedUrl, setResolvedUrl] = useState(() => {
@@ -111,9 +116,39 @@ export default function PlaceImage({
   };
 
   const showShimmer = !failedAll && (!resolvedUrl || !imgLoaded);
+  const canOpenGallery = enableGallery && Boolean(name?.trim());
+
+  const handleOpenGallery = (e) => {
+    if (!canOpenGallery) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openGallery({
+      name,
+      country,
+      state,
+      initialUrl: resolvedUrl || curatedValid || null,
+      mapsUrl,
+    });
+  };
 
   return (
-    <div className={`relative w-full overflow-hidden bg-[#0B3A36] ${aspectClass} ${className}`}>
+    <div
+      onClick={canOpenGallery ? handleOpenGallery : undefined}
+      role={canOpenGallery ? 'button' : undefined}
+      tabIndex={canOpenGallery ? 0 : undefined}
+      aria-label={canOpenGallery ? `View reference photos for ${name}` : undefined}
+      onKeyDown={
+        canOpenGallery
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleOpenGallery(e);
+            }
+          : undefined
+      }
+      title={canOpenGallery ? `Click to view reference photos of ${name}` : undefined}
+      className={`relative w-full overflow-hidden bg-[#0B3A36] ${
+        canOpenGallery ? 'group/img cursor-zoom-in' : ''
+      } ${aspectClass} ${className}`}
+    >
       {showShimmer && (
         <div
           aria-hidden="true"
@@ -144,6 +179,15 @@ export default function PlaceImage({
             </span>
           )}
         </div>
+      )}
+
+      {canOpenGallery && !compact && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#0F172A]/60 px-2.5 py-1 text-[11px] font-semibold text-white opacity-90 backdrop-blur-md transition group-hover/img:bg-[#0D5C54]/90 sm:opacity-0 sm:group-hover/img:opacity-100"
+        >
+          <Images className="h-3 w-3" /> Photos
+        </span>
       )}
     </div>
   );

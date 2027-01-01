@@ -130,6 +130,7 @@ export default function SavedTripCard({
           alt={`${trip.destinationName || trip.title}${trip.country ? `, ${trip.country}` : ''}`}
           aspectClass="h-full w-full"
           imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+          enableGallery
         />
 
         <div

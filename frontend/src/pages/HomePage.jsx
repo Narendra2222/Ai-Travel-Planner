@@ -262,6 +262,7 @@ function HomeDestinationCard({ destination, isSaved, onToggleSave, onAskAi, onPl
           country={destination.country}
           alt={`${destination.name}${destination.country ? `, ${destination.country}` : ''}`}
           imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+          enableGallery
         />
 
         <div

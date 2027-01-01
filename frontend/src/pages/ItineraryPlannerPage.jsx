@@ -19,6 +19,7 @@ import {
   Landmark,
   Compass,
   ArrowRight,
+  Images,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import DayRouteMap from '../components/DayRouteMap';
@@ -26,6 +27,7 @@ import PlaceImage from '../components/PlaceImage';
 import aiClient from '../api/aiClient';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
+import { usePlaceGallery } from '../context/PlaceGalleryContext';
 import { addDaysISO, isValidCoord, toLocalISO } from '../utils/dateUtils';
 import {
   buildGoogleMapsDirectionsUrl,
@@ -337,6 +339,7 @@ function getStopCategoryMeta(item) {
 }
 
 function StopThumbnail({ item, city, country, step }) {
+  const { openGallery } = usePlaceGallery();
   const curatedValid = isValidPlaceImageUrl(item?.imageUrl) ? item.imageUrl.trim() : null;
   const stopName = item?.locationName || item?.activityTitle || '';
   const { Icon, bg } = getStopCategoryMeta(item);
@@ -416,7 +419,23 @@ function StopThumbnail({ item, city, country, step }) {
   };
 
   return (
-    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#EAF4F2] shadow-sm ring-1 ring-[#E8E4DC] sm:h-20 sm:w-20">
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (stopName.trim()) {
+          openGallery({
+            name: stopName,
+            country: country || '',
+            state: city || '',
+            initialUrl: url || curatedValid || null,
+          });
+        }
+      }}
+      title={`View reference photos of ${stopName}`}
+      aria-label={`View reference photos of ${stopName}`}
+      className="relative h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-2xl bg-[#EAF4F2] shadow-sm ring-1 ring-[#E8E4DC] transition hover:ring-[#0D5C54] sm:h-20 sm:w-20"
+    >
       {!failed && (!url || !loaded) && (
         <div
           aria-hidden="true"
@@ -447,7 +466,7 @@ function StopThumbnail({ item, city, country, step }) {
       <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D5C54] text-[11px] font-bold text-white shadow">
         {step}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -494,6 +513,7 @@ export default function ItineraryPlannerPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const { openGallery } = usePlaceGallery();
   const userId = user?.id;
   const autoRan = useRef(false);
   const destParam = searchParams.get('dest') || '';
@@ -1084,15 +1104,30 @@ export default function ItineraryPlannerPage() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleSaveTrip}
-                  disabled={saving}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#0B3A36] shadow-md transition hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-60 sm:w-auto"
-                >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Save Trip Plan
-                </button>
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openGallery({
+                        name: plan.destination,
+                        country: plan.country || '',
+                        initialUrl: catalogMatch?.imageUrl || null,
+                      })
+                    }
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-white/30 bg-[#0F172A]/55 px-4 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-[#0D5C54]"
+                  >
+                    <Images className="h-4 w-4" /> Photos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveTrip}
+                    disabled={saving}
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#0B3A36] shadow-md transition hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-60 sm:flex-none"
+                  >
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    Save Trip Plan
+                  </button>
+                </div>
               </div>
             </div>
 

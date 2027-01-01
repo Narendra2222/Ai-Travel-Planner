@@ -37,11 +37,13 @@ import {
   Clock,
   Navigation,
   ArrowRight,
+  Images,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import DayRouteMap from '../components/DayRouteMap';
 import PlaceImage from '../components/PlaceImage';
 import TripToolsPanel from '../components/TripToolsPanel';
+import { usePlaceGallery } from '../context/PlaceGalleryContext';
 import {
   TRIP_STATUS_STYLES,
   getTransportMeta,
@@ -120,6 +122,7 @@ export default function TripDetailPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { formatMoney: formatTripINR } = useCurrency();
+  const { openGallery } = usePlaceGallery();
 
   const [trip, setTrip] = useState(null);
   const [catalog, setCatalog] = useState([]);
@@ -650,6 +653,19 @@ export default function TripDetailPage() {
                   </Link>
 
                   <div className="flex flex-wrap items-center gap-1.5 print:hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openGallery({
+                          name: trip.destinationName,
+                          country: trip.country || '',
+                          initialUrl: heroImageUrl || null,
+                        })
+                      }
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
+                    >
+                      <Images className="h-3.5 w-3.5" /> Photos
+                    </button>
                     <button
                       type="button"
                       disabled={sharing}
@@ -1362,10 +1378,12 @@ export default function TripDetailPage() {
                                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#0B3A36] sm:h-20 sm:w-20">
                                   <PlaceImage
                                     name={item.locationName || item.activityTitle}
-                                    country={`${trip.destinationName || ''} ${trip.country || ''}`.trim()}
+                                    country={trip.country || ''}
+                                    state={trip.destinationName || ''}
                                     alt={item.locationName || item.activityTitle}
                                     aspectClass="h-full w-full"
                                     compact
+                                    enableGallery
                                   />
                                   <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0D5C54] text-[11px] font-bold text-white shadow">
                                     {idx + 1}

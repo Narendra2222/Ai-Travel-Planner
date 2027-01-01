@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import ProtectedRoute from './components/ProtectedRoute';
 import InstallAppBanner from './components/InstallAppBanner';
+import { PlaceGalleryProvider } from './context/PlaceGalleryContext';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -35,8 +36,9 @@ function PageLoader() {
 
 export default function App() {
   return (
-    <Suspense fallback={<PageLoader />}>
-      <Routes>
+    <PlaceGalleryProvider>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -66,5 +68,6 @@ export default function App() {
       </Routes>
       <InstallAppBanner />
     </Suspense>
+    </PlaceGalleryProvider>
   );
 }

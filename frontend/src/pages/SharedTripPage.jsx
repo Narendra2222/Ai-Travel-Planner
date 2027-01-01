@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Compass, CalendarDays, Users, MapPin, Printer, AlertCircle, Loader2, Route, Navigation, ArrowRight, ExternalLink } from 'lucide-react';
+import { Compass, CalendarDays, Users, MapPin, Printer, AlertCircle, Loader2, Route, Navigation, ArrowRight, ExternalLink, Images } from 'lucide-react';
 import apiClient from '../api/apiClient';
 import { useCurrency } from '../context/CurrencyContext';
+import { usePlaceGallery } from '../context/PlaceGalleryContext';
 import PlaceImage from '../components/PlaceImage';
 import DayRouteMap from '../components/DayRouteMap';
 import {
@@ -18,6 +19,7 @@ export default function SharedTripPage() {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   const { formatMoney } = useCurrency();
+  const { openGallery } = usePlaceGallery();
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -129,9 +131,23 @@ export default function SharedTripPage() {
                 </div>
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/50 to-[#0F172A]/25" />
                 <div className="relative z-10 flex min-h-[210px] flex-col justify-end p-5">
-                  <span className="mb-2 inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md">
-                    Shared Itinerary (Read-Only)
-                  </span>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md">
+                      Shared Itinerary (Read-Only)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openGallery({
+                          name: trip.destinationName,
+                          country: trip.country || '',
+                        })
+                      }
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/25 bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/25 print:hidden"
+                    >
+                      <Images className="h-3.5 w-3.5" /> Photos
+                    </button>
+                  </div>
                   <h1 className="font-editorial text-3xl leading-tight sm:text-4xl">{trip.title}</h1>
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-white/90">
                     <span className="inline-flex items-center gap-1">

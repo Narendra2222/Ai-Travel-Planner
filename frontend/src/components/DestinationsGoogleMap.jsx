@@ -205,6 +205,8 @@ export default function DestinationsGoogleMap({
                   country={selected.country}
                   aspectClass="h-full w-full"
                   compact
+                  enableGallery
+                  mapsUrl={openGoogleUrl || null}
                 />
               </div>
               <div className="min-w-0">

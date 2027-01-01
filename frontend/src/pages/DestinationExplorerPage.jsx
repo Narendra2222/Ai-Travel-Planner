@@ -74,6 +74,8 @@ function ExploreDestinationCard({ destination, isSaved, onSave, onAskAi, onPlanT
           country={destination.country}
           alt={`${destination.name}${destination.country ? `, ${destination.country}` : ''}`}
           imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+          enableGallery
+          mapsUrl={buildGoogleMapsPlaceUrl(destination.name, destination.latitude, destination.longitude, '', destination.country || '')}
         />
 
         {/* Darker smooth bottom gradient for strong legibility */}
@@ -1022,6 +1024,8 @@ export default function DestinationExplorerPage() {
                         country={nearbyResult.location?.country || ''}
                         state={nearbyResult.location?.city || ''}
                         imgClassName="transition-transform duration-500 group-hover:scale-105"
+                        enableGallery
+                        mapsUrl={p.directions_url || null}
                       />
                       <div
                         aria-hidden="true"
@@ -1331,6 +1335,7 @@ export default function DestinationExplorerPage() {
                           country={place.country || ''}
                           state={place.state || ''}
                           imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+                          enableGallery
                         />
                         <div
                           aria-hidden="true"
