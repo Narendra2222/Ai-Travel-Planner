@@ -246,7 +246,7 @@
 @keyframes aiWordFadeIn {
   0% {
     opacity: 0;
-    transform: translateY(3px);
+    transform: translateY(4px);
   }
   100% {
     opacity: 1;
@@ -255,11 +255,17 @@
 }
 
 .ai-word-fade {
-  animation: aiWordFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  display: inline-block;
+  animation: aiWordFadeIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ai-block-fade {
+  animation: aiWordFadeIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-word-fade {
+  .ai-word-fade,
+  .ai-block-fade {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

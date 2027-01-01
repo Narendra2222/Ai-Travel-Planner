@@ -13,11 +13,14 @@ function renderAnimatedWords(text, keyPrefix, startWordIdx) {
     if (!part.trim()) {
       nodes.push(part);
     } else {
+      const word = part.trimEnd();
+      const space = part.slice(word.length);
       nodes.push(
         <span key={`${keyPrefix}-w-${idx++}`} className="ai-word-fade">
-          {part}
+          {word}
         </span>
       );
+      if (space) nodes.push(space);
     }
   }
   return { nodes, nextIdx: idx };
@@ -140,7 +143,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
 
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      blocks.push(<hr key={`hr-${startI}`} className={`my-3.5 border-[#E8E4DC] ${typing ? 'ai-word-fade' : ''}`} />);
+      blocks.push(<hr key={`hr-${startI}`} className={`my-3.5 border-[#E8E4DC] ${typing ? 'ai-block-fade' : ''}`} />);
       i++;
       continue;
     }
@@ -183,7 +186,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
         <div
           key={`tbl-${startI}`}
           className={`my-3 overflow-x-auto rounded-xl border border-[#E8E4DC] bg-white shadow-sm ${
-            typing ? 'ai-word-fade' : ''
+            typing ? 'ai-block-fade' : ''
           }`}
         >
           <table className={`w-full min-w-[320px] border-collapse text-left ${isLg ? 'text-[13px] sm:text-[13.5px]' : 'text-xs'}`}>

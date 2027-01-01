@@ -485,15 +485,14 @@ export default function ChatbotPage() {
 
       if (remainingChars > 0) {
         const remainingWords = countRemainingWords(full, shownLenRef.current);
-        // Relaxed word-by-word pacing so opacity fade cascades smoothly
-        const minGapMs = remainingWords > 160 ? 48 : 75;
+        // Slow, silky one-word-at-a-time pacing for a soft cascading fade-in
+        const minGapMs = remainingWords > 260 ? 85 : 115;
         if (reduceMotion || now - typingLastPaintRef.current >= minGapMs) {
           typingLastPaintRef.current = now;
           if (reduceMotion) {
             shownLenRef.current = full.length;
           } else {
-            const wordsPerTick = remainingWords > 360 ? 2 : 1;
-            shownLenRef.current = advanceByWords(full, shownLenRef.current, wordsPerTick);
+            shownLenRef.current = advanceByWords(full, shownLenRef.current, 1);
           }
           const nextSlice = full.slice(0, shownLenRef.current);
           setMessages([
