@@ -29,6 +29,7 @@ import {
   Square,
   SquarePen,
   BookOpen,
+  ArrowUpRight,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import MobileBottomNav from '../components/MobileBottomNav';
@@ -51,6 +52,7 @@ import {
   togglePinThread,
   upsertThread,
 } from '../utils/chatHistory';
+import { buildContextualFollowups } from '../utils/chatFollowups';
 
 const QUICK_ACTIONS = [
   {
@@ -80,13 +82,6 @@ const WHISPER_PROMPTS = [
   { label: 'Plan a trip near me', prompt: 'Best places to visit near me right now with weather and directions', needsGps: true },
   { label: 'Goa under ₹25k', prompt: '3-day Goa trip for 2 friends under ₹25,000 with stays and beaches' },
   { label: '5-day Kyoto guide', prompt: '5-day Kyoto guide with realistic INR budget, temples, and hotels' },
-];
-
-const DEFAULT_FOLLOWUPS = [
-  'Make it more budget-friendly',
-  'Add local food spots',
-  'Best route & travel tips',
-  'Safety tips for travelers',
 ];
 
 function getInitials(name, email) {
@@ -911,8 +906,10 @@ export default function ChatbotPage() {
   const activeThreadTitle =
     activeThread?.title || (destParam ? `Guide for ${destParam}` : 'New chat');
   const isEmpty = messages.length === 0 && !sending;
-  const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
-  const followupChips = lastAssistant?.context?.suggested_followups || DEFAULT_FOLLOWUPS;
+  const followupTopics = useMemo(
+    () => buildContextualFollowups({ messages, destHint: destParam }),
+    [messages, destParam]
+  );
 
   // Shared ChatGPT-style pill composer (used centered in empty state AND docked at bottom)
   const renderComposer = (placement = 'bottom') => (
@@ -1395,6 +1392,31 @@ export default function ChatbotPage() {
                               </button>
                             </div>
                           )}
+
+                          {!isActiveTypingMsg &&
+                            !sending &&
+                            idx === messages.length - 1 &&
+                            followupTopics.length > 0 && (
+                              <div className="ai-block-fade mt-4 border-t border-[#E8E4DC]/80 pt-3.5">
+                                <p className="mb-2 flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#57534E]">
+                                  <Compass className="h-3.5 w-3.5 text-[#0D5C54]" />
+                                  Continue exploring
+                                </p>
+                                <div className="grid gap-1.5 sm:grid-cols-2">
+                                  {followupTopics.map((topic) => (
+                                    <button
+                                      key={topic}
+                                      type="button"
+                                      onClick={() => handleQuickPrompt(topic)}
+                                      className="group flex items-center justify-between gap-2 rounded-xl border border-[#E8E4DC] bg-white px-3.5 py-2.5 text-left text-[13.5px] font-medium text-[#0F172A] shadow-sm transition hover:border-[#0D5C54]/45 hover:bg-[#EAF4F2]/50 hover:text-[#0D5C54] active:scale-[0.99]"
+                                    >
+                                      <span className="min-w-0 leading-snug">{topic}</span>
+                                      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#57534E]/70 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0D5C54]" />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                         </div>
                       </article>
                     );
@@ -1436,23 +1458,9 @@ export default function ChatbotPage() {
                 </button>
               )}
 
-              {/* Bottom Docked Pill Composer (matches expanded reading width) */}
+              {/* Bottom Docked Pill Composer (clean, matches expanded reading width) */}
               <div className="shrink-0 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6] to-[#FAF9F6]/0 px-4 pb-2.5 pt-1.5 sm:px-6 sm:pb-3 lg:px-8">
                 <div className="mx-auto w-full max-w-[960px] space-y-1.5 xl:max-w-[1140px] 2xl:max-w-[1260px]">
-                  <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-                    {followupChips.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        disabled={sending}
-                        onClick={() => handleQuickPrompt(chip)}
-                        className="shrink-0 rounded-full border border-[#E8E4DC] bg-white px-3.5 py-1 text-[12px] font-medium text-[#0F172A] shadow-sm transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95 disabled:opacity-50"
-                      >
-                        {chip}
-                      </button>
-                    ))}
-                  </div>
-
                   {renderComposer('bottom')}
 
                   <p className="hidden text-center text-[10.5px] text-[#57534E]/75 sm:block">
