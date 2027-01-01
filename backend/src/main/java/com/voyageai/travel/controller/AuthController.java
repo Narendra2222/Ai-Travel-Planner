@@ -1,7 +1,6 @@
 package com.voyageai.travel.controller;
 
 import com.voyageai.travel.common.ApiErrorResponse;
-import com.voyageai.travel.dto.AuthResponse;
 import com.voyageai.travel.dto.LoginRequest;
 import com.voyageai.travel.dto.RegisterRequest;
 import com.voyageai.travel.service.AuthService;

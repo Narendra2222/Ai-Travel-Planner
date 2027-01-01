@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * Lightweight, safe (no dangerouslySetInnerHTML) Markdown renderer
  * for ChatGPT-style travel assistant responses: headings, bold, italic,
