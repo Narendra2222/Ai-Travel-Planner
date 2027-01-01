@@ -14,6 +14,7 @@ export function createThread(title = 'New conversation', messages = []) {
   return {
     id,
     title,
+    pinned: false,
     updatedAt: new Date().toISOString(),
     messages,
   };
@@ -77,8 +78,24 @@ export function saveThreads(userId, threads) {
 }
 
 export function upsertThread(userId, thread) {
-  const existing = loadThreads(userId).filter((t) => t.id !== thread.id);
-  const next = [{ ...thread, updatedAt: new Date().toISOString() }, ...existing];
+  const all = loadThreads(userId);
+  const prev = all.find((t) => t.id === thread.id);
+  const existing = all.filter((t) => t.id !== thread.id);
+  const merged = {
+    ...prev,
+    ...thread,
+    pinned: typeof thread.pinned === 'boolean' ? thread.pinned : Boolean(prev?.pinned),
+    updatedAt: new Date().toISOString(),
+  };
+  const next = [merged, ...existing];
+  saveThreads(userId, next);
+  return next;
+}
+
+export function togglePinThread(userId, threadId) {
+  const next = loadThreads(userId).map((t) =>
+    t.id === threadId ? { ...t, pinned: !t.pinned } : t
+  );
   saveThreads(userId, next);
   return next;
 }
@@ -118,11 +135,18 @@ export function deleteThreadFromCloud(threadId) {
 
 export function mergeThreads(localList, cloudList) {
   const byId = new Map();
+  const localPinned = new Map();
+  for (const t of localList || []) {
+    if (t?.id && t.pinned) localPinned.set(t.id, true);
+  }
   for (const t of [...(localList || []), ...(cloudList || [])]) {
     if (!t?.id) continue;
     const prev = byId.get(t.id);
     if (!prev || new Date(t.updatedAt || 0) >= new Date(prev.updatedAt || 0)) {
-      byId.set(t.id, t);
+      byId.set(t.id, {
+        ...t,
+        pinned: typeof t.pinned === 'boolean' ? t.pinned : Boolean(localPinned.get(t.id) || prev?.pinned),
+      });
     }
   }
   return [...byId.values()]

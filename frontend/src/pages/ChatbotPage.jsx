@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
-  Send,
   Sparkles,
   AlertCircle,
   MapPin,
@@ -14,16 +13,22 @@ import {
   Loader2,
   X,
   Plus,
-  History,
   Trash2,
   Search,
-  MessageSquare,
+  MessageCircle,
   PanelLeftClose,
-  PanelLeftOpen,
   Compass,
   Wallet,
   Utensils,
   ArrowDown,
+  ArrowUp,
+  AudioLines,
+  Brain,
+  Pin,
+  PinOff,
+  Square,
+  SquarePen,
+  BookOpen,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import MobileBottomNav from '../components/MobileBottomNav';
@@ -43,30 +48,38 @@ import {
   mergeThreads,
   saveThreads,
   syncThreadToCloud,
+  togglePinThread,
   upsertThread,
 } from '../utils/chatHistory';
 
-const STARTER_CARDS = [
+const QUICK_ACTIONS = [
+  {
+    icon: LocateFixed,
+    label: 'Places near me',
+    prompt: 'Best places to visit near me right now with weather and directions',
+    needsGps: true,
+  },
   {
     icon: Compass,
-    title: '5-day Kyoto itinerary',
+    label: '5-day Kyoto guide',
     prompt: '5-day Kyoto guide with realistic INR budget, temples, and hotels',
   },
   {
-    icon: LocateFixed,
-    title: 'Best places near me',
-    prompt: 'Best places to visit near me right now with weather and directions',
-  },
-  {
     icon: Wallet,
-    title: 'Goa under ₹25,000',
+    label: 'Goa under ₹25,000',
     prompt: '3-day Goa trip for 2 friends under ₹25,000 with stays and beaches',
   },
   {
     icon: Utensils,
-    title: 'Jaipur food & heritage',
+    label: 'Jaipur food & heritage',
     prompt: 'Best heritage sights, local food, weather & hotels in Jaipur for 3 days',
   },
+];
+
+const WHISPER_PROMPTS = [
+  { label: 'Plan a trip near me', prompt: 'Best places to visit near me right now with weather and directions', needsGps: true },
+  { label: 'Goa under ₹25k', prompt: '3-day Goa trip for 2 friends under ₹25,000 with stays and beaches' },
+  { label: '5-day Kyoto guide', prompt: '5-day Kyoto guide with realistic INR budget, temples, and hotels' },
 ];
 
 const DEFAULT_FOLLOWUPS = [
@@ -76,106 +89,204 @@ const DEFAULT_FOLLOWUPS = [
   'Safety tips for travelers',
 ];
 
-function HistoryList({
+function getInitials(name, email) {
+  const src = String(name || email || 'U').trim();
+  const parts = src.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return src.slice(0, 2).toUpperCase();
+}
+
+function ExpandedHistoryPanel({
   threads,
   activeId,
+  filterMode,
+  onChangeFilter,
   searchQuery,
   onSearch,
+  searchInputRef,
+  onCollapse,
   onNew,
   onSelect,
+  onTogglePin,
   onDelete,
+  user,
+  initials,
 }) {
+  const pinnedCount = useMemo(() => threads.filter((t) => t.pinned).length, [threads]);
+
   const filtered = useMemo(() => {
+    const base = filterMode === 'pinned' ? threads.filter((t) => t.pinned) : threads;
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return threads;
-    return threads.filter(
+    if (!q) return base;
+    return base.filter(
       (t) =>
         t.title?.toLowerCase().includes(q) ||
         t.messages?.some((m) => m.content?.toLowerCase().includes(q))
     );
-  }, [threads, searchQuery]);
+  }, [threads, filterMode, searchQuery]);
 
   const groups = useMemo(() => groupThreadsByDate(filtered), [filtered]);
 
+  const renderThreadRow = (t) => {
+    const active = t.id === activeId;
+    return (
+      <li key={t.id} className="group flex items-center gap-0.5">
+        <button
+          type="button"
+          onClick={() => onSelect(t)}
+          className={`flex min-h-[38px] min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-[13px] transition ${
+            active
+              ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+              : 'font-medium text-[#0F172A] hover:bg-[#EAE6DE]/60'
+          }`}
+        >
+          {t.pinned ? (
+            <Pin className="h-3.5 w-3.5 shrink-0 text-[#0D5C54]" />
+          ) : (
+            <MessageCircle
+              className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#0D5C54]' : 'text-[#57534E]/60'}`}
+            />
+          )}
+          <span className="truncate">{t.title}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onTogglePin(t.id)}
+          aria-label={t.pinned ? `Unpin ${t.title}` : `Pin ${t.title}`}
+          title={t.pinned ? 'Unpin chat' : 'Pin chat'}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#57534E]/60 opacity-100 transition hover:bg-[#EAF4F2] hover:text-[#0D5C54] lg:opacity-0 lg:group-hover:opacity-100"
+        >
+          {t.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(t.id)}
+          aria-label={`Delete ${t.title}`}
+          title="Delete chat"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#57534E]/60 opacity-100 transition hover:bg-rose-50 hover:text-rose-600 lg:opacity-0 lg:group-hover:opacity-100"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </li>
+    );
+  };
+
   return (
     <div className="flex h-full flex-col">
-      <div className="p-4">
+      <div className="flex items-center justify-between gap-2 px-3 pb-2 pt-3">
         <button
           type="button"
           onClick={onNew}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#0D5C54] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#09423C] active:scale-[0.98]"
+          className="flex h-9 flex-1 items-center gap-2 rounded-full border border-[#E8E4DC] bg-white px-3 text-[13px] font-semibold text-[#0F172A] shadow-sm transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54]"
         >
-          <Plus className="h-4 w-4" /> New Chat
+          <SquarePen className="h-4 w-4 text-[#0D5C54]" />
+          New chat
         </button>
-
-        {threads.length > 2 && (
-          <div className="relative mt-3">
-            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#57534E]/60" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder="Search chats..."
-              className="h-10 w-full rounded-full border border-[#E8E4DC] bg-[#FAF9F6] pl-10 pr-3.5 text-sm text-[#0F172A] placeholder:text-[#57534E]/60 focus:border-[#0D5C54] focus:bg-white focus:outline-none"
-            />
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={onCollapse}
+          aria-label="Collapse sidebar"
+          title="Collapse sidebar"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0F172A]"
+        >
+          <PanelLeftClose className="h-4 w-4" />
+        </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 pb-4 no-scrollbar">
+      <div className="px-3 pb-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#57534E]/60" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Search chats..."
+            className="h-[34px] w-full rounded-full border border-[#E8E4DC] bg-white py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] placeholder:text-[#57534E]/60 focus:border-[#0D5C54] focus:outline-none"
+          />
+        </div>
+
+        <div className="mt-2 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onChangeFilter('all')}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+              filterMode === 'all'
+                ? 'bg-[#0F172A] text-white'
+                : 'text-[#57534E] hover:bg-[#EAE6DE]/70 hover:text-[#0F172A]'
+            }`}
+          >
+            All ({threads.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeFilter('pinned')}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+              filterMode === 'pinned'
+                ? 'bg-[#0D5C54] text-white'
+                : 'text-[#57534E] hover:bg-[#EAE6DE]/70 hover:text-[#0F172A]'
+            }`}
+          >
+            <Pin className="h-3 w-3" /> Pinned ({pinnedCount})
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-2.5 pb-3 no-scrollbar">
         {filtered.length === 0 ? (
-          <div className="px-3 py-12 text-center">
-            <MessageSquare className="mx-auto h-7 w-7 text-[#57534E]/40" />
-            <p className="mt-2.5 text-sm font-medium text-[#57534E]">
-              {searchQuery ? 'No matching chats' : 'Your chat history appears here'}
+          <div className="px-3 py-10 text-center">
+            {filterMode === 'pinned' ? (
+              <Pin className="mx-auto h-6 w-6 text-[#57534E]/35" />
+            ) : (
+              <MessageCircle className="mx-auto h-6 w-6 text-[#57534E]/35" />
+            )}
+            <p className="mt-2 text-xs font-medium text-[#57534E]">
+              {searchQuery
+                ? 'No matching chats'
+                : filterMode === 'pinned'
+                ? 'Pin favorite trips to find them fast'
+                : 'Your chats appear here'}
             </p>
           </div>
+        ) : filterMode === 'pinned' ? (
+          <ul className="space-y-0.5">{filtered.map(renderThreadRow)}</ul>
         ) : (
           Object.entries(groups).map(([label, list]) => {
             if (!list.length) return null;
             return (
-              <div key={label} className="mb-4">
-                <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#57534E]/75">
+              <div key={label} className="mb-3.5">
+                <p className="px-2.5 pb-1 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#57534E]/70">
                   {label}
                 </p>
-                <ul className="space-y-1">
-                  {list.map((t) => {
-                    const active = t.id === activeId;
-                    return (
-                      <li key={t.id} className="group flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onSelect(t)}
-                          className={`flex min-h-[42px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] transition ${
-                            active
-                              ? 'bg-[#EAF4F2] font-semibold text-[#0D5C54]'
-                              : 'font-medium text-[#0F172A] hover:bg-[#FAF9F6]'
-                          }`}
-                        >
-                          <MessageSquare
-                            className={`h-4 w-4 shrink-0 ${
-                              active ? 'text-[#0D5C54]' : 'text-[#57534E]/60'
-                            }`}
-                          />
-                          <span className="truncate">{t.title}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(t.id)}
-                          aria-label={`Delete ${t.title}`}
-                          title="Delete chat"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#57534E]/60 opacity-100 transition hover:bg-rose-50 hover:text-rose-600 lg:opacity-0 lg:group-hover:opacity-100"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <ul className="space-y-0.5">{list.map(renderThreadRow)}</ul>
               </div>
             );
           })
         )}
+      </div>
+
+      <div className="border-t border-[#E8E4DC] p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            to="/profile"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 transition hover:bg-[#EAE6DE]/60"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-[11px] font-bold text-white">
+              {initials}
+            </span>
+            <span className="truncate text-[12.5px] font-semibold text-[#0F172A]">
+              {user?.name || 'Traveler'}
+            </span>
+          </Link>
+          <Link
+            to="/dashboard"
+            title="Saved Trips & Places"
+            aria-label="Saved Trips and Places"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0D5C54]"
+          >
+            <BookOpen className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -185,9 +296,15 @@ export default function ChatbotPage() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const userId = user?.id;
+  const initials = getInitials(user?.name, user?.email);
+
   const autoSent = useRef(false);
   const bottomRef = useRef(null);
   const recogRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const plusMenuRef = useRef(null);
+  const scrollAreaRef = useRef(null);
+  const textareaRef = useRef(null);
 
   const destParam = searchParams.get('dest') || '';
   const countryParam = searchParams.get('country') || '';
@@ -211,13 +328,15 @@ export default function ChatbotPage() {
   const [gps, setGps] = useState(null);
   const [locating, setLocating] = useState(false);
   const [listening, setListening] = useState(false);
+  const [thinkMode, setThinkMode] = useState(false);
+  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
 
-  const [historyOpenDesktop, setHistoryOpenDesktop] = useState(true);
+  // Slim icon rail by default (ChatGPT-style), expands on demand
+  const [railExpanded, setRailExpanded] = useState(false);
+  const [historyFilter, setHistoryFilter] = useState('all'); // 'all' | 'pinned'
   const [historyDrawerMobile, setHistoryDrawerMobile] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showJumpBottom, setShowJumpBottom] = useState(false);
-  const scrollAreaRef = useRef(null);
-  const textareaRef = useRef(null);
 
   const handleCanvasScroll = () => {
     const el = scrollAreaRef.current;
@@ -230,14 +349,32 @@ export default function ChatbotPage() {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 150)}px`;
   }, [input]);
+
+  // Close `+` popover on outside click / Esc
+  useEffect(() => {
+    if (!plusMenuOpen) return undefined;
+    const onDocClick = (e) => {
+      if (plusMenuRef.current && !plusMenuRef.current.contains(e.target)) {
+        setPlusMenuOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setPlusMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [plusMenuOpen]);
 
   const speechSupported =
     typeof window !== 'undefined' &&
     Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
-  // Track active refs so async cloud merges and SSE streams never clobber switched threads
   const activeThreadIdRef = useRef(activeThreadId);
   const messagesRef = useRef(messages);
   const prevUserIdRef = useRef(userId);
@@ -252,7 +389,7 @@ export default function ChatbotPage() {
     messagesRef.current = messages;
   }, [messages]);
 
-  // Reload user-scoped history & merge cloud-synced threads (phone <-> laptop)
+  // Load user-scoped history & merge cloud threads — start on clean centered empty state
   useEffect(() => {
     const userChanged = prevUserIdRef.current !== userId;
     prevUserIdRef.current = userId;
@@ -263,11 +400,6 @@ export default function ChatbotPage() {
       streamAbortRef.current?.abort();
       chatReqIdRef.current += 1;
       setInput('');
-    }
-    if (!autoParam && loaded.length > 0 && (userChanged || !input)) {
-      setActiveThreadId(loaded[0].id);
-      setMessages(loaded[0].messages || []);
-    } else if (!autoParam && userChanged) {
       setActiveThreadId(null);
       setMessages([]);
     }
@@ -278,24 +410,16 @@ export default function ChatbotPage() {
       const merged = mergeThreads(loadThreads(userId), cloud);
       saveThreads(userId, merged);
       setThreads(merged);
-      if (
-        !autoParam &&
-        !activeThreadIdRef.current &&
-        messagesRef.current.length === 0 &&
-        merged.length > 0
-      ) {
-        setActiveThreadId(merged[0].id);
-        setMessages(merged[0].messages || []);
-      }
     });
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (messages.length > 0 || sending) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
   }, [messages, sending]);
 
   useEffect(() => {
@@ -322,25 +446,50 @@ export default function ChatbotPage() {
     return targetId;
   };
 
-  const handleNewChat = () => {
+  const handleStopStream = () => {
     streamAbortRef.current?.abort();
     chatReqIdRef.current += 1;
     setSending(false);
+  };
+
+  const handleNewChat = () => {
+    handleStopStream();
     setActiveThreadId(null);
     setMessages([]);
     setInput('');
     setError('');
+    setPlusMenuOpen(false);
     setHistoryDrawerMobile(false);
+    setTimeout(() => textareaRef.current?.focus(), 40);
+  };
+
+  const handleOpenRailSearch = () => {
+    setHistoryFilter('all');
+    setRailExpanded(true);
+    setTimeout(() => searchInputRef.current?.focus(), 60);
+  };
+
+  const handleOpenRailPinned = () => {
+    setHistoryFilter('pinned');
+    setRailExpanded(true);
+  };
+
+  const handleOpenRailChats = () => {
+    setHistoryFilter('all');
+    setRailExpanded((v) => !v || historyFilter !== 'all');
   };
 
   const handleSelectThread = (thread) => {
-    streamAbortRef.current?.abort();
-    chatReqIdRef.current += 1;
-    setSending(false);
+    handleStopStream();
     setActiveThreadId(thread.id);
     setMessages(thread.messages || []);
     setError('');
     setHistoryDrawerMobile(false);
+  };
+
+  const handleTogglePin = (threadId) => {
+    if (!threadId) return;
+    setThreads(togglePinThread(userId, threadId));
   };
 
   const handleDeleteThread = (threadId) => {
@@ -348,9 +497,7 @@ export default function ChatbotPage() {
     setThreads(next);
     if (userId) deleteThreadFromCloud(threadId);
     if (activeThreadId === threadId) {
-      streamAbortRef.current?.abort();
-      chatReqIdRef.current += 1;
-      setSending(false);
+      handleStopStream();
       setActiveThreadId(null);
       setMessages([]);
     }
@@ -366,7 +513,12 @@ export default function ChatbotPage() {
 
   const buildSafeHistory = (msgs) =>
     msgs
-      .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+      .filter(
+        (m) =>
+          (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.content === 'string' &&
+          m.content.trim()
+      )
       .slice(-8)
       .map((m) => ({
         role: m.role,
@@ -374,20 +526,24 @@ export default function ChatbotPage() {
       }));
 
   const sendMessageText = async (text, currentHistory, gpsOverride = null) => {
-    const safeMessage = text.trim().slice(0, 1800);
-    if (!safeMessage) return;
+    const safeDisplay = text.trim().slice(0, 1800);
+    if (!safeDisplay) return;
+    const apiMessage = thinkMode
+      ? `${safeDisplay}\n\n[Think deeply: provide a well-structured step-by-step travel plan comparing route options, ideal timings, realistic INR cost breakdown, hidden local tips, and practical cautions.]`.slice(0, 1800)
+      : safeDisplay;
+
     const activeGps = gpsOverride || gps;
     const isFresh = currentHistory.length === 0;
     const threadTitle = isFresh
-      ? deriveThreadTitle(safeMessage)
-      : threads.find((t) => t.id === activeThreadId)?.title || deriveThreadTitle(safeMessage);
+      ? deriveThreadTitle(safeDisplay)
+      : threads.find((t) => t.id === activeThreadId)?.title || deriveThreadTitle(safeDisplay);
 
     streamAbortRef.current?.abort();
     const controller = new AbortController();
     streamAbortRef.current = controller;
     const reqId = ++chatReqIdRef.current;
 
-    const withUser = [...currentHistory, { role: 'user', content: safeMessage }];
+    const withUser = [...currentHistory, { role: 'user', content: safeDisplay }];
     setMessages(withUser);
     const currentId = persistMessages(isFresh ? null : activeThreadId, threadTitle, withUser, false);
 
@@ -395,7 +551,7 @@ export default function ChatbotPage() {
     setSending(true);
     try {
       const payload = {
-        message: safeMessage,
+        message: apiMessage,
         history: buildSafeHistory(currentHistory),
       };
       if (activeGps) {
@@ -406,7 +562,6 @@ export default function ChatbotPage() {
         payload.destination_hint = destParam.slice(0, 120);
       }
 
-      // Live SSE streaming for <1s time-to-first-token
       let streamedText = '';
       let streamedCtx = null;
       let streamSucceeded = false;
@@ -424,7 +579,6 @@ export default function ChatbotPage() {
           let buffer = '';
           let eventName = '';
 
-          // Add placeholder assistant message as soon as stream opens
           if (chatReqIdRef.current === reqId) {
             setMessages([...withUser, { role: 'assistant', content: '', context: null }]);
           }
@@ -461,12 +615,15 @@ export default function ChatbotPage() {
               }
             }
           }
-          if (streamedText.trim().length > 0 && chatReqIdRef.current === reqId) streamSucceeded = true;
+          if (streamedText.trim().length > 0 && chatReqIdRef.current === reqId) {
+            streamSucceeded = true;
+          }
         }
       } catch (streamErr) {
         if (controller.signal.aborted || chatReqIdRef.current !== reqId) return;
-        // Gracefully fall back to standard non-streaming endpoint below
-        if (!streamErr) { /* noop */ }
+        if (!streamErr) {
+          /* noop */
+        }
       }
 
       if (chatReqIdRef.current !== reqId) return;
@@ -501,6 +658,7 @@ export default function ChatbotPage() {
 
   const handleLocate = (autoAsk = false) => {
     setError('');
+    setPlusMenuOpen(false);
     if (!navigator.geolocation) {
       setError('Your browser does not support location access.');
       return;
@@ -514,7 +672,7 @@ export default function ChatbotPage() {
         if (autoAsk) {
           sendMessageText(
             'Best places to visit near me right now with weather and directions',
-            [],
+            messagesRef.current,
             nextGps
           );
         }
@@ -532,7 +690,10 @@ export default function ChatbotPage() {
   };
 
   const handleToggleVoice = () => {
-    if (!speechSupported) return;
+    if (!speechSupported) {
+      setError('Voice input is not supported in this browser. Try Chrome or Edge.');
+      return;
+    }
     if (listening) {
       recogRef.current?.stop();
       setListening(false);
@@ -584,16 +745,18 @@ export default function ChatbotPage() {
   }, [autoParam, briefPrompt]);
 
   const handleSend = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     const trimmed = input.trim();
     if (!trimmed || sending) return;
     setInput('');
+    setPlusMenuOpen(false);
     await sendMessageText(trimmed, messages);
   };
 
-  const handleQuickPrompt = async (promptText) => {
+  const handleQuickPrompt = async (promptText, needsGps = false) => {
     if (sending) return;
-    if (promptText.toLowerCase().includes('near me') && !gps) {
+    setPlusMenuOpen(false);
+    if ((needsGps || promptText.toLowerCase().includes('near me')) && !gps) {
       handleLocate(true);
       return;
     }
@@ -602,103 +765,354 @@ export default function ChatbotPage() {
   };
 
   const configured = aiStatus === null ? true : Boolean(aiStatus.configured);
+  const activeThread = threads.find((t) => t.id === activeThreadId) || null;
   const activeThreadTitle =
-    threads.find((t) => t.id === activeThreadId)?.title ||
-    (destParam ? `Guide for ${destParam}` : 'New conversation');
+    activeThread?.title || (destParam ? `Guide for ${destParam}` : 'New chat');
+  const isEmpty = messages.length === 0 && !sending;
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
   const followupChips = lastAssistant?.context?.suggested_followups || DEFAULT_FOLLOWUPS;
+
+  // Shared ChatGPT-style pill composer (used centered in empty state AND docked at bottom)
+  const renderComposer = (placement = 'bottom') => (
+    <div ref={plusMenuRef} className="relative w-full">
+      {plusMenuOpen && (
+        <div
+          role="menu"
+          className={`absolute left-0 z-30 w-64 rounded-2xl border border-[#E8E4DC] bg-white p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.12)] ${
+            placement === 'center' ? 'top-full mt-2' : 'bottom-full mb-2'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => handleLocate(false)}
+            disabled={locating}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#0F172A] transition hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
+          >
+            {locating ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
+            ) : (
+              <LocateFixed className="h-4 w-4 text-[#0D5C54]" />
+            )}
+            <span>{gps ? 'Update live GPS location' : 'Attach my current location'}</span>
+          </button>
+
+          <div className="my-1 border-t border-[#E8E4DC]/80" />
+
+          {QUICK_ACTIONS.map(({ icon: Icon, label, prompt, needsGps }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => handleQuickPrompt(prompt, needsGps)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6] hover:text-[#0D5C54]"
+            >
+              <Icon className="h-4 w-4 text-[#57534E]" />
+              <span>{label}</span>
+            </button>
+          ))}
+
+          <div className="my-1 border-t border-[#E8E4DC]/80" />
+
+          <Link
+            to="/itinerary"
+            onClick={() => setPlusMenuOpen(false)}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#0F172A] transition hover:bg-[#FAF9F6] hover:text-[#0D5C54]"
+          >
+            <CalendarDays className="h-4 w-4 text-[#57534E]" />
+            <span>Open Trip Planner</span>
+          </Link>
+        </div>
+      )}
+
+      {gps && (
+        <div className="mb-2 flex items-center gap-1.5 px-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF4F2] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0D5C54]">
+            <MapPin className="h-3 w-3" /> Live GPS attached
+            <button
+              type="button"
+              onClick={() => setGps(null)}
+              aria-label="Remove location"
+              className="ml-0.5 rounded-full p-0.5 hover:bg-[#D2E7E3]"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSend}
+        className="flex items-center gap-1.5 rounded-[28px] border border-[#E2DDD4] bg-white px-2 py-1.5 shadow-[0_4px_24px_rgba(15,23,42,0.06)] transition focus-within:border-[#0D5C54]/55 focus-within:shadow-[0_8px_30px_rgba(13,92,84,0.10)] sm:gap-2 sm:px-2.5 sm:py-2"
+      >
+        <button
+          type="button"
+          onClick={() => setPlusMenuOpen((v) => !v)}
+          aria-label="Add location or quick prompt"
+          aria-expanded={plusMenuOpen}
+          title="Quick actions & GPS"
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+            plusMenuOpen
+              ? 'bg-[#EAF4F2] text-[#0D5C54]'
+              : 'text-[#57534E] hover:bg-[#F5F3EE] hover:text-[#0F172A]'
+          }`}
+        >
+          <Plus className={`h-5 w-5 transition-transform duration-150 ${plusMenuOpen ? 'rotate-45' : ''}`} />
+        </button>
+
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSend(e);
+            }
+          }}
+          placeholder="Ask TravelAI"
+          className="max-h-36 min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] leading-snug text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none"
+        />
+
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <button
+            type="button"
+            onClick={() => setThinkMode((v) => !v)}
+            aria-pressed={thinkMode}
+            title="Deep planning mode (compares routes, timings & budgets)"
+            className={`inline-flex h-[34px] items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition active:scale-95 sm:px-3 ${
+              thinkMode
+                ? 'border border-[#0D5C54]/30 bg-[#EAF4F2] font-semibold text-[#0D5C54]'
+                : 'border border-transparent text-[#57534E] hover:bg-[#F5F3EE] hover:text-[#0F172A]'
+            }`}
+          >
+            <Brain className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">Think</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleVoice}
+            title={listening ? 'Stop listening' : 'Voice input'}
+            aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+              listening
+                ? 'bg-rose-100 text-rose-600'
+                : 'text-[#57534E] hover:bg-[#F5F3EE] hover:text-[#0F172A]'
+            }`}
+          >
+            {listening ? <MicOff className="h-[18px] w-[18px]" /> : <Mic className="h-[18px] w-[18px]" />}
+          </button>
+
+          {sending ? (
+            <button
+              type="button"
+              onClick={handleStopStream}
+              aria-label="Stop generating"
+              title="Stop generating"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-white shadow-sm transition hover:bg-[#1E293B] active:scale-95"
+            >
+              <Square className="h-3.5 w-3.5 fill-current" />
+            </button>
+          ) : input.trim() ? (
+            <button
+              type="submit"
+              aria-label="Send message"
+              title="Send"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95"
+            >
+              <ArrowUp className="h-[18px] w-[18px]" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={speechSupported ? handleToggleVoice : () => textareaRef.current?.focus()}
+              aria-label={speechSupported ? 'Speak to TravelAI' : 'Type a question'}
+              title={speechSupported ? 'Voice mode' : 'Start typing'}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95 ${
+                listening ? 'animate-pulse bg-rose-600 hover:bg-rose-700' : ''
+              }`}
+            >
+              <AudioLines className="h-[18px] w-[18px]" />
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FAF9F6] text-[#0F172A]">
       <Navbar />
 
-      {/* Full-viewport spacious Ask AI workspace (no narrow box or footer stealing space) */}
       <div className="flex min-h-0 flex-1 overflow-hidden pb-[calc(78px+env(safe-area-inset-bottom))] lg:pb-0">
-        {/* Desktop Collapsible Chat History Rail (warm ChatGPT-style tone) */}
-        {historyOpenDesktop && (
-          <aside className="hidden w-[276px] shrink-0 flex-col border-r border-[#E8E4DC] bg-[#F5F3EE] lg:flex xl:w-[300px]">
-            <HistoryList
+        {/* Desktop Slim ChatGPT-Style Icon Rail (expands smoothly to full history panel) */}
+        <aside
+          aria-label="Ask AI navigation"
+          className={`hidden shrink-0 flex-col border-r border-[#E8E4DC] bg-[#F5F3EE]/80 transition-[width] duration-200 lg:flex ${
+            railExpanded ? 'w-[276px]' : 'w-[56px]'
+          }`}
+        >
+          {railExpanded ? (
+            <ExpandedHistoryPanel
               threads={threads}
               activeId={activeThreadId}
+              filterMode={historyFilter}
+              onChangeFilter={setHistoryFilter}
               searchQuery={searchQuery}
               onSearch={setSearchQuery}
+              searchInputRef={searchInputRef}
+              onCollapse={() => setRailExpanded(false)}
               onNew={handleNewChat}
               onSelect={handleSelectThread}
+              onTogglePin={handleTogglePin}
               onDelete={handleDeleteThread}
+              user={user}
+              initials={initials}
             />
-          </aside>
-        )}
+          ) : (
+            <div className="flex h-full flex-col items-center justify-between py-3">
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleNewChat}
+                  title="New chat"
+                  aria-label="New chat"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 ${
+                    isEmpty && !railExpanded
+                      ? 'bg-[#EAE6DE] text-[#0F172A]'
+                      : 'text-[#57534E] hover:bg-[#EAE6DE]/70 hover:text-[#0F172A]'
+                  }`}
+                >
+                  <SquarePen className="h-[18px] w-[18px]" />
+                </button>
 
-        {/* Main Open ChatGPT / Gemini Canvas */}
-        <section className="relative flex min-w-0 flex-1 flex-col bg-[#FAF9F6]">
-          {/* Minimal Clean Header */}
-          <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E8E4DC]/70 bg-[#FAF9F6]/90 px-4 backdrop-blur-md sm:h-16 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setHistoryOpenDesktop((v) => !v)}
-                title={historyOpenDesktop ? 'Hide history' : 'Show history'}
-                aria-label={historyOpenDesktop ? 'Hide chat history' : 'Show chat history'}
-                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8E4DC] text-[#57534E] transition hover:text-[#0F172A] lg:inline-flex"
+                <button
+                  type="button"
+                  onClick={handleOpenRailSearch}
+                  title="Search chats"
+                  aria-label="Search chats"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0F172A] active:scale-95"
+                >
+                  <Search className="h-[18px] w-[18px]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleOpenRailPinned}
+                  title="Pinned chats"
+                  aria-label="Pinned chats"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0D5C54] active:scale-95"
+                >
+                  <Pin className="h-[18px] w-[18px]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleOpenRailChats}
+                  title={`Recent chats (${threads.length})`}
+                  aria-label="Recent chats"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0F172A] active:scale-95"
+                >
+                  <MessageCircle className="h-[18px] w-[18px]" />
+                  {threads.length > 0 && (
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0D5C54]" />
+                  )}
+                </button>
+
+                <Link
+                  to="/dashboard"
+                  title="Saved trips & library"
+                  aria-label="Saved trips and library"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0D5C54] active:scale-95"
+                >
+                  <BookOpen className="h-[18px] w-[18px]" />
+                </Link>
+              </div>
+
+              <Link
+                to="/profile"
+                title={user?.name || 'Profile'}
+                aria-label="Open profile"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D5C54] text-[11px] font-bold text-white shadow-sm transition hover:bg-[#09423C]"
               >
-                {historyOpenDesktop ? (
-                  <PanelLeftClose className="h-[18px] w-[18px]" />
-                ) : (
-                  <PanelLeftOpen className="h-[18px] w-[18px]" />
-                )}
-              </button>
+                {initials}
+              </Link>
+            </div>
+          )}
+        </aside>
 
+        {/* Main Serene Ask AI Canvas */}
+        <section className="relative flex min-w-0 flex-1 flex-col bg-[#FAF9F6]">
+          {/* Ultra-minimal top utility bar (only shows mobile history trigger & active thread actions) */}
+          <div
+            className={`flex h-12 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 ${
+              isEmpty ? '' : 'border-b border-[#E8E4DC]/70 bg-[#FAF9F6]/90 backdrop-blur-md'
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setHistoryDrawerMobile(true)}
                 aria-label="Open chat history"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#FAF9F6] px-3.5 text-xs font-semibold text-[#0F172A] active:scale-95 lg:hidden"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-2.5 text-xs font-semibold text-[#0F172A] shadow-sm active:scale-95 lg:hidden"
               >
-                <History className="h-4 w-4 text-[#0D5C54]" />
-                <span>History</span>
+                <MessageCircle className="h-3.5 w-3.5 text-[#0D5C54]" />
+                <span>Chats</span>
                 {threads.length > 0 && (
-                  <span className="rounded-full bg-[#EAF4F2] px-1.5 py-0.5 text-[11px] font-bold text-[#0D5C54]">
+                  <span className="rounded-full bg-[#EAF4F2] px-1.5 py-0.5 text-[10px] font-bold text-[#0D5C54]">
                     {threads.length}
                   </span>
                 )}
               </button>
 
-              {messages.length === 0 && !sending ? (
-                <p className="truncate font-display text-[15px] font-bold text-[#0F172A] sm:text-base">
-                  {activeThreadTitle}
-                </p>
-              ) : (
-                <h1 className="truncate font-display text-[15px] font-bold text-[#0F172A] sm:text-base">
+              {!isEmpty && (
+                <h1 className="truncate font-display text-[14.5px] font-semibold text-[#0F172A] sm:text-[15px]">
                   {activeThreadTitle}
                 </h1>
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
+              {!isEmpty && activeThread && (
+                <button
+                  type="button"
+                  onClick={() => handleTogglePin(activeThread.id)}
+                  aria-label={activeThread.pinned ? 'Unpin chat' : 'Pin chat'}
+                  title={activeThread.pinned ? 'Unpin chat' : 'Pin chat'}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition active:scale-95 ${
+                    activeThread.pinned
+                      ? 'border-[#0D5C54]/30 bg-[#EAF4F2] text-[#0D5C54]'
+                      : 'border-[#E8E4DC] bg-white text-[#57534E] hover:text-[#0D5C54]'
+                  }`}
+                >
+                  {activeThread.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                </button>
+              )}
+
               {destParam && (
                 <Link
                   to={`/itinerary?dest=${encodeURIComponent(destParam)}&category=${encodeURIComponent(categoryParam)}&auto=1`}
-                  aria-label={`Plan ${destParam}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54] hover:bg-[#D2E7E3] sm:px-4"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3 text-xs font-semibold text-[#0D5C54] transition hover:bg-[#D2E7E3]"
                 >
-                  <CalendarDays className="h-4 w-4 shrink-0" />
+                  <CalendarDays className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Plan {destParam}</span>
                 </Link>
               )}
-              <button
-                type="button"
-                onClick={handleNewChat}
-                aria-label="Start new chat"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95 sm:px-4 sm:text-[13px]"
+
+              <Link
+                to="/itinerary"
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0F172A] ${
+                  destParam ? 'hidden' : ''
+                }`}
               >
-                <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">New Chat</span>
-              </button>
+                <CalendarDays className="h-3.5 w-3.5 text-[#0D5C54]" />
+                <span className="hidden sm:inline">Trip Planner</span>
+              </Link>
             </div>
           </div>
 
           {!configured && (
-            <div className="mx-auto mt-3 w-full max-w-4xl px-4 sm:px-8 xl:max-w-[980px] 2xl:max-w-[1060px]">
+            <div className="mx-auto mt-2 w-full max-w-3xl px-4 sm:px-6">
               <StatusBanner
                 phase="Assistant Setup Needed"
                 message="The travel assistant is not enabled yet. Once connected, you can chat freely about any destination."
@@ -707,281 +1121,205 @@ export default function ChatbotPage() {
           )}
 
           {error && (
-            <div className="mx-auto mt-3 w-full max-w-4xl px-4 sm:px-8 xl:max-w-[980px] 2xl:max-w-[1060px]">
-              <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+            <div className="mx-auto mt-2 w-full max-w-3xl px-4 sm:px-6">
+              <div className="flex items-start justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setError('')}
+                  aria-label="Dismiss error"
+                  className="rounded-full p-0.5 hover:bg-amber-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
           )}
 
-          {/* Large Open Conversation Canvas (borderless AI prose like ChatGPT & Gemini) */}
-          <div
-            ref={scrollAreaRef}
-            onScroll={handleCanvasScroll}
-            className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6"
-          >
-            <div className="mx-auto max-w-4xl space-y-5 xl:max-w-[980px] 2xl:max-w-[1060px]">
-              {messages.length === 0 && !sending ? (
-                <div className="flex flex-col items-center justify-center py-5 text-center sm:py-10">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0D5C54] text-white shadow-editorial">
-                    <Sparkles className="h-6 w-6" />
-                  </span>
-                  <h1 className="mt-4 font-editorial text-4xl font-normal leading-tight tracking-normal text-[#0F172A] sm:text-5xl xl:text-6xl">
-                    Where would you like to{' '}
-                    <span className="italic text-[#0D5C54]">go?</span>
-                  </h1>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#57534E] sm:text-[15px]">
-                    Ask about any destination, budget, food trail, or tap the GPS icon for places near
-                    you—backed by live weather, real hotels, photos, and Wikipedia.
-                  </p>
+          {isEmpty ? (
+            /* Exact ChatGPT-style serene centered empty state in our warm editorial palette */
+            <div className="flex flex-1 flex-col items-center justify-center px-4 pb-16 sm:px-6 sm:pb-24">
+              <div className="w-full max-w-[740px]">
+                <h1 className="mb-7 text-center font-display text-[26px] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[32px]">
+                  Where are we heading today?
+                </h1>
 
-                  <div className="mt-6 grid w-full max-w-3xl gap-2.5 sm:grid-cols-2">
-                    {STARTER_CARDS.map(({ icon: Icon, title, prompt }) => (
+                {renderComposer('center')}
+
+                {/* Subtle whisper row right under the composer (mirrors reference layout) */}
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 px-3 text-[13px] text-[#57534E]">
+                  {thinkMode ? (
+                    <span className="inline-flex items-center gap-1.5 text-[#0D5C54]">
+                      <Brain className="h-3.5 w-3.5" />
+                      Deep planning mode on — compares routes, timings &amp; INR budgets
+                    </span>
+                  ) : (
+                    WHISPER_PROMPTS.map((item) => (
                       <button
-                        key={title}
+                        key={item.label}
                         type="button"
-                        onClick={() => handleQuickPrompt(prompt)}
-                        className="group flex items-start gap-3 rounded-2xl border border-[#E8E4DC] bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2]/40 hover:shadow-card active:scale-[0.98]"
+                        onClick={() => handleQuickPrompt(item.prompt, item.needsGps)}
+                        className="transition hover:text-[#0D5C54] hover:underline hover:underline-offset-4"
                       >
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EAF4F2] text-[#0D5C54]">
-                          <Icon className="h-5 w-5" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[15px] font-bold text-[#0F172A]">{title}</p>
-                          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[#57534E]">
-                            {prompt}
-                          </p>
-                        </div>
+                        {item.label}
                       </button>
-                    ))}
-                  </div>
+                    ))
+                  )}
                 </div>
-              ) : (
-                messages.map((msg, idx) => {
-                  if (msg.role === 'user') {
-                    return (
-                      <div key={idx} className="flex justify-end">
-                        <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#EAE6DE] px-4 py-2.5 text-[14.5px] leading-snug text-[#0F172A] sm:max-w-[72%] sm:text-[15px]">
-                          {msg.content}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Spacious Open Reading Canvas */}
+              <div
+                ref={scrollAreaRef}
+                onScroll={handleCanvasScroll}
+                className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:py-7"
+              >
+                <div className="mx-auto max-w-[760px] space-y-6 xl:max-w-[820px]">
+                  {messages.map((msg, idx) => {
+                    if (msg.role === 'user') {
+                      return (
+                        <div key={idx} className="flex justify-end">
+                          <div className="max-w-[86%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-[#EAE6DE] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#0F172A] sm:max-w-[72%] sm:text-[15px]">
+                            {msg.content}
+                          </div>
                         </div>
-                      </div>
+                      );
+                    }
+                    return (
+                      <article key={idx} className="min-w-0">
+                        <div className="mb-1.5 flex items-center gap-2">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
+                            <Sparkles className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="font-display text-[13px] font-bold tracking-tight text-[#0F172A]">
+                            TravelAI
+                          </span>
+                        </div>
+
+                        <div className="min-w-0 sm:pl-8">
+                          <ChatMarkdown content={msg.content} size="lg" />
+                          {msg.context && <ChatContextCard context={msg.context} />}
+
+                          <div className="mt-2.5 flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(msg.content, idx)}
+                              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-[#57534E] transition hover:bg-[#EAE6DE]/70 hover:text-[#0F172A]"
+                            >
+                              {copiedIdx === idx ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-[#0D5C54]" />
+                                  <span className="text-[#0D5C54]">Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
                     );
-                  }
-                  return (
-                    <article key={idx} className="min-w-0">
-                      <div className="mb-1.5 flex items-center gap-2">
+                  })}
+
+                  {sending && (
+                    <article className="min-w-0">
+                      <div className="mb-2 flex items-center gap-2">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
-                          <Sparkles className="h-3.5 w-3.5" />
+                          <Sparkles className="h-3.5 w-3.5 animate-pulse" />
                         </span>
-                        <span className="font-display text-[13.5px] font-bold tracking-tight text-[#0F172A]">
+                        <span className="font-display text-[13px] font-bold text-[#0F172A]">
                           TravelAI
                         </span>
                       </div>
-
-                      {/* Open, unboxed editorial response directly on canvas */}
-                      <div className="min-w-0 sm:pl-9">
-                        <ChatMarkdown content={msg.content} size="lg" />
-
-                        {msg.context && <ChatContextCard context={msg.context} />}
-
-                        <div className="mt-3 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(msg.content, idx)}
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#57534E] transition hover:bg-[#EAE6DE]/60 hover:text-[#0F172A]"
-                          >
-                            {copiedIdx === idx ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-[#0D5C54]" />
-                                <span className="text-[#0D5C54]">Copied response</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" />
-                                <span>Copy response</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
+                      <div className="inline-flex items-center gap-2 text-[14.5px] font-medium text-[#57534E] sm:pl-8">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
+                        {thinkMode
+                          ? 'Thinking through routes, timings & budgets...'
+                          : 'Checking live weather, places & budgets...'}
                       </div>
                     </article>
-                  );
-                })
-              )}
-
-              {sending && (
-                <article className="min-w-0">
-                  <div className="mb-2.5 flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm">
-                      <Sparkles className="h-4 w-4 animate-pulse" />
-                    </span>
-                    <span className="text-sm font-bold text-[#0F172A]">TravelAI</span>
-                  </div>
-                  <div className="inline-flex items-center gap-2.5 text-[15px] font-medium text-[#57534E] sm:pl-[42px]">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#0D5C54]" />
-                    Researching live weather, real places &amp; budgets...
-                  </div>
-                </article>
-              )}
-              <div ref={bottomRef} />
-            </div>
-          </div>
-
-          {/* Jump to latest floating pill */}
-          {showJumpBottom && (
-            <button
-              type="button"
-              onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}
-              aria-label="Jump to latest message"
-              className="absolute bottom-[132px] left-1/2 z-20 inline-flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] shadow-md transition hover:bg-[#EAF4F2] hover:text-[#0D5C54] sm:bottom-[140px]"
-            >
-              <ArrowDown className="h-4 w-4" />
-            </button>
-          )}
-
-          {/* Spacious Floating ChatGPT / Gemini Composer Dock */}
-          <div className="shrink-0 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6] to-[#FAF9F6]/0 px-4 pb-3 pt-2 sm:px-8 sm:pb-5 lg:px-10">
-            <div className="mx-auto max-w-4xl space-y-2.5 xl:max-w-[980px] 2xl:max-w-[1060px]">
-              {messages.length > 0 && (
-                <div className="flex flex-nowrap gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-                  {followupChips.map((chip) => (
-                    <button
-                      key={chip}
-                      type="button"
-                      disabled={sending}
-                      onClick={() => handleQuickPrompt(chip)}
-                      className="shrink-0 rounded-full border border-[#E8E4DC] bg-white px-4 py-1.5 text-xs font-medium text-[#0F172A] shadow-sm transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95 disabled:opacity-50"
-                    >
-                      {chip}
-                    </button>
-                  ))}
+                  )}
+                  <div ref={bottomRef} />
                 </div>
+              </div>
+
+              {showJumpBottom && (
+                <button
+                  type="button"
+                  onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}
+                  aria-label="Jump to latest message"
+                  className="absolute bottom-[126px] left-1/2 z-20 inline-flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-[#E8E4DC] bg-white text-[#0F172A] shadow-md transition hover:bg-[#EAF4F2] hover:text-[#0D5C54]"
+                >
+                  <ArrowDown className="h-4 w-4" />
+                </button>
               )}
 
-              {gps && (
-                <div className="flex items-center gap-1.5 px-1">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF4F2] px-3 py-1 text-xs font-semibold text-[#0D5C54]">
-                    <MapPin className="h-3.5 w-3.5" /> Live GPS attached
-                    <button
-                      type="button"
-                      onClick={() => setGps(null)}
-                      aria-label="Remove location"
-                      className="ml-0.5 rounded-full hover:bg-[#D2E7E3]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </span>
-                </div>
-              )}
-
-              <form
-                onSubmit={handleSend}
-                className="flex flex-col gap-1.5 rounded-[28px] border border-[#DFDBD2] bg-white p-2.5 shadow-card transition focus-within:border-[#0D5C54]/70 focus-within:shadow-card-hover focus-within:ring-4 focus-within:ring-[#EAF4F2] sm:flex-row sm:items-end sm:gap-2 sm:p-2 sm:pl-2.5"
-              >
-                <textarea
-                  ref={textareaRef}
-                  rows={1}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSend(e);
-                    }
-                  }}
-                  placeholder="Ask TravelAI anything about your trip..."
-                  className="max-h-40 min-w-0 w-full flex-1 resize-none bg-transparent px-2.5 py-2 text-base leading-snug text-[#0F172A] placeholder:text-[#57534E]/60 focus:outline-none sm:order-2 sm:w-auto sm:px-2 sm:py-2.5"
-                />
-
-                <div className="flex items-center justify-between gap-1 sm:contents">
-                  <div className="flex items-center gap-1 sm:order-1">
-                    <button
-                      type="button"
-                      onClick={() => handleLocate(false)}
-                      disabled={locating}
-                      title="Attach my current location"
-                      aria-label="Attach my current location"
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 sm:h-11 sm:w-11 ${
-                        gps
-                          ? 'bg-[#EAF4F2] text-[#0D5C54]'
-                          : 'text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0D5C54]'
-                      }`}
-                    >
-                      {locating ? (
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                      ) : (
-                        <LocateFixed className="h-5 w-5" />
-                      )}
-                    </button>
-
-                    {speechSupported && (
+              {/* Bottom Docked Pill Composer */}
+              <div className="shrink-0 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6] to-[#FAF9F6]/0 px-4 pb-3 pt-2 sm:px-6 sm:pb-4">
+                <div className="mx-auto max-w-[760px] space-y-2 xl:max-w-[820px]">
+                  <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                    {followupChips.map((chip) => (
                       <button
+                        key={chip}
                         type="button"
-                        onClick={handleToggleVoice}
-                        title={listening ? 'Stop listening' : 'Voice input'}
-                        aria-label={listening ? 'Stop voice input' : 'Start voice input'}
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-95 sm:h-11 sm:w-11 ${
-                          listening
-                            ? 'bg-rose-100 text-rose-600'
-                            : 'text-[#57534E] hover:bg-[#FAF9F6] hover:text-[#0D5C54]'
-                        }`}
+                        disabled={sending}
+                        onClick={() => handleQuickPrompt(chip)}
+                        className="shrink-0 rounded-full border border-[#E8E4DC] bg-white px-3.5 py-1 text-[12px] font-medium text-[#0F172A] shadow-sm transition hover:border-[#0D5C54]/40 hover:bg-[#EAF4F2] hover:text-[#0D5C54] active:scale-95 disabled:opacity-50"
                       >
-                        {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                        {chip}
                       </button>
-                    )}
+                    ))}
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={sending || !input.trim()}
-                    aria-label="Send message"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0D5C54] text-white shadow-sm transition hover:bg-[#09423C] active:scale-95 disabled:opacity-35 sm:order-3 sm:h-11 sm:w-11"
-                  >
-                    <Send className="h-4 w-4 sm:h-5 sm:w-5" />
-                  </button>
+                  {renderComposer('bottom')}
+
+                  <p className="hidden text-center text-[11px] text-[#57534E]/75 sm:block">
+                    TravelAI can make mistakes. Always verify live fares and timings.
+                  </p>
                 </div>
-              </form>
-              <p className="hidden text-center text-[11px] text-[#57534E]/80 sm:block">
-                Enter to send · Shift+Enter for new line · Always verify live booking fares and timings.
-              </p>
-            </div>
-          </div>
+              </div>
+            </>
+          )}
         </section>
       </div>
 
       {/* Mobile Slide-Over Chat History Drawer */}
       {historyDrawerMobile && (
-        <div className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label="Chat history">
+        <div
+          className="fixed inset-0 z-[70] flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chat history"
+        >
           <div
             className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-[2px]"
             onClick={() => setHistoryDrawerMobile(false)}
           />
-          <aside className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-[#E8E4DC] bg-white shadow-2xl">
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#E8E4DC] px-4">
-              <span className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
-                <History className="h-4 w-4 text-[#0D5C54]" /> Chat History
-              </span>
-              <button
-                type="button"
-                onClick={() => setHistoryDrawerMobile(false)}
-                aria-label="Close chat history"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E4DC] text-[#57534E]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-hidden">
-              <HistoryList
-                threads={threads}
-                activeId={activeThreadId}
-                searchQuery={searchQuery}
-                onSearch={setSearchQuery}
-                onNew={handleNewChat}
-                onSelect={handleSelectThread}
-                onDelete={handleDeleteThread}
-              />
-            </div>
+          <aside className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-[#E8E4DC] bg-[#F5F3EE] shadow-2xl">
+            <ExpandedHistoryPanel
+              threads={threads}
+              activeId={activeThreadId}
+              filterMode={historyFilter}
+              onChangeFilter={setHistoryFilter}
+              searchQuery={searchQuery}
+              onSearch={setSearchQuery}
+              searchInputRef={searchInputRef}
+              onCollapse={() => setHistoryDrawerMobile(false)}
+              onNew={handleNewChat}
+              onSelect={handleSelectThread}
+              onTogglePin={handleTogglePin}
+              onDelete={handleDeleteThread}
+              user={user}
+              initials={initials}
+            />
           </aside>
         </div>
       )}
