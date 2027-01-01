@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "images" / "raw"
 OUT_DIR = ROOT / "data" / "images"
-VALID_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+VALID_EXTS = {".jpg", ".jpeg", ".png"}
 CLASSES = ["Adventure", "Beach", "Culture", "Heritage", "Mountain", "Nature"]
 
 
@@ -28,7 +28,12 @@ def main():
     rng = random.Random(42)
     for split in ("train", "val", "test"):
         for cls in CLASSES:
-            (OUT_DIR / split / cls).mkdir(parents=True, exist_ok=True)
+            target = OUT_DIR / split / cls
+            if target.exists():
+                for old in target.iterdir():
+                    if old.is_file():
+                        old.unlink()
+            target.mkdir(parents=True, exist_ok=True)
 
     if not RAW_DIR.exists():
         print(f"Raw directory does not exist yet: {RAW_DIR}")

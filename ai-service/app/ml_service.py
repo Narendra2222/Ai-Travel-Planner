@@ -111,7 +111,8 @@ class MLRecommendationService:
         sim_matrix = self.cf_bundle["sim_matrix"]
         item_means = self.cf_bundle["item_means"]
         global_mean = self.cf_bundle["global_mean"]
-        seed_items = [d for d in req.liked_destinations if d in sim_matrix.columns]
+        col_lookup = {str(c).lower(): c for c in sim_matrix.columns}
+        seed_items = [col_lookup[d.strip().lower()] for d in req.liked_destinations if d and d.strip().lower() in col_lookup]
 
         results = []
         for idx, (_, row) in enumerate(df.iterrows()):

@@ -417,7 +417,12 @@ class AITravelAssistantService:
         catalog_row = None
 
         # Check real TravelAI catalog names inside current message
-        if not detected_name and self.ml_service is not None and not self.ml_service.dest_df.empty:
+        if (
+            not detected_name
+            and self.ml_service is not None
+            and self.ml_service.dest_df is not None
+            and not self.ml_service.dest_df.empty
+        ):
             all_names = sorted(
                 [str(x) for x in self.ml_service.dest_df["destination"].dropna().unique()],
                 key=len,
@@ -454,7 +459,12 @@ class AITravelAssistantService:
                         detected_name = cand.title()
                         break
 
-        if detected_name and self.ml_service is not None and not self.ml_service.dest_df.empty:
+        if (
+            detected_name
+            and self.ml_service is not None
+            and self.ml_service.dest_df is not None
+            and not self.ml_service.dest_df.empty
+        ):
             matches = self.ml_service.dest_df[
                 self.ml_service.dest_df["destination"].str.lower() == detected_name.lower()
             ]
@@ -680,7 +690,15 @@ class AITravelAssistantService:
             context = None
 
         if context:
-            yield f"event: context\ndata: {json.dumps({'context': context}, default=str)}\n\n"
+            def _sanitize_json(obj):
+                if isinstance(obj, float):
+                    return obj if math.isfinite(obj) else None
+                if isinstance(obj, dict):
+                    return {k: _sanitize_json(v) for k, v in obj.items()}
+                if isinstance(obj, list):
+                    return [_sanitize_json(x) for x in obj]
+                return obj
+            yield f"event: context\ndata: {json.dumps({'context': _sanitize_json(context)}, default=str, allow_nan=False)}\n\n"
 
         live_block = ""
         if context:
@@ -786,8 +804,12 @@ class AITravelAssistantService:
             if yielded_any:
                 yield f"event: done\ndata: {json.dumps({'provider': self.provider, 'model': self.model})}\n\n"
                 return
-        except Exception:
-            pass
+        except Exception as exc:
+            import logging
+            logging.getLogger("voyageai.ai").exception("Streaming LLM failed: %s", exc)
+            if yielded_any:
+                yield f"event: error\ndata: {json.dumps({'detail': 'The reply was interrupted before finishing. Please try sending again.'})}\n\n"
+                return
 
         if context and not yielded_any:
             fallback = self._build_live_fallback_reply(context)
@@ -1018,7 +1040,7 @@ class AITravelAssistantService:
             "university", "institute", "playground", "play ground", "children park",
             "colony", "ward ", "sector ", "police", "post office", "petrol", "diesel",
             "gas station", "water tank", "marriage hall", "kalyana mandapam",
-            "community hall", "dharamshala", "lodge", "hostel", "guest house",
+            "community hall", "dharamshala lodge", "dharamshala guest", "yatri niwas", "lodge", "hostel", "guest house",
             "ticket counter", "booking office", "queue complex", "bus stop", "bus stand",
             "depot", "auto stand", "taxi stand", "junction", "roundabout", "flyover",
             "toll plaza", "railway", "metro station", "substation", "godown", "warehouse",
@@ -1046,7 +1068,7 @@ class AITravelAssistantService:
                 low in seen
                 or low in generic_names
                 or any(nw in low for nw in noise_words)
-                or re.search(r"\bgate\s*\d+\b|\bblock\s*[a-z0-9]+\b|\bphase\s*\d+\b", low)
+                or re.search(r"\bgate\s*\d+\b|\bblock\s+[a-z0-9]+\b|\bphase\s+\d+\b", low)
             ):
                 continue
             seen.add(low)
@@ -1222,7 +1244,12 @@ class AITravelAssistantService:
                             if w_lat is None or w_lon is None:
                                 continue
                             is_t = any(k in desc_low for k in ("temple", "shrine", "gurdwara", "church", "mosque", "cathedral", "monastery"))
-                            chosen_list.insert(0, {
+                            if any(
+                                haversine_km(float(w_lat), float(w_lon), prev["latitude"], prev["longitude"]) < 0.2
+                                for prev in chosen_list
+                            ):
+                                continue
+                            chosen_list.append({
                                 "name": title,
                                 "address": desc,
                                 "category": "Temple / Shrine" if is_t else "Landmark",
@@ -1252,8 +1279,10 @@ class AITravelAssistantService:
             return None
 
         cache_key = f"{low_place}|{clean_city.lower()}"
-        if cache_key in self._photo_cache:
-            return self._photo_cache[cache_key]
+        with self._cache_lock:
+            if cache_key in self._photo_cache:
+                self._photo_cache.move_to_end(cache_key)
+                return self._photo_cache[cache_key]
 
         query_text = clean_place if clean_city.lower() in low_place else f"{clean_place} {clean_city}".strip()
         found: Optional[str] = None
@@ -1327,8 +1356,10 @@ class AITravelAssistantService:
             return None
 
         cache_key = f"{low}|{clean_city.lower()}"
-        if cache_key in self._wiki_cache:
-            return self._wiki_cache[cache_key]
+        with self._cache_lock:
+            if cache_key in self._wiki_cache:
+                self._wiki_cache.move_to_end(cache_key)
+                return self._wiki_cache[cache_key]
 
         result: Optional[dict] = None
         candidates = [clean]
@@ -1483,12 +1514,17 @@ class AITravelAssistantService:
         return [z for z in zones if z]
 
     def _optimize_day_order(self, items: List[dict], is_first_day: bool, is_last_day: bool) -> List[dict]:
-        """Reorders movable stops within a day to minimize total travel distance while keeping time slots sequential."""
+        """Reorders stops only when none carry strict time-of-day anchors, preserving slot costs."""
         if len(items) < 3 or len(items) > 5:
             return items
         if any(it.get("latitude") is None or it.get("longitude") is None for it in items):
             return items
 
+        # Avoid scrambling time-anchored stops (e.g., Sunset/Evening/Aarti/Dinner/Lunch/Sunrise/Breakfast)
+        anchor_re = re.compile(
+            r"\b(arrive|depart|check[\s-]?out|sunrise|breakfast|lunch|midday|sunset|aarti|dinner|evening|night\s+market|morning)\b",
+            re.IGNORECASE,
+        )
         pin_first = is_first_day and "arrive" in (items[0].get("activityTitle") or "").lower()
         pin_last = is_last_day and any(
             k in (items[-1].get("activityTitle") or "").lower() for k in ("depart", "check out", "check-out")
@@ -1498,8 +1534,11 @@ class AITravelAssistantService:
         movable = items[start_idx:end_idx]
         if len(movable) < 2:
             return items
+        if any(anchor_re.search((it.get("activityTitle") or "")) for it in movable):
+            return items
 
         original_slots = [it.get("timeSlot") for it in items]
+        original_costs = [it.get("estimatedCost") for it in items]
         best_order = movable
         best_dist = float("inf")
         prefix = items[:start_idx]
@@ -1522,6 +1561,8 @@ class AITravelAssistantService:
         for i, it in enumerate(reordered):
             if original_slots[i]:
                 it["timeSlot"] = original_slots[i]
+            if original_costs[i] is not None:
+                it["estimatedCost"] = original_costs[i]
         return reordered
 
     async def _fetch_real_hotels(self, lat: float, lon: float, limit: int = 6) -> List[dict]:
@@ -2111,8 +2152,18 @@ class AITravelAssistantService:
                         })
                 if d_items:
                     geo_days.append({"day": day_num, "items": d_items})
-            if len(geo_days) == req.duration_days:
-                days = geo_days
+            if geo_days:
+                # Merge real Geoapify places onto available days instead of discarding them on smaller towns
+                geo_by_day = {gd["day"]: gd["items"] for gd in geo_days}
+                days = [
+                    {
+                        "day": td["day"],
+                        "items": geo_by_day[td["day"]] + td["items"][len(geo_by_day[td["day"]]):]
+                        if td["day"] in geo_by_day
+                        else td["items"],
+                    }
+                    for td in days
+                ]
                 places_source = "geoapify_places"
 
         # 6. Ask configured LLM to arrange verified real Geoapify places into an optimal day-by-day plan (+ brief)
@@ -2213,10 +2264,11 @@ class AITravelAssistantService:
                             continue
                         kept_items = raw_items[:4]
                         clean_items = []
+                        default_slots = ["Morning", "Afternoon", "Evening", "Night"]
                         for idx, it in enumerate(kept_items):
                             if not isinstance(it, dict):
                                 continue
-                            slot = str(it.get("timeSlot") or ["Morning", "Afternoon", "Evening"][min(idx, 2)]).strip()[:40]
+                            slot = str(it.get("timeSlot") or default_slots[min(idx, 3)]).strip()[:40]
                             title = str(it.get("activityTitle") or "").strip()[:175]
                             loc = str(it.get("locationName") or dest_name).strip()[:145]
                             desc = str(it.get("activityDescription") or "").strip()[:500]
@@ -2257,7 +2309,7 @@ class AITravelAssistantService:
                                 item_dict["latitude"] = matched_place["latitude"]
                                 item_dict["longitude"] = matched_place["longitude"]
                             clean_items.append(item_dict)
-                        if clean_items:
+                        if clean_items and d_num not in ai_days_by_num:
                             ai_days_by_num[d_num] = clean_items
 
                     if ai_days_by_num:

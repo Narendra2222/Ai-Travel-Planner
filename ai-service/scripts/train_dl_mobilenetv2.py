@@ -108,11 +108,11 @@ def main():
     )
     class_names = train_ds.class_names
     val_ds = tf.keras.utils.image_dataset_from_directory(
-        val_dir, image_size=IMG_SIZE, batch_size=args.batch_size, label_mode="int", shuffle=False
+        val_dir, image_size=IMG_SIZE, batch_size=args.batch_size, label_mode="int", shuffle=False, class_names=class_names
     ) if sum(val_counts.values()) > 0 else None
 
     test_ds = tf.keras.utils.image_dataset_from_directory(
-        test_dir, image_size=IMG_SIZE, batch_size=args.batch_size, label_mode="int", shuffle=False
+        test_dir, image_size=IMG_SIZE, batch_size=args.batch_size, label_mode="int", shuffle=False, class_names=class_names
     ) if sum(test_counts.values()) > 0 else None
 
     AUTOTUNE = tf.data.AUTOTUNE
@@ -147,10 +147,13 @@ def main():
         y_true = np.concatenate([y.numpy() for _, y in test_ds], axis=0)
         y_pred_probs = model.predict(test_ds, verbose=0)
         y_pred = np.argmax(y_pred_probs, axis=1)
-        confusion = confusion_matrix(y_true, y_pred).tolist()
+        confusion = confusion_matrix(y_true, y_pred, labels=list(range(len(class_names)))).tolist()
 
     with open(MODELS_DIR / "dl_class_names.json", "w", encoding="utf-8") as f:
         json.dump(class_names, f, indent=2)
+
+    monitor_key = "val_loss" if "val_loss" in history.history else "loss"
+    best_epoch = int(min(range(len(history.history[monitor_key])), key=lambda i: history.history[monitor_key][i]))
 
     metrics = {
         "trained_at": datetime.now(timezone.utc).isoformat(),
@@ -160,8 +163,8 @@ def main():
         "train_images": int(sum(train_counts.values())),
         "val_images": int(sum(val_counts.values())),
         "test_images": int(sum(test_counts.values())),
-        "final_train_accuracy": round(float(history.history["accuracy"][-1]), 4),
-        "final_val_accuracy": round(float(history.history["val_accuracy"][-1]), 4) if "val_accuracy" in history.history else None,
+        "final_train_accuracy": round(float(history.history["accuracy"][best_epoch]), 4),
+        "final_val_accuracy": round(float(history.history["val_accuracy"][best_epoch]), 4) if "val_accuracy" in history.history else None,
         "test_accuracy": round(float(test_acc), 4) if test_acc is not None else None,
         "test_loss": round(float(test_loss), 4) if test_loss is not None else None,
         "confusion_matrix": confusion,

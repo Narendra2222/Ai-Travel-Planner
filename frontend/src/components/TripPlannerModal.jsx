@@ -28,6 +28,7 @@ import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import {
   buildGoogleMapsPlaceUrl,
+  findRouteLeg,
   formatDistance,
   formatDuration,
 } from '../utils/mapUtils';
@@ -186,12 +187,23 @@ export default function TripPlannerModal({
     setSavedNotice('');
     try {
       const items = plan?.days
-        ? plan.days.flatMap((d) => d.items || [])
+        ? plan.days
+            .flatMap((d) => d.items || [])
+            .slice(0, 100)
+            .map((it) => ({
+              ...it,
+              dayNumber: Number(it.dayNumber) || 1,
+              timeSlot: String(it.timeSlot || 'Stop').trim().slice(0, 40),
+              activityTitle: String(it.activityTitle || 'Visit stop').trim().slice(0, 180),
+              locationName: String(it.locationName || activeDest.name || '').trim().slice(0, 150),
+              activityDescription: String(it.activityDescription || '').trim().slice(0, 1000),
+              estimatedCost: Math.max(0, Number(it.estimatedCost) || 0),
+            }))
         : [];
       const { data: savedTrip } = await apiClient.post('/trips', {
-        destinationName: activeDest.name,
-        title: `${days}-Day ${activeDest.name} Trip`,
-        startingLocation: startingCity.trim() || 'Bengaluru',
+        destinationName: String(activeDest.name || '').trim().slice(0, 120),
+        title: `${days}-Day ${activeDest.name} Trip`.slice(0, 160),
+        startingLocation: (startingCity.trim() || 'Bengaluru').slice(0, 120),
         startDate,
         endDate: addDaysISO(startDate, days),
         numTravelers: travelers,
@@ -206,7 +218,7 @@ export default function TripPlannerModal({
                 .join(' · ')
             : '') || `Best season: ${activeDest.bestSeason || 'Flexible'}`
         ).slice(0, 255),
-        notes: plan?.ai_narrative || `Planned via TravelAI Editorial Planner for ${activeDest.name}.`,
+        notes: String(plan?.ai_narrative || `Planned via TravelAI Editorial Planner for ${activeDest.name}.`).slice(0, 2000),
         itineraryItems: items,
       });
       setSavedNotice(`Saved "${savedTrip.title}" to your trips.`);
@@ -540,8 +552,10 @@ export default function TripPlannerModal({
 
                     <ul className="mt-3 space-y-2">
                       {(day.items || []).map((item, idx) => {
-                        const leg = day.route?.legs?.[idx];
                         const isLast = idx === (day.items || []).length - 1;
+                        const leg = !isLast
+                          ? findRouteLeg(day.route?.legs, item, day.items[idx + 1], idx)
+                          : null;
                         return (
                           <li key={idx} className="space-y-1.5">
                             <div

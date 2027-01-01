@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   UploadCloud,
@@ -34,12 +34,19 @@ export default function ImageRecognitionPage() {
   const [prediction, setPrediction] = useState(() => readDraft('photo_prediction', userId, null));
   const [error, setError] = useState('');
 
+  const draftOwnerRef = useRef(userId);
   useEffect(() => {
+    if (draftOwnerRef.current !== userId) {
+      draftOwnerRef.current = userId;
+      setPrediction(readDraft('photo_prediction', userId, null));
+      setFileName(readDraft('photo_filename', userId, ''));
+      return;
+    }
     if (prediction) writeDraft('photo_prediction', userId, prediction);
   }, [prediction, userId]);
 
   useEffect(() => {
-    if (fileName) writeDraft('photo_filename', userId, fileName);
+    if (draftOwnerRef.current === userId && fileName) writeDraft('photo_filename', userId, fileName);
   }, [fileName, userId]);
 
   useEffect(() => {
@@ -121,8 +128,8 @@ export default function ImageRecognitionPage() {
     const q = String(nameOrPlace || '').trim().toLowerCase();
     if (!q || catalog.length === 0) return null;
     return (
-      catalog.find((d) => d.name.toLowerCase() === q) ||
-      catalog.find((d) => q.includes(d.name.toLowerCase())) ||
+      catalog.find((d) => String(d?.name || '').toLowerCase() === q) ||
+      catalog.find((d) => d?.name && q.includes(String(d.name).toLowerCase())) ||
       null
     );
   };

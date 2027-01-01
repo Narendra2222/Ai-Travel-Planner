@@ -38,7 +38,7 @@ def clean_destinations(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     missing_before = int(raw_df.isna().sum().sum())
     df = raw_df.copy()
 
-    for col in df.select_dtypes(include="str").columns:
+    for col in df.select_dtypes(include=["object", "string"]).columns:
         df[col] = df[col].astype("string").str.strip()
 
     dupes_removed = int(df.duplicated(subset=["destination", "country"]).sum())
@@ -74,7 +74,7 @@ def clean_trips(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     missing_before = int(raw_df.isna().sum().sum())
     df = raw_df.copy()
 
-    for col in df.select_dtypes(include="str").columns:
+    for col in df.select_dtypes(include=["object", "string"]).columns:
         df[col] = df[col].astype("string").str.strip()
 
     dupes_removed = int(df.duplicated(subset=["trip_id"]).sum())

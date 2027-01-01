@@ -108,7 +108,7 @@ public class AdminController {
                 .build();
         this.healthHttpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(3))
-                .followRedirects(HttpClient.Redirect.NORMAL)
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
         AtomicInteger seq = new AtomicInteger(1);
         this.healthExecutor = Executors.newFixedThreadPool(6, r -> {
@@ -197,6 +197,11 @@ public class AdminController {
             if (aiRes != null && aiRes.has("reply")) {
                 String raw = aiRes.get("reply").asText("").trim();
                 raw = raw.replaceAll("^```json\\s*", "").replaceAll("^```\\s*", "").replaceAll("\\s*```$", "");
+                int startObj = raw.indexOf('{');
+                int endObj = raw.lastIndexOf('}');
+                if (startObj >= 0 && endObj > startObj) {
+                    raw = raw.substring(startObj, endObj + 1);
+                }
                 JsonNode parsed = objectMapper.readTree(raw);
                 String aiCat = parsed.path("category").asText("");
                 if (ALLOWED_CATEGORIES.contains(aiCat)) category = aiCat;
@@ -446,35 +451,74 @@ public class AdminController {
         return Map.of("code", code, "label", label, "severity", severity);
     }
 
+    private boolean isPublicSafeHost(String host) {
+        if (host == null || host.isBlank()) return false;
+        try {
+            InetAddress[] addrs = InetAddress.getAllByName(host);
+            if (addrs.length == 0) return false;
+            for (InetAddress addr : addrs) {
+                if (addr.isAnyLocalAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress()
+                        || addr.isSiteLocalAddress() || addr.isMulticastAddress()) {
+                    return false;
+                }
+                byte[] b = addr.getAddress();
+                // Block IPv4 CGNAT 100.64.0.0/10
+                if (b.length == 4 && (b[0] & 0xFF) == 100 && (b[1] & 0xC0) == 64) {
+                    return false;
+                }
+                // Block IPv6 Unique Local Address fc00::/7
+                if (b.length == 16 && (b[0] & 0xFE) == 0xFC) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
     private int probeImageUrl(String rawUrl) {
         try {
             URI uri = URI.create(rawUrl);
-            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-            String host = uri.getHost();
-            if (!(scheme.equals("https") || scheme.equals("http")) || host == null || host.isBlank()) {
-                return -2;
-            }
-            InetAddress addr = InetAddress.getByName(host);
-            if (addr.isAnyLocalAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress()
-                    || addr.isSiteLocalAddress() || addr.isMulticastAddress()) {
-                return -2;
-            }
-            HttpRequest head = HttpRequest.newBuilder(uri)
-                    .timeout(Duration.ofSeconds(4))
-                    .header("User-Agent", "VoyageAI-HealthCheck/1.0")
-                    .method("HEAD", HttpRequest.BodyPublishers.noBody())
-                    .build();
-            int code = healthHttpClient.send(head, HttpResponse.BodyHandlers.discarding()).statusCode();
-            if (code == 405 || code == 403) {
-                HttpRequest get = HttpRequest.newBuilder(uri)
+            for (int hop = 0; hop < 4; hop++) {
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+                String host = uri.getHost();
+                if (!(scheme.equals("https") || scheme.equals("http")) || !isPublicSafeHost(host)) {
+                    return -2;
+                }
+                HttpRequest head = HttpRequest.newBuilder(uri)
                         .timeout(Duration.ofSeconds(4))
                         .header("User-Agent", "VoyageAI-HealthCheck/1.0")
-                        .header("Range", "bytes=0-0")
-                        .GET()
+                        .method("HEAD", HttpRequest.BodyPublishers.noBody())
                         .build();
-                code = healthHttpClient.send(get, HttpResponse.BodyHandlers.discarding()).statusCode();
+                HttpResponse<Void> resp = healthHttpClient.send(head, HttpResponse.BodyHandlers.discarding());
+                int code = resp.statusCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = resp.headers().firstValue("Location").orElse("");
+                    if (loc.isBlank()) return code;
+                    uri = uri.resolve(loc);
+                    continue;
+                }
+                if (code == 405 || code == 403) {
+                    HttpRequest get = HttpRequest.newBuilder(uri)
+                            .timeout(Duration.ofSeconds(4))
+                            .header("User-Agent", "VoyageAI-HealthCheck/1.0")
+                            .header("Range", "bytes=0-0")
+                            .GET()
+                            .build();
+                    HttpResponse<Void> getResp = healthHttpClient.send(get, HttpResponse.BodyHandlers.discarding());
+                    int getCode = getResp.statusCode();
+                    if (getCode == 301 || getCode == 302 || getCode == 303 || getCode == 307 || getCode == 308) {
+                        String loc = getResp.headers().firstValue("Location").orElse("");
+                        if (loc.isBlank()) return getCode;
+                        uri = uri.resolve(loc);
+                        continue;
+                    }
+                    return getCode;
+                }
+                return code;
             }
-            return code;
+            return 0;
         } catch (Exception ex) {
             return 0;
         }
@@ -581,13 +625,33 @@ public class AdminController {
 
     private String sanitizeManualImageUrl(String raw) {
         if (raw == null || raw.isBlank()) return null;
-        String trimmed = raw.trim();
-        if (trimmed.contains("utm_")) {
-            trimmed = trimmed.replaceAll("([?&])utm_[^=&]*=[^&]*&?", "$1")
-                    .replaceAll("[?&]$", "");
-        }
+        String trimmed = stripUtmParams(raw.trim());
         if (!(trimmed.startsWith("https://") || trimmed.startsWith("http://"))) return null;
         return trimmed.length() <= 500 ? trimmed : null;
+    }
+
+    private String stripUtmParams(String url) {
+        if (!url.contains("utm_")) return url;
+        int qIdx = url.indexOf('?');
+        if (qIdx < 0) return url;
+        String base = url.substring(0, qIdx);
+        String queryPart = url.substring(qIdx + 1);
+        String fragment = "";
+        int hashIdx = queryPart.indexOf('#');
+        if (hashIdx >= 0) {
+            fragment = queryPart.substring(hashIdx);
+            queryPart = queryPart.substring(0, hashIdx);
+        }
+        StringBuilder kept = new StringBuilder();
+        for (String pair : queryPart.split("&")) {
+            if (pair.isEmpty()) continue;
+            int eq = pair.indexOf('=');
+            String key = (eq >= 0 ? pair.substring(0, eq) : pair).toLowerCase(Locale.ROOT);
+            if (key.startsWith("utm_")) continue;
+            if (kept.length() > 0) kept.append('&');
+            kept.append(pair);
+        }
+        return kept.length() > 0 ? base + "?" + kept + fragment : base + fragment;
     }
 
     private String clamp(String value, int maxLen) {

@@ -237,16 +237,37 @@ export default function ChatbotPage() {
     typeof window !== 'undefined' &&
     Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
+  // Track active refs so async cloud merges and SSE streams never clobber switched threads
+  const activeThreadIdRef = useRef(activeThreadId);
+  const messagesRef = useRef(messages);
+  const prevUserIdRef = useRef(userId);
+  const streamAbortRef = useRef(null);
+  const chatReqIdRef = useRef(0);
+
+  useEffect(() => {
+    activeThreadIdRef.current = activeThreadId;
+  }, [activeThreadId]);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
   // Reload user-scoped history & merge cloud-synced threads (phone <-> laptop)
   useEffect(() => {
+    const userChanged = prevUserIdRef.current !== userId;
+    prevUserIdRef.current = userId;
     const loaded = loadThreads(userId);
     setThreads(loaded);
     setError('');
-    setInput('');
-    if (!autoParam && loaded.length > 0) {
+    if (userChanged) {
+      streamAbortRef.current?.abort();
+      chatReqIdRef.current += 1;
+      setInput('');
+    }
+    if (!autoParam && loaded.length > 0 && (userChanged || !input)) {
       setActiveThreadId(loaded[0].id);
       setMessages(loaded[0].messages || []);
-    } else if (!autoParam) {
+    } else if (!autoParam && userChanged) {
       setActiveThreadId(null);
       setMessages([]);
     }
@@ -257,7 +278,12 @@ export default function ChatbotPage() {
       const merged = mergeThreads(loadThreads(userId), cloud);
       saveThreads(userId, merged);
       setThreads(merged);
-      if (!autoParam && !activeThreadId && merged.length > 0) {
+      if (
+        !autoParam &&
+        !activeThreadIdRef.current &&
+        messagesRef.current.length === 0 &&
+        merged.length > 0
+      ) {
         setActiveThreadId(merged[0].id);
         setMessages(merged[0].messages || []);
       }
@@ -274,6 +300,8 @@ export default function ChatbotPage() {
 
   useEffect(() => {
     return () => {
+      streamAbortRef.current?.abort();
+      chatReqIdRef.current += 1;
       try {
         recogRef.current?.stop();
       } catch {}
@@ -295,6 +323,9 @@ export default function ChatbotPage() {
   };
 
   const handleNewChat = () => {
+    streamAbortRef.current?.abort();
+    chatReqIdRef.current += 1;
+    setSending(false);
     setActiveThreadId(null);
     setMessages([]);
     setInput('');
@@ -303,6 +334,9 @@ export default function ChatbotPage() {
   };
 
   const handleSelectThread = (thread) => {
+    streamAbortRef.current?.abort();
+    chatReqIdRef.current += 1;
+    setSending(false);
     setActiveThreadId(thread.id);
     setMessages(thread.messages || []);
     setError('');
@@ -314,6 +348,9 @@ export default function ChatbotPage() {
     setThreads(next);
     if (userId) deleteThreadFromCloud(threadId);
     if (activeThreadId === threadId) {
+      streamAbortRef.current?.abort();
+      chatReqIdRef.current += 1;
+      setSending(false);
       setActiveThreadId(null);
       setMessages([]);
     }
@@ -345,6 +382,11 @@ export default function ChatbotPage() {
       ? deriveThreadTitle(safeMessage)
       : threads.find((t) => t.id === activeThreadId)?.title || deriveThreadTitle(safeMessage);
 
+    streamAbortRef.current?.abort();
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+    const reqId = ++chatReqIdRef.current;
+
     const withUser = [...currentHistory, { role: 'user', content: safeMessage }];
     setMessages(withUser);
     const currentId = persistMessages(isFresh ? null : activeThreadId, threadTitle, withUser, false);
@@ -374,6 +416,7 @@ export default function ChatbotPage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
+          signal: controller.signal,
         });
         if (res.ok && res.body) {
           const reader = res.body.getReader();
@@ -382,11 +425,13 @@ export default function ChatbotPage() {
           let eventName = '';
 
           // Add placeholder assistant message as soon as stream opens
-          setMessages([...withUser, { role: 'assistant', content: '', context: null }]);
+          if (chatReqIdRef.current === reqId) {
+            setMessages([...withUser, { role: 'assistant', content: '', context: null }]);
+          }
 
           while (true) {
             const { value, done } = await reader.read();
-            if (done) break;
+            if (done || chatReqIdRef.current !== reqId) break;
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split(/\r?\n/);
             buffer = lines.pop() || '';
@@ -398,6 +443,7 @@ export default function ChatbotPage() {
                 if (!raw) continue;
                 try {
                   const data = JSON.parse(raw);
+                  if (chatReqIdRef.current !== reqId) break;
                   if (eventName === 'context' && data.context) {
                     streamedCtx = data.context;
                     setMessages([...withUser, { role: 'assistant', content: streamedText, context: streamedCtx }]);
@@ -415,11 +461,15 @@ export default function ChatbotPage() {
               }
             }
           }
-          if (streamedText.trim().length > 0) streamSucceeded = true;
+          if (streamedText.trim().length > 0 && chatReqIdRef.current === reqId) streamSucceeded = true;
         }
-      } catch {
+      } catch (streamErr) {
+        if (controller.signal.aborted || chatReqIdRef.current !== reqId) return;
         // Gracefully fall back to standard non-streaming endpoint below
+        if (!streamErr) { /* noop */ }
       }
+
+      if (chatReqIdRef.current !== reqId) return;
 
       if (streamSucceeded) {
         const finalMsgs = [
@@ -429,7 +479,11 @@ export default function ChatbotPage() {
         setMessages(finalMsgs);
         persistMessages(currentId, threadTitle, finalMsgs, true);
       } else {
-        const { data } = await aiClient.post('/api/ai/chat', payload, { timeout: 60000 });
+        const { data } = await aiClient.post('/api/ai/chat', payload, {
+          timeout: 60000,
+          signal: controller.signal,
+        });
+        if (chatReqIdRef.current !== reqId) return;
         const withReply = [
           ...withUser,
           { role: 'assistant', content: data.reply, context: data.context || null },
@@ -438,9 +492,10 @@ export default function ChatbotPage() {
         persistMessages(currentId, threadTitle, withReply, true);
       }
     } catch (err) {
+      if (controller.signal.aborted || chatReqIdRef.current !== reqId) return;
       setError(err.message || 'Assistant could not respond right now. Please try again.');
     } finally {
-      setSending(false);
+      if (chatReqIdRef.current === reqId) setSending(false);
     }
   };
 

@@ -252,17 +252,32 @@ export default function DestinationExplorerPage() {
   const [nearbyResult, setNearbyResult] = useState(null);
   const autoNearbyTriggered = useRef(false);
 
-  // Persist user's search query, category filter & worldwide results across tab switches
+  // Persist user's search query, category filter & worldwide results (scoped per account)
+  const draftOwnerRef = useRef(userId);
   useEffect(() => {
+    if (draftOwnerRef.current !== userId) {
+      draftOwnerRef.current = userId;
+      if (!qParam) {
+        setQuery(readDraft('explore_query', userId, ''));
+        setCategory(readDraft('explore_category', userId, 'All'));
+        setWorldResults(readDraft('explore_world_results', userId, []));
+      }
+      return;
+    }
     writeDraft('explore_query', userId, query);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, userId]);
 
   useEffect(() => {
-    writeDraft('explore_category', userId, category);
+    if (draftOwnerRef.current === userId) {
+      writeDraft('explore_category', userId, category);
+    }
   }, [category, userId]);
 
   useEffect(() => {
-    writeDraft('explore_world_results', userId, worldResults);
+    if (draftOwnerRef.current === userId) {
+      writeDraft('explore_world_results', userId, worldResults);
+    }
   }, [worldResults, userId]);
 
   // Close autocomplete dropdown on outside click
@@ -392,7 +407,7 @@ export default function DestinationExplorerPage() {
         .post(
           '/api/nlp/search',
           {
-            query: trimmed,
+            query: trimmed.slice(0, 240),
             top_n: 6,
             category: category && category !== 'All' ? category : null,
             extra_destinations: extraDestinations,
@@ -437,10 +452,20 @@ export default function DestinationExplorerPage() {
       setSavedIds(new Set());
       return;
     }
+    let active = true;
     apiClient
       .get('/saved-destinations')
-      .then(({ data }) => setSavedIds(new Set(data.map((item) => item.destination.id))))
+      .then(({ data }) => {
+        if (!active) return;
+        const ids = Array.isArray(data)
+          ? data.map((item) => item?.destination?.id).filter(Boolean)
+          : [];
+        setSavedIds(new Set(ids));
+      })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [isAuthenticated]);
 
   const fetchNearbyPlaces = useCallback(async (lat, lon, rKm) => {
@@ -568,7 +593,7 @@ export default function DestinationExplorerPage() {
   };
 
   const localNamesLower = useMemo(
-    () => new Set(destinations.map((d) => d.name.toLowerCase())),
+    () => new Set(destinations.map((d) => String(d?.name || '').toLowerCase()).filter(Boolean)),
     [destinations]
   );
 
@@ -590,8 +615,8 @@ export default function DestinationExplorerPage() {
       )
       .slice(0, 4)
       .forEach((d) => {
-        const key = d.name.toLowerCase();
-        if (seen.has(key)) return;
+        const key = String(d?.name || '').toLowerCase();
+        if (!key || seen.has(key)) return;
         seen.add(key);
         list.push({
           key: `local-${d.id}`,
@@ -749,6 +774,7 @@ export default function DestinationExplorerPage() {
                   setActiveIdx(-1);
                 }}
                 placeholder="Search any city or place worldwide..."
+                maxLength={240}
                 aria-label="Search destinations"
                 aria-expanded={showDropdown}
                 aria-autocomplete="list"

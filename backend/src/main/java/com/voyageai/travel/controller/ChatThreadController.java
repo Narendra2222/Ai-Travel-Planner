@@ -102,7 +102,7 @@ public class ChatThreadController {
             @Valid @RequestBody UpsertThreadRequest req
     ) {
         if (!tableReady) {
-            return ResponseEntity.ok(Map.of("synced", false));
+            return ResponseEntity.status(503).body(Map.of("synced", false, "message", "Cloud chat sync is unavailable."));
         }
         String cleanId = threadId.trim();
         if (cleanId.isEmpty() || cleanId.length() > 80) {
@@ -130,7 +130,7 @@ public class ChatThreadController {
             throw ex;
         } catch (Exception ex) {
             log.warn("Failed to persist chat thread: {}", ex.getMessage());
-            return ResponseEntity.ok(Map.of("synced", false));
+            return ResponseEntity.status(500).body(Map.of("synced", false, "message", "Failed to save chat thread."));
         }
     }
 

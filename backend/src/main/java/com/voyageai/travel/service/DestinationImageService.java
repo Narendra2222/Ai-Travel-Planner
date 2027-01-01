@@ -198,8 +198,27 @@ public class DestinationImageService {
         if (url == null) return null;
         String trimmed = url.trim();
         if (trimmed.contains("utm_")) {
-            trimmed = trimmed.replaceAll("([?&])utm_[^=&]*=[^&]*&?", "$1")
-                    .replaceAll("[?&]$", "");
+            int qIdx = trimmed.indexOf('?');
+            if (qIdx >= 0) {
+                String base = trimmed.substring(0, qIdx);
+                String queryPart = trimmed.substring(qIdx + 1);
+                String fragment = "";
+                int hashIdx = queryPart.indexOf('#');
+                if (hashIdx >= 0) {
+                    fragment = queryPart.substring(hashIdx);
+                    queryPart = queryPart.substring(0, hashIdx);
+                }
+                StringBuilder kept = new StringBuilder();
+                for (String pair : queryPart.split("&")) {
+                    if (pair.isEmpty()) continue;
+                    int eq = pair.indexOf('=');
+                    String key = (eq >= 0 ? pair.substring(0, eq) : pair).toLowerCase(Locale.ROOT);
+                    if (key.startsWith("utm_")) continue;
+                    if (kept.length() > 0) kept.append('&');
+                    kept.append(pair);
+                }
+                trimmed = kept.length() > 0 ? base + "?" + kept + fragment : base + fragment;
+            }
         }
         return trimmed.length() <= 500 ? trimmed : null;
     }

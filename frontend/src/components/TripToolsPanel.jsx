@@ -6,12 +6,14 @@ import { useCurrency } from '../context/CurrencyContext';
 import { buildGoogleMapsPlaceUrl } from '../utils/mapUtils';
 
 function buildDefaultPacking(trip, hasRainRisk) {
-  const days = Math.max(
-    1,
-    trip?.startDate && trip?.endDate
-      ? Math.round((new Date(`${trip.endDate}T00:00:00`) - new Date(`${trip.startDate}T00:00:00`)) / 86400000) + 1
-      : 4
-  );
+  let days = 4;
+  if (trip?.startDate && trip?.endDate) {
+    const diff =
+      (new Date(`${trip.endDate}T00:00:00`) - new Date(`${trip.startDate}T00:00:00`)) / 86400000;
+    if (Number.isFinite(diff) && diff >= 0) {
+      days = Math.max(1, Math.round(diff) + 1);
+    }
+  }
   const items = [
     { id: 'doc-1', text: 'ID proof / Passport & printed bookings', category: 'Essentials', checked: false },
     { id: 'doc-2', text: 'Phone charger, adapter & power bank', category: 'Tech', checked: false },
@@ -264,10 +266,17 @@ export default function TripToolsPanel({ trip, expenses = [], hasRainRisk = fals
                   <button
                     type="button"
                     onClick={() =>
-                      setSplitState((prev) => ({
-                        ...prev,
-                        members: prev.members.filter((_, i) => i !== idx),
-                      }))
+                      setSplitState((prev) => {
+                        const removed = prev.members[idx];
+                        const nextPayers = { ...prev.payers };
+                        Object.keys(nextPayers).forEach((expId) => {
+                          if (nextPayers[expId] === removed) delete nextPayers[expId];
+                        });
+                        return {
+                          members: prev.members.filter((_, i) => i !== idx),
+                          payers: nextPayers,
+                        };
+                      })
                     }
                     className="ml-0.5 text-[#0D5C54]/70 hover:text-rose-600"
                     aria-label={`Remove ${m}`}

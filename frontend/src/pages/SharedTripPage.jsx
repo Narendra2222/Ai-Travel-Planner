@@ -9,6 +9,7 @@ import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsPlaceUrl,
   fetchRoadRoute,
+  findRouteLeg,
   formatDistance,
   formatDuration,
 } from '../utils/mapUtils';
@@ -229,8 +230,19 @@ export default function SharedTripPage() {
                 <ul className="space-y-2">
                   {stops.map((s, idx) => {
                     const rStop = resolvedList[idx];
-                    const leg = activeRoute?.legs?.[idx];
                     const isLast = idx === stops.length - 1;
+                    const leg = !isLast
+                      ? findRouteLeg(
+                          activeRoute?.legs,
+                          { ...s, latitude: rStop?.latitude ?? s.latitude, longitude: rStop?.longitude ?? s.longitude },
+                          {
+                            ...stops[idx + 1],
+                            latitude: resolvedList[idx + 1]?.latitude ?? stops[idx + 1]?.latitude,
+                            longitude: resolvedList[idx + 1]?.longitude ?? stops[idx + 1]?.longitude,
+                          },
+                          idx
+                        )
+                      : null;
                     const isSelected = selectedStopIdx === idx;
                     return (
                     <li key={s.id || idx} className="space-y-1.5">

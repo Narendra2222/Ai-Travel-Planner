@@ -121,20 +121,29 @@ export default function MapsWeatherPage() {
   const [roadRoute, setRoadRoute] = useState(null);
   const [loadingRoad, setLoadingRoad] = useState(false);
 
+  const draftOwnerRef = useRef(userId);
   useEffect(() => {
+    if (draftOwnerRef.current !== userId) {
+      draftOwnerRef.current = userId;
+      setCategoryFilter(readDraft('map_category', userId, 'All'));
+      setSelected(readDraft('map_selected', userId, null));
+      setWorldQuery(readDraft('map_world_query', userId, ''));
+      setWorldResults(readDraft('map_world_results', userId, []));
+      return;
+    }
     writeDraft('map_category', userId, categoryFilter);
   }, [categoryFilter, userId]);
 
   useEffect(() => {
-    if (selected) writeDraft('map_selected', userId, selected);
+    if (draftOwnerRef.current === userId && selected) writeDraft('map_selected', userId, selected);
   }, [selected, userId]);
 
   useEffect(() => {
-    writeDraft('map_world_query', userId, worldQuery);
+    if (draftOwnerRef.current === userId) writeDraft('map_world_query', userId, worldQuery);
   }, [worldQuery, userId]);
 
   useEffect(() => {
-    writeDraft('map_world_results', userId, worldResults);
+    if (draftOwnerRef.current === userId) writeDraft('map_world_results', userId, worldResults);
   }, [worldResults, userId]);
 
   useEffect(() => {

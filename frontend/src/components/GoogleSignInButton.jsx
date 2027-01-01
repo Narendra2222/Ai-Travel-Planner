@@ -13,7 +13,10 @@ function fetchAuthConfig() {
         cachedConfig = data;
         return data;
       })
-      .catch(() => ({ googleEnabled: false, googleClientId: null, passwordResetEmailEnabled: false }));
+      .catch(() => {
+        configPromise = null;
+        return { googleEnabled: false, googleClientId: null, passwordResetEmailEnabled: false };
+      });
   }
   return configPromise;
 }

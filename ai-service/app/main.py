@@ -101,10 +101,17 @@ async def rate_limit_middleware(request: Request, call_next):
         ip = _client_ip(request)
         key = (ip, path)
         with _rate_lock:
-            if len(_rate_buckets) > _MAX_RATE_KEYS:
+            if len(_rate_buckets) >= _MAX_RATE_KEYS:
                 stale = [k for k, dq in _rate_buckets.items() if not dq or now - dq[-1] > _RATE_WINDOW_S]
                 for k in stale:
                     del _rate_buckets[k]
+                if len(_rate_buckets) >= _MAX_RATE_KEYS:
+                    oldest_keys = sorted(
+                        _rate_buckets.keys(),
+                        key=lambda k: _rate_buckets[k][-1] if _rate_buckets[k] else 0.0,
+                    )[: max(1, len(_rate_buckets) - _MAX_RATE_KEYS + 1)]
+                    for k in oldest_keys:
+                        del _rate_buckets[k]
             dq = _rate_buckets.setdefault(key, deque())
             while dq and now - dq[0] > _RATE_WINDOW_S:
                 dq.popleft()
@@ -160,10 +167,11 @@ def get_chart_image(chart_name: str):
 @app.post("/api/analytics/refresh")
 def refresh_analytics(request: Request):
     internal_key = os.getenv("INTERNAL_API_KEY", "").strip()
-    if internal_key:
-        provided = request.headers.get("x-internal-key", "")
-        if not hmac.compare_digest(provided, internal_key):
-            raise HTTPException(status_code=403, detail="Forbidden.")
+    if not internal_key:
+        raise HTTPException(status_code=403, detail="Analytics refresh requires INTERNAL_API_KEY.")
+    provided = request.headers.get("x-internal-key", "")
+    if not hmac.compare_digest(provided, internal_key):
+        raise HTTPException(status_code=403, detail="Forbidden.")
     import run_eda
     if not _analytics_lock.acquire(blocking=False):
         raise HTTPException(status_code=429, detail="Analytics refresh is already running. Please try again shortly.")
@@ -235,6 +243,7 @@ async def ai_chat(req: ChatRequest):
     try:
         return await ai_service.chat(req)
     except Exception:
+        logger.exception("AI chat failed")
         raise HTTPException(
             status_code=502,
             detail="The AI assistant is temporarily busy right now. Please try again in a few seconds.",

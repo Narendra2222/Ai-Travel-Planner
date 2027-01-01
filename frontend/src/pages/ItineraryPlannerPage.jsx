@@ -30,6 +30,7 @@ import { addDaysISO, isValidCoord, toLocalISO } from '../utils/dateUtils';
 import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsPlaceUrl,
+  findRouteLeg,
   formatDistance,
   formatDuration,
   haversineKm as mapHaversineKm,
@@ -511,7 +512,7 @@ export default function ItineraryPlannerPage() {
     duration_days: 4,
     region_preference: 'BOTH',
     interests: ['Heritage'],
-    start_date: new Date().toISOString().slice(0, 10),
+    start_date: toLocalISO(),
   };
 
   const initialTravelers = 2;
@@ -560,14 +561,14 @@ export default function ItineraryPlannerPage() {
       const { data } = await aiClient.post(
         '/api/nlp/parse-trip',
         {
-          text: trimmed,
-          catalog_names: catalog.map((d) => d.name).filter(Boolean),
+          text: trimmed.slice(0, 400),
+          catalog_names: catalog.map((d) => d?.name).filter(Boolean).slice(0, 200),
         },
         { timeout: 10000 }
       );
       setForm((prev) => {
         const hit = data.destination
-          ? catalog.find((d) => d.name.toLowerCase() === data.destination.toLowerCase())
+          ? catalog.find((d) => String(d?.name || '').toLowerCase() === data.destination.toLowerCase())
           : null;
         const nextDays = data.duration_days || (hit ? Math.min(14, Number(hit.idealDurationDays) || prev.duration_days) : prev.duration_days);
         const nextTravelers = data.num_travelers || prev.num_travelers;
@@ -622,7 +623,7 @@ export default function ItineraryPlannerPage() {
       return;
     }
     const match = catalog.find(
-      (d) => d.name.toLowerCase() === plan.destination.toLowerCase()
+      (d) => String(d?.name || '').toLowerCase() === String(plan.destination || '').toLowerCase()
     );
     if (!match) {
       setHotels([]);
@@ -642,13 +643,24 @@ export default function ItineraryPlannerPage() {
     };
   }, [plan, catalog]);
 
-  // Persist user's entered form & generated plan across tab switches / refreshes
+  // Track which user owns the currently loaded draft so switching accounts never overwrites drafts
+  const draftOwnerRef = useRef(userId);
   useEffect(() => {
+    if (draftOwnerRef.current !== userId) {
+      draftOwnerRef.current = userId;
+      if (!hasRouteParams) {
+        const savedForm = readDraft('itinerary_form', userId, null);
+        setForm(savedForm ? { ...defaultForm, ...savedForm } : defaultForm);
+        setPlan(readDraft('itinerary_plan', userId, null));
+      }
+      return;
+    }
     writeDraft('itinerary_form', userId, form);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, userId]);
 
   useEffect(() => {
-    if (plan) {
+    if (draftOwnerRef.current === userId && plan) {
       writeDraft('itinerary_plan', userId, plan);
     }
   }, [plan, userId]);
@@ -657,15 +669,17 @@ export default function ItineraryPlannerPage() {
   useEffect(() => {
     if (!hasRouteParams) return;
     const nextDays = daysParam > 0 ? Math.min(14, daysParam) : 4;
+    const nextTravelers = 2;
     const nextBudget =
-      costParam > 0 ? Math.round((costParam * nextDays * 2) / 100) * 100 : 45000;
+      costParam > 0 ? Math.round((costParam * nextDays * nextTravelers) / 100) * 100 : 45000;
     const nextDate = seasonParam
       ? getBestSeasonStartDate(seasonParam)
-      : new Date().toISOString().slice(0, 10);
+      : toLocalISO();
 
     setForm((prev) => ({
       ...prev,
       destination: destParam,
+      num_travelers: nextTravelers,
       duration_days: daysParam > 0 ? nextDays : prev.duration_days,
       budget_inr: costParam > 0 ? nextBudget : prev.budget_inr,
       start_date: seasonParam ? nextDate : prev.start_date,
@@ -715,15 +729,18 @@ export default function ItineraryPlannerPage() {
   useEffect(() => {
     if (autoParam && !autoRan.current) {
       autoRan.current = true;
+      const freshTravelers = 2;
       const freshDays = daysParam > 0 ? Math.min(14, daysParam) : Number(form.duration_days) || 4;
       const freshBudget =
-        costParam > 0 ? Math.round((costParam * freshDays * 2) / 100) * 100 : Number(form.budget_inr) || 45000;
+        costParam > 0
+          ? Math.round((costParam * freshDays * freshTravelers) / 100) * 100
+          : Number(form.budget_inr) || 45000;
       const freshInterests = catParam && INTERESTS.includes(catParam) ? [catParam] : form.interests;
       runGenerate({
         starting_location: form.starting_location,
         destination: destParam.trim() || null,
         budget_inr: freshBudget,
-        num_travelers: Number(form.num_travelers) || 2,
+        num_travelers: freshTravelers,
         duration_days: freshDays,
         region_preference: 'BOTH',
         interests: freshInterests,
@@ -759,7 +776,8 @@ export default function ItineraryPlannerPage() {
 
   const catalogMatch = useMemo(() => {
     if (!plan?.destination || !catalog.length) return null;
-    return catalog.find((d) => d.name?.toLowerCase() === plan.destination.toLowerCase()) || null;
+    const target = String(plan.destination || '').toLowerCase();
+    return catalog.find((d) => String(d?.name || '').toLowerCase() === target) || null;
   }, [plan?.destination, catalog]);
 
   const costBreakdown = useMemo(
@@ -780,18 +798,29 @@ export default function ItineraryPlannerPage() {
     setError('');
     setSavedMsg('');
     try {
-      const items = normalizedDays.flatMap((d) => d.items);
+      const items = normalizedDays
+        .flatMap((d) => d.items || [])
+        .slice(0, 100)
+        .map((it) => ({
+          ...it,
+          dayNumber: Number(it.dayNumber) || 1,
+          timeSlot: String(it.timeSlot || 'Stop').trim().slice(0, 40),
+          activityTitle: String(it.activityTitle || 'Visit stop').trim().slice(0, 180),
+          locationName: String(it.locationName || plan.destination || '').trim().slice(0, 150),
+          activityDescription: String(it.activityDescription || '').trim().slice(0, 1000),
+          estimatedCost: Math.max(0, Number(it.estimatedCost) || 0),
+        }));
       const { data: savedTrip } = await apiClient.post('/trips', {
-        destinationName: plan.destination,
-        title: `${plan.duration_days || form.duration_days}-Day ${plan.destination} Trip`,
-        startingLocation: form.starting_location,
+        destinationName: String(plan.destination || '').trim().slice(0, 120),
+        title: `${plan.duration_days || form.duration_days}-Day ${plan.destination} Trip`.slice(0, 160),
+        startingLocation: String(form.starting_location || 'Bengaluru').trim().slice(0, 120),
         startDate: form.start_date,
         endDate: addDaysISO(form.start_date, Number(form.duration_days)),
         numTravelers: Number(form.num_travelers),
         plannedBudget: Number(form.budget_inr),
         transportMode: 'FLIGHT',
-        weatherSummary: weatherText || 'Weather unavailable at generation time',
-        notes: plan.ai_narrative || `Planned with TravelAI for ${plan.destination}`,
+        weatherSummary: (weatherText || 'Weather unavailable at generation time').slice(0, 255),
+        notes: String(plan.ai_narrative || `Planned with TravelAI for ${plan.destination}`).slice(0, 2000),
         itineraryItems: items,
       });
       setSavedMsg(`Trip to ${plan.destination} saved! Opening trip details...`);
@@ -839,6 +868,7 @@ export default function ItineraryPlannerPage() {
               <Sparkles className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#0D5C54]" />
               <input
                 type="text"
+                maxLength={400}
                 value={nlPrompt}
                 onChange={(e) => setNlPrompt(e.target.value)}
                 onKeyDown={(e) => {
@@ -901,7 +931,7 @@ export default function ItineraryPlannerPage() {
               value={form.destination}
               onChange={(e) => {
                 const val = e.target.value;
-                const hit = catalog.find((d) => d.name.toLowerCase() === val.trim().toLowerCase());
+                const hit = catalog.find((d) => String(d?.name || '').toLowerCase() === val.trim().toLowerCase());
                 if (hit) {
                   const days = Math.min(14, Number(hit.idealDurationDays) || 4);
                   const budget =
@@ -1019,14 +1049,16 @@ export default function ItineraryPlannerPage() {
           {/* Destination Header Banner Card */}
           <div className="min-w-0 overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-card">
             <div className="relative min-h-[250px] w-full overflow-hidden rounded-t-3xl bg-[#0B3A36] sm:h-60 sm:min-h-0">
-              <PlaceImage
-                src={catalogMatch?.imageUrl}
-                name={plan.destination}
-                country={plan.country || ''}
-                aspectClass="h-full w-full"
-                loading="eager"
-                compact
-              />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <PlaceImage
+                  src={catalogMatch?.imageUrl}
+                  name={plan.destination}
+                  country={plan.country || ''}
+                  aspectClass="h-full w-full"
+                  loading="eager"
+                  compact
+                />
+              </div>
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/35 to-[#0F172A]/10"
@@ -1422,8 +1454,8 @@ export default function ItineraryPlannerPage() {
                 {/* Stops with Clickable Exact Distance & Vertical Route Connectors */}
                 <ol className="relative mt-4 min-w-0 sm:mt-5">
                   {d.items.map((item, i) => {
-                    const leg = activeRoute?.legs?.[i];
                     const isLast = i === d.items.length - 1;
+                    const leg = !isLast ? findRouteLeg(activeRoute?.legs, item, d.items[i + 1], i) : null;
                     const isSelected = selectedStopIdx === i;
                     const isLegSelected = selectedLegIdx === i;
                     return (

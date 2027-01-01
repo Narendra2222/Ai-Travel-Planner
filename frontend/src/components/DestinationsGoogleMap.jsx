@@ -159,7 +159,7 @@ export default function DestinationsGoogleMap({
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <FitAllDestBounds pins={pins} selectedPin={selectedKey ? selected : null} />
+            <FitAllDestBounds pins={pins} selectedPin={pins.find((p) => p.key === selectedKey) || null} />
             {pins.map((p) => {
               const isActive = selected?.key === p.key;
               const color = p.isWorld ? '#0D5C54' : CAT_COLORS[p.category] || '#0F172A';

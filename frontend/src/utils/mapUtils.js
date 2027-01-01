@@ -175,3 +175,42 @@ export async function fetchRoadRoute({ city = '', country = '', originCity = '',
 export function midpointCoord(lat1, lon1, lat2, lon2) {
   return [(Number(lat1) + Number(lat2)) / 2, (Number(lon1) + Number(lon2)) / 2];
 }
+
+/**
+ * Matches a leg in route.legs against two consecutive itinerary stops by name/coordinates
+ * so stops missing coordinates never shift distance badges onto the wrong pair.
+ */
+export function findRouteLeg(legs, fromItem, toItem, fallbackIndex = -1) {
+  if (!Array.isArray(legs) || legs.length === 0 || !fromItem || !toItem) return null;
+  const fromNames = [fromItem.locationName, fromItem.activityTitle, fromItem.name]
+    .map((x) => String(x || '').trim().toLowerCase())
+    .filter(Boolean);
+  const toNames = [toItem.locationName, toItem.activityTitle, toItem.name]
+    .map((x) => String(x || '').trim().toLowerCase())
+    .filter(Boolean);
+  const match = legs.find((leg) => {
+    if (!leg) return false;
+    const lf = String(leg.from || '').trim().toLowerCase();
+    const lt = String(leg.to || '').trim().toLowerCase();
+    return fromNames.some((n) => n === lf) && toNames.some((n) => n === lt);
+  });
+  if (match) return match;
+  // Coordinate fallback if exact labels differed slightly
+  if (isValidCoord(fromItem.latitude, fromItem.longitude) && isValidCoord(toItem.latitude, toItem.longitude)) {
+    const fLat = Number(fromItem.latitude);
+    const fLon = Number(fromItem.longitude);
+    const tLat = Number(toItem.latitude);
+    const tLon = Number(toItem.longitude);
+    const cMatch = legs.find((leg) => {
+      if (!leg || !isValidCoord(leg.from_lat, leg.from_lon) || !isValidCoord(leg.to_lat, leg.to_lon)) return false;
+      return (
+        Math.abs(Number(leg.from_lat) - fLat) < 0.002 &&
+        Math.abs(Number(leg.from_lon) - fLon) < 0.002 &&
+        Math.abs(Number(leg.to_lat) - tLat) < 0.002 &&
+        Math.abs(Number(leg.to_lon) - tLon) < 0.002
+      );
+    });
+    if (cMatch) return cMatch;
+  }
+  return fallbackIndex >= 0 && legs.length > fallbackIndex ? legs[fallbackIndex] : null;
+}

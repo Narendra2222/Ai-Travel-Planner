@@ -166,6 +166,7 @@ STOP_WORDS_CITY = {
     "shopping", "nightlife", "flight", "train", "bus", "car", "road", "tomorrow", "today",
     "next", "this", "some", "any", "nice", "quiet", "romantic", "relaxing", "fun", "explore",
     "visit", "india", "stay", "eat", "go", "see", "please", "want", "need", "like", "with",
+    "in", "at", "to", "on", "by", "and", "or", "the", "of", "a", "an", "for", "from",
 }
 
 
@@ -176,8 +177,8 @@ class SearchDestinationItem(BaseModel):
     category: Optional[str] = ""
     description: Optional[str] = ""
     bestSeason: Optional[str] = ""
-    avgDailyCost: Optional[float] = None
-    rating: Optional[float] = None
+    avgDailyCost: Optional[float] = Field(default=None, allow_inf_nan=False)
+    rating: Optional[float] = Field(default=None, allow_inf_nan=False)
 
 
 class SemanticSearchRequest(BaseModel):
@@ -215,7 +216,24 @@ class NLPService:
         self.char_vec: Optional[TfidfVectorizer] = None
         self.word_matrix = None
         self.char_matrix = None
+        self._dynamic_index_cache: Dict[str, tuple] = {}
         self._load_and_fit()
+
+    @staticmethod
+    def _safe_float(val, default: float = 0.0) -> float:
+        try:
+            num = float(val)
+            return num if math.isfinite(num) else default
+        except (TypeError, ValueError):
+            return default
+
+    @staticmethod
+    def _safe_int(val, default: int = 0) -> int:
+        try:
+            num = float(val)
+            return int(num) if math.isfinite(num) else default
+        except (TypeError, ValueError):
+            return default
 
     def _load_and_fit(self):
         csv_path = CLUSTERED_CSV if CLUSTERED_CSV.exists() else CLEANED_CSV
@@ -235,11 +253,11 @@ class NLPService:
             cat = str(row.get("category") or "").strip()
             season = str(row.get("best_season") or "").strip()
             cluster_lbl = str(row.get("cluster_label") or "").strip()
-            cost = float(row.get("avg_daily_cost_inr") or 0.0)
-            rating = float(row.get("rating") or 0.0)
-            days = int(row.get("ideal_duration_days") or 3)
-            temp = float(row.get("avg_temp_c") or 24.0)
-            is_dom = int(row.get("is_domestic") or 0)
+            cost = self._safe_float(row.get("avg_daily_cost_inr"), 0.0)
+            rating = self._safe_float(row.get("rating"), 0.0)
+            days = self._safe_int(row.get("ideal_duration_days"), 3)
+            temp = self._safe_float(row.get("avg_temp_c"), 24.0)
+            is_dom = self._safe_int(row.get("is_domestic"), 0)
 
             rec = {
                 "destination": name,
@@ -359,8 +377,8 @@ class NLPService:
         if q_low in name_map:
             return None
 
-        # Whole-query fuzzy match (e.g. "jaipr" -> "Jaipur", "santorini" ok, "kyto" -> "Kyoto")
-        if len(q_clean.split()) <= 3:
+        # Whole-query fuzzy match (skip stop words like "solo" -> "Oslo")
+        if len(q_clean.split()) <= 3 and q_low not in STOP_WORDS_CITY:
             hits = difflib.get_close_matches(q_low, list(name_map.keys()), n=1, cutoff=0.72)
             if hits:
                 return (q_clean, name_map[hits[0]])
@@ -433,20 +451,28 @@ class NLPService:
         if expanded_terms:
             effective_query = f"{effective_query} {' '.join(dict.fromkeys(expanded_terms))}"
 
-        # Fit dynamically only if extra destinations expanded the corpus; otherwise reuse prefit matrix
+        # Fit dynamically only if extra destinations expanded the corpus; cache by catalog key
         if len(docs) == len(self.corpus):
             word_vec, char_vec = self.word_vec, self.char_vec
             word_mat, char_mat = self.word_matrix, self.char_matrix
         else:
-            word_vec = TfidfVectorizer(
-                ngram_range=(1, 2),
-                sublinear_tf=True,
-                stop_words="english",
-                token_pattern=r"(?u)\b[a-zA-Z0-9]{2,}\b",
-            )
-            char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
-            word_mat = word_vec.fit_transform(docs)
-            char_mat = char_vec.fit_transform(docs)
+            cache_sig = "|".join(sorted(r["destination"].lower() for r in records))
+            cached = self._dynamic_index_cache.get(cache_sig)
+            if cached is not None:
+                word_vec, char_vec, word_mat, char_mat = cached
+            else:
+                word_vec = TfidfVectorizer(
+                    ngram_range=(1, 2),
+                    sublinear_tf=True,
+                    stop_words="english",
+                    token_pattern=r"(?u)\b[a-zA-Z0-9]{2,}\b",
+                )
+                char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
+                word_mat = word_vec.fit_transform(docs)
+                char_mat = char_vec.fit_transform(docs)
+                if len(self._dynamic_index_cache) >= 8:
+                    self._dynamic_index_cache.clear()
+                self._dynamic_index_cache[cache_sig] = (word_vec, char_vec, word_mat, char_mat)
 
         q_word = word_vec.transform([effective_query])
         q_char = char_vec.transform([effective_query])
@@ -560,8 +586,10 @@ class NLPService:
                 if any(not (e <= cs or s >= ce) for cs, ce in consumed_spans):
                     continue
                 consumed_spans.append((s, e))
-                # Check negation immediately preceding the phrase (2-word lookback)
-                prefix_words = re.findall(r"[a-z']+", low[:s])[-2:]
+                # Check negation immediately preceding the phrase within the same clause
+                clause_before_p = low[max(0, s - 38) : s]
+                clause_tail_p = re.split(r"[,.;!?]|\bbut\b|\bhowever\b|\balthough\b", clause_before_p)[-1]
+                prefix_words = re.findall(r"[a-z']+", clause_tail_p)[-2:]
                 val = -weight * 0.85 if any(w in NEGATIONS for w in prefix_words) else weight
                 scores.append(val)
                 label_txt = f"{'not ' if val * weight < 0 else ''}{phrase}"
@@ -578,6 +606,9 @@ class NLPService:
             if any(not (e <= cs or s >= ce) for cs, ce in consumed_spans):
                 continue
             w = words[idx]
+            # When "super" modifies an adjacent sentiment word (e.g. "super crowded"), treat it only as an intensifier
+            if w == "super" and idx + 1 < len(words) and (words[idx + 1] in POSITIVE_LEXICON or words[idx + 1] in NEGATIVE_LEXICON):
+                continue
             base = POSITIVE_LEXICON.get(w)
             if base is None:
                 base = NEGATIVE_LEXICON.get(w)
@@ -639,8 +670,8 @@ class NLPService:
         if not scores:
             confidence = 0.45 if star_rating is not None else 0.30
 
-        # Extract per-aspect sentiment per sentence/clause
-        clauses = [c.strip() for c in re.split(r"[.!?;]+|\bbut\b|\bhowever\b|\balthough\b", low) if c.strip()]
+        # Extract per-aspect sentiment per sentence/clause (splitting on commas too so mixed clauses don't cancel out)
+        clauses = [c.strip() for c in re.split(r"[,.;!?]+|\bbut\b|\bhowever\b|\balthough\b", low) if c.strip()]
         aspect_scores: Dict[str, List[float]] = {}
         for clause in clauses:
             c_tokens = set(re.findall(r"[a-z']+", clause))
@@ -650,10 +681,25 @@ class NLPService:
             ]
             if not matched_aspects:
                 continue
-            # Score clause locally
+            # Score clause locally including multi-word phrases
             c_vals = []
-            c_words = re.findall(r"[a-z']+", clause)
-            for i, cw in enumerate(c_words):
+            c_consumed: List[Tuple[int, int]] = []
+            for phrase, weight in multi_items:
+                for pm in re.finditer(rf"\b{re.escape(phrase)}\b", clause):
+                    ps, pe = pm.start(), pm.end()
+                    if any(not (pe <= cs or ps >= ce) for cs, ce in c_consumed):
+                        continue
+                    c_consumed.append((ps, pe))
+                    pw_before = re.findall(r"[a-z']+", clause[:ps])[-2:]
+                    c_vals.append(-weight * 0.85 if any(w in NEGATIONS for w in pw_before) else weight)
+            c_tok_matches = list(re.finditer(r"[a-z']+", clause))
+            c_words = [m.group(0) for m in c_tok_matches]
+            for i, cm in enumerate(c_tok_matches):
+                if any(not (cm.end() <= cs or cm.start() >= ce) for cs, ce in c_consumed):
+                    continue
+                cw = c_words[i]
+                if cw == "super" and i + 1 < len(c_words) and (c_words[i + 1] in POSITIVE_LEXICON or c_words[i + 1] in NEGATIVE_LEXICON):
+                    continue
                 bw = POSITIVE_LEXICON.get(cw)
                 if bw is None:
                     bw = NEGATIVE_LEXICON.get(cw)
@@ -801,7 +847,10 @@ class NLPService:
             low,
         )
         m_fam = re.search(r"\b(?:family|group)\s+of\s+(\d{1,2})\b", low)
-        m_for = re.search(r"\bfor\s+(\d{1,2})\b(?!\s*(?:days?|nights?|k|lakh|inr|rs))", low)
+        m_for = re.search(
+            r"\bfor\s+(\d{1,2})\b(?!\s*(?:[.,]\d|days?|nights?|weeks?|months?|hrs?|hours?|km|k\b|lakhs?|lacs?|l\b|inr|rs))",
+            low,
+        )
         if m_trav:
             num_travelers = max(1, min(20, int(m_trav.group(1))))
         elif m_fam:
@@ -869,7 +918,13 @@ class NLPService:
             for pat in dest_patterns:
                 for m_d in re.finditer(pat, raw, flags=re.IGNORECASE):
                     cand = re.sub(r"\s+", " ", m_d.group(1)).strip()
-                    parts = [w for w in cand.split() if w.lower() not in STOP_WORDS_CITY]
+                    parts = []
+                    for w in cand.split():
+                        if w.lower() in STOP_WORDS_CITY:
+                            if parts:
+                                break
+                            continue
+                        parts.append(w)
                     if not parts:
                         continue
                     cleaned_cand = " ".join(parts)

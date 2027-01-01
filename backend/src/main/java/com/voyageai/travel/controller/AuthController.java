@@ -24,6 +24,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AuthController {
 
     private static final int RESET_RATE_LIMIT = 8;
+    private static final int LOGIN_RATE_LIMIT = 20;
+    private static final int REGISTER_RATE_LIMIT = 10;
+    private static final int GOOGLE_RATE_LIMIT = 15;
     private static final long WINDOW_MS = 60_000L;
 
     public record GoogleLoginRequest(@NotBlank String idToken) {}
@@ -46,17 +49,32 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpReq) {
+        if (!allowRequest("reg:" + resolveClientIp(httpReq), REGISTER_RATE_LIMIT)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", "60")
+                    .body(ApiErrorResponse.of(429, "Too Many Requests", "Too many registration attempts. Please wait a minute."));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpReq) {
+        if (!allowRequest("login:" + resolveClientIp(httpReq), LOGIN_RATE_LIMIT)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", "60")
+                    .body(ApiErrorResponse.of(429, "Too Many Requests", "Too many sign-in attempts. Please wait a minute."));
+        }
+        return ResponseEntity.ok(authService.login(request));
     }
 
     @PostMapping("/google")
-    public ResponseEntity<?> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+    public ResponseEntity<?> googleLogin(@Valid @RequestBody GoogleLoginRequest request, HttpServletRequest httpReq) {
+        if (!allowRequest("google:" + resolveClientIp(httpReq), GOOGLE_RATE_LIMIT)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", "60")
+                    .body(ApiErrorResponse.of(429, "Too Many Requests", "Too many sign-in attempts. Please wait a minute."));
+        }
         try {
             return ResponseEntity.ok(authService.loginWithGoogle(request.idToken()));
         } catch (IllegalStateException ex) {
@@ -98,6 +116,10 @@ public class AuthController {
     }
 
     private boolean allowRequest(String key) {
+        return allowRequest(key, RESET_RATE_LIMIT);
+    }
+
+    private boolean allowRequest(String key, int maxHits) {
         long now = System.currentTimeMillis();
         if (rateBuckets.size() > 1000) {
             rateBuckets.entrySet().removeIf(e -> {
@@ -110,7 +132,7 @@ public class AuthController {
         Deque<Long> hits = rateBuckets.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (hits) {
             while (!hits.isEmpty() && now - hits.peekFirst() > WINDOW_MS) hits.pollFirst();
-            if (hits.size() >= RESET_RATE_LIMIT) return false;
+            if (hits.size() >= maxHits) return false;
             hits.addLast(now);
             return true;
         }

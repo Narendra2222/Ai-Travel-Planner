@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Wallet, RotateCcw, Plus, Trash2, Pencil, Save, X, AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -28,7 +28,14 @@ export default function BudgetPlannerPage() {
     return saved ? { ...DEFAULTS, ...saved } : DEFAULTS;
   });
 
+  const draftOwnerRef = useRef(userId);
   useEffect(() => {
+    if (draftOwnerRef.current !== userId) {
+      draftOwnerRef.current = userId;
+      const saved = readDraft('budget_form', userId, null);
+      setForm(saved ? { ...DEFAULTS, ...saved } : DEFAULTS);
+      return;
+    }
     writeDraft('budget_form', userId, form);
   }, [form, userId]);
 

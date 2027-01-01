@@ -54,6 +54,7 @@ import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsPlaceUrl,
   fetchRoadRoute,
+  findRouteLeg,
   formatDistance,
   formatDuration,
 } from '../utils/mapUtils';
@@ -524,6 +525,13 @@ export default function TripDetailPage() {
       activeDay === 'all' ? dayEntries : dayEntries.filter(([d]) => d === Number(activeDay)),
     [activeDay, dayEntries]
   );
+
+  // If the user deletes the last stop on the currently filtered day, fall back to showing all days
+  useEffect(() => {
+    if (activeDay !== 'all' && !dayEntries.some(([d]) => d === Number(activeDay))) {
+      setActiveDay('all');
+    }
+  }, [activeDay, dayEntries]);
 
   const totalExpenses = useMemo(
     () => expenses.reduce((sum, x) => sum + (Number(x.amount) || 0), 0),
@@ -1323,7 +1331,18 @@ export default function TripDetailPage() {
                           const resolvedStop = resolvedList[idx];
                           const stopLat = resolvedStop?.latitude ?? item.latitude;
                           const stopLon = resolvedStop?.longitude ?? item.longitude;
-                          const leg = activeRoute?.legs?.[idx];
+                          const leg = !isLast
+                            ? findRouteLeg(
+                                activeRoute?.legs,
+                                { ...item, latitude: stopLat, longitude: stopLon },
+                                {
+                                  ...items[idx + 1],
+                                  latitude: resolvedList[idx + 1]?.latitude ?? items[idx + 1]?.latitude,
+                                  longitude: resolvedList[idx + 1]?.longitude ?? items[idx + 1]?.longitude,
+                                },
+                                idx
+                              )
+                            : null;
                           const isSelected = selectedStopIdx === idx;
                           const isLegSelected = selectedLegIdx === idx;
                           return (
@@ -1718,7 +1737,7 @@ export default function TripDetailPage() {
             )}
           </section>
 
-          <TripToolsPanel trip={trip} expenses={expenses} hasRainRisk={hasRainRisk} />
+          <TripToolsPanel key={trip.id} trip={trip} expenses={expenses} hasRainRisk={hasRainRisk} />
         </div>
       )}
     </DashboardLayout>

@@ -36,7 +36,7 @@ public class BookingController {
             LocalDate checkInDate,
             LocalDate checkOutDate,
             @NotNull @DecimalMin("0.00") @DecimalMax("999999999.99") @Digits(integer = 10, fraction = 2) BigDecimal amount,
-            @Size(max = 3) String currency,
+            @Pattern(regexp = "^$|^[A-Za-z]{3}$", message = "Currency must be a 3-letter ISO code.") String currency,
             @Size(max = 30) String status
     ) {}
 
@@ -109,6 +109,9 @@ public class BookingController {
             @Valid @RequestBody BookingRequest req
     ) {
         Trip trip = requireOwnedTrip(auth.getName(), tripId);
+        if (req.checkInDate() != null && req.checkOutDate() != null && req.checkOutDate().isBefore(req.checkInDate())) {
+            throw new IllegalArgumentException("Check-out date cannot be before check-in date.");
+        }
         String type = req.bookingType().trim().toUpperCase();
         if (!ALLOWED_TYPES.contains(type)) type = "ACTIVITY";
         String status = req.status() == null ? "CONFIRMED" : req.status().trim().toUpperCase();
@@ -143,6 +146,9 @@ public class BookingController {
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found."));
         if (!b.getTrip().getId().equals(trip.getId())) {
             throw new AccessDeniedException("Booking does not belong to this trip.");
+        }
+        if (req.checkInDate() != null && req.checkOutDate() != null && req.checkOutDate().isBefore(req.checkInDate())) {
+            throw new IllegalArgumentException("Check-out date cannot be before check-in date.");
         }
         String type = req.bookingType().trim().toUpperCase();
         if (!ALLOWED_TYPES.contains(type)) type = "ACTIVITY";

@@ -31,10 +31,18 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
   }, [open, initialTab, destination?.id]);
 
   useEffect(() => {
-    if (!open || !destination?.id) return;
+    if (!open || !destination?.id) {
+      setRestaurants([]);
+      setReviewData({ totalReviews: 0, averageRating: 0, reviews: [] });
+      setSentimentData(null);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError('');
+    setRestaurants([]);
+    setReviewData({ totalReviews: 0, averageRating: 0, reviews: [] });
+    setSentimentData(null);
     Promise.all([
       apiClient.get(`/destinations/${destination.id}/restaurants`).then((r) => r.data).catch(() => []),
       apiClient.get(`/destinations/${destination.id}/reviews`).then((r) => r.data).catch(() => ({ totalReviews: 0, averageRating: 0, reviews: [] })),
@@ -42,7 +50,11 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
       .then(([rests, revs]) => {
         if (!active) return;
         setRestaurants(Array.isArray(rests) ? rests : []);
-        setReviewData(revs || { totalReviews: 0, averageRating: 0, reviews: [] });
+        setReviewData({
+          totalReviews: revs?.totalReviews ?? 0,
+          averageRating: revs?.averageRating ?? 0,
+          reviews: Array.isArray(revs?.reviews) ? revs.reviews : [],
+        });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -60,13 +72,19 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
       return undefined;
     }
     let active = true;
-    const payload = {
-      reviews: reviews.map((rev) => ({
+    const validReviews = reviews
+      .slice(0, 100)
+      .map((rev) => ({
         id: rev.id,
-        text: [rev.title, rev.comment].filter(Boolean).join('. '),
+        text: [rev.title, rev.comment].filter(Boolean).join('. ').trim().slice(0, 2500),
         rating: rev.rating,
-      })),
-    };
+      }))
+      .filter((r) => r.text.length > 0);
+    if (validReviews.length === 0) {
+      setSentimentData(null);
+      return undefined;
+    }
+    const payload = { reviews: validReviews };
     aiClient
       .post('/api/nlp/sentiment', payload, { timeout: 8000 })
       .then(({ data }) => {
@@ -99,7 +117,11 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
         visitedSeason: form.visitedSeason,
       });
       const { data } = await apiClient.get(`/destinations/${destination.id}/reviews`);
-      setReviewData(data);
+      setReviewData({
+        totalReviews: data?.totalReviews ?? 0,
+        averageRating: data?.averageRating ?? 0,
+        reviews: Array.isArray(data?.reviews) ? data.reviews : [],
+      });
       setForm({ rating: 5, title: '', comment: '', visitedSeason: 'Oct-Mar' });
       setSavedMsg('Your review has been saved!');
     } catch (err) {
@@ -114,7 +136,11 @@ export default function DestinationInfoModal({ open, onClose, destination, initi
     try {
       await apiClient.delete(`/destinations/${destination.id}/reviews/${reviewId}`);
       const { data } = await apiClient.get(`/destinations/${destination.id}/reviews`);
-      setReviewData(data);
+      setReviewData({
+        totalReviews: data?.totalReviews ?? 0,
+        averageRating: data?.averageRating ?? 0,
+        reviews: Array.isArray(data?.reviews) ? data.reviews : [],
+      });
     } catch (err) {
       setError(err.message || 'Could not delete review.');
     }
