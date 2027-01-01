@@ -779,7 +779,9 @@ export default function ChatbotPage() {
         <div
           role="menu"
           className={`absolute left-0 z-30 w-64 rounded-2xl border border-[#E8E4DC] bg-white p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.12)] ${
-            placement === 'center' ? 'top-full mt-2' : 'bottom-full mb-2'
+            placement === 'center'
+              ? 'bottom-full mb-2 lg:bottom-auto lg:top-full lg:mb-0 lg:mt-2'
+              : 'bottom-full mb-2'
           }`}
         >
           <button
@@ -1140,17 +1142,41 @@ export default function ChatbotPage() {
           )}
 
           {isEmpty ? (
-            /* Exact ChatGPT-style serene centered empty state in our warm editorial palette */
-            <div className="flex flex-1 flex-col items-center justify-center px-4 pb-16 sm:px-6 sm:pb-24">
-              <div className="w-full max-w-[740px]">
-                <h1 className="mb-7 text-center font-display text-[26px] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[32px]">
+            /* Mobile: heading centered above, pill composer pinned at bottom above MobileBottomNav.
+               Desktop (lg+): serene ChatGPT-style centered empty state with composer under heading. */
+            <div className="flex flex-1 flex-col justify-between px-4 pb-3 pt-4 sm:px-6 lg:justify-center lg:pb-24">
+              <div className="flex flex-1 flex-col items-center justify-center lg:flex-none">
+                <h1 className="mb-4 text-center font-display text-[26px] font-semibold tracking-[-0.025em] text-[#0F172A] sm:text-[32px] lg:mb-7">
                   Where are we heading today?
                 </h1>
 
+                {/* Mobile/tablet quick whisper prompts neatly below heading */}
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-2 text-[13px] text-[#57534E] lg:hidden">
+                  {thinkMode ? (
+                    <span className="inline-flex items-center gap-1.5 text-center text-[#0D5C54]">
+                      <Brain className="h-3.5 w-3.5 shrink-0" />
+                      Deep planning mode on
+                    </span>
+                  ) : (
+                    WHISPER_PROMPTS.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => handleQuickPrompt(item.prompt, item.needsGps)}
+                        className="rounded-full border border-[#E8E4DC] bg-white/80 px-3 py-1 transition hover:border-[#0D5C54]/40 hover:text-[#0D5C54] active:scale-95"
+                      >
+                        {item.label}
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="mx-auto w-full max-w-[740px] shrink-0">
                 {renderComposer('center')}
 
-                {/* Subtle whisper row right under the composer (mirrors reference layout) */}
-                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 px-3 text-[13px] text-[#57534E]">
+                {/* Desktop subtle whisper row right under the centered composer */}
+                <div className="mt-5 hidden flex-wrap items-center gap-x-5 gap-y-2 px-3 text-[13px] text-[#57534E] lg:flex">
                   {thinkMode ? (
                     <span className="inline-flex items-center gap-1.5 text-[#0D5C54]">
                       <Brain className="h-3.5 w-3.5" />
