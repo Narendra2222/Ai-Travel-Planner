@@ -1,5 +1,6 @@
 import asyncio
 from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 import itertools
 import json
 import math
@@ -29,6 +30,122 @@ BAD_PHOTO_URL_RE = re.compile(
     r"politician|chairman|chairperson|trustee|director|mla|ceo)(?![a-z])",
     re.IGNORECASE,
 )
+NON_PLACE_WORDS = {
+    "me", "my", "us", "we", "you", "your", "our", "it", "its", "this", "that", "these", "those",
+    "here", "there", "where", "when", "what", "which", "who", "why", "how",
+    "and", "or", "but", "nor", "the", "for", "with", "without", "within", "must", "try", "trying",
+    "should", "would", "could", "can", "might", "shall", "will", "are", "was", "were", "been",
+    "being", "has", "have", "had", "did", "does", "done", "about", "after", "before", "during",
+    "between", "under", "over", "into", "onto", "upon", "until", "while", "since", "because",
+    "although", "though", "unless", "whether", "once", "twice", "then", "than", "yet", "not",
+    "too", "much", "many", "such", "either", "neither", "really", "actually", "usually",
+    "always", "never", "often", "sometimes", "spicy", "sweet", "tasty", "yummy", "delicious",
+    "fresh", "authentic", "traditional", "regional", "quick", "easy", "fast", "slow", "early",
+    "late", "busy", "crowded", "clean", "open", "closed", "available", "worth", "better", "worse",
+    "different", "similar", "right", "left", "sure", "yes", "non", "pure", "dry", "wet", "hot",
+    "india", "world", "abroad", "overseas", "domestic", "international", "home",
+    "summer", "winter", "monsoon", "spring", "autumn", "fall", "season", "seasons",
+    "budget", "cheap", "luxury", "affordable", "expensive", "free", "mid", "range", "premium",
+    "best", "top", "good", "great", "nice", "famous", "popular", "iconic", "hidden", "quiet",
+    "beach", "beaches", "mountain", "mountains", "hill", "hills", "park", "parks", "lake",
+    "fort", "palace", "temple", "temples", "shrine", "church", "mosque", "cave", "caves",
+    "food", "eat", "dine", "meal", "meals", "lunch", "dinner", "breakfast", "snack", "snacks",
+    "cafe", "cafes", "restaurant", "restaurants", "cuisine", "veg", "vegetarian", "street",
+    "hotel", "hotels", "stay", "stays", "resort", "resorts", "hostel", "hostels", "room", "rooms",
+    "trip", "trips", "tour", "tours", "plan", "plans", "guide", "guides", "itinerary",
+    "day", "days", "week", "weeks", "weekend", "weekends", "month", "months", "year", "years",
+    "morning", "afternoon", "evening", "night", "noon", "today", "tomorrow", "tonight",
+    "travel", "traveling", "travelling", "safety", "safe", "scam", "scams",
+    "pack", "packing", "carry", "bring", "wear", "clothes", "clothing", "shoes", "bag", "bags",
+    "gear", "items", "list", "checklist", "tips", "tip", "advice", "help", "info",
+    "visit", "visiting", "visited", "see", "explore", "enjoy", "relax", "walk", "drive", "ride",
+    "hike", "trek", "swim", "shop", "shopping", "market", "markets", "bazaar", "mall",
+    "book", "booking", "bookings", "ticket", "tickets", "pass", "visa", "visas", "permit",
+    "save", "money", "cost", "costs", "price", "prices", "fare", "fares", "cash", "card",
+    "rupee", "rupees", "inr", "dollar", "dollars", "usd", "euro", "euros", "currency",
+    "advance", "total", "general", "mind", "detail", "details", "brief", "short", "long",
+    "avoid", "skip", "miss", "check", "compare", "know", "tell", "show", "give", "find",
+    "get", "make", "take", "keep", "use", "put", "add", "cut", "lower", "spend", "pay", "buy",
+    "rent", "hire", "reach", "start", "end", "first", "last", "next", "more", "less", "most",
+    "some", "any", "all", "both", "each", "every", "other", "another", "own", "also", "very",
+    "only", "just", "well", "like", "want", "need", "local", "locally", "nearby", "around",
+    "near", "close", "away", "from", "back", "north", "south", "east", "west", "central",
+    "nature", "heritage", "culture", "adventure", "family", "solo", "alone", "together",
+    "couple", "couples", "honeymoon", "friends", "group", "parents", "kids", "seniors",
+    "students", "backpackers", "person", "people", "traveler", "travelers", "traveller",
+    "english", "hindi", "tamil", "telugu", "kannada", "malayalam", "marathi", "bengali",
+    "january", "february", "march", "april", "may", "june", "july", "august", "september",
+    "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug",
+    "sep", "sept", "oct", "nov", "dec", "weekday", "weekdays", "holiday", "holidays",
+    "festival", "festivals", "darshan", "queue", "queues", "crowd", "crowds", "timing", "timings",
+    "dress", "code", "rain", "snow", "heat", "cold", "warm", "cool", "weather", "climate",
+    "route", "routes", "train", "trains", "flight", "flights", "bus", "buses", "car", "bike",
+    "scooter", "cab", "taxi", "auto", "metro", "airport", "station", "transport", "transfer",
+    "fact", "general", "mistake", "mistakes", "option", "options", "spot", "spots", "place",
+    "places", "thing", "things", "area", "areas", "zone", "town", "city", "state", "country",
+}
+
+GENERAL_TOPIC_RE = re.compile(
+    r"\b(best\s+countries|which\s+country|solo\s+travel\s+tips|packing\s+checklist|"
+    r"visa\s+rules|travel\s+hacks|scenic\s+train|flight\s+hacks|how\s+to\s+pack|"
+    r"weekend\s+trips\s+for\s+this\s+season|hidden\s+gems\s+with\s+fewer\s+crowds)\b",
+    re.IGNORECASE,
+)
+
+FOLLOWUPS_MARKER_RE = re.compile(r"\[\[FOLLOWUPS\s*:\s*([^\]]+)\]\]", re.IGNORECASE | re.DOTALL)
+
+
+def _split_followups(text: str) -> tuple[str, List[str]]:
+    """Extracts and strips the trailing [[FOLLOWUPS: a | b | c | d]] block from an LLM reply."""
+    if not text:
+        return "", []
+    matches = list(FOLLOWUPS_MARKER_RE.finditer(text))
+    if not matches:
+        return text.strip(), []
+    last = matches[-1]
+    raw_items = last.group(1).split("|")
+    followups: List[str] = []
+    seen: set[str] = set()
+    for item in raw_items:
+        clean = re.sub(r"^\s*[-*•\d.)]+\s*", "", item).strip().strip("\"'")
+        clean = re.sub(r"\s+", " ", clean)
+        if 6 <= len(clean) <= 95:
+            low = clean.lower()
+            if low not in seen:
+                seen.add(low)
+                followups.append(clean)
+    cleaned = FOLLOWUPS_MARKER_RE.sub("", text).rstrip()
+    return cleaned, followups[:4]
+
+
+def _extract_candidate_place_from_text(msg: str) -> Optional[str]:
+    """Strictly extracts a real city/destination phrase while rejecting English verbs/stopwords."""
+    if not msg:
+        return None
+    patterns = (
+        # Explicit travel prepositions with capitalized place name (case-sensitive!)
+        (r"(?:guide|plan|itinerary|trip|visit|travel|tour|hotels?|stays?|places?|food|restaurants?|darshan|timings?|weather|budget|about|explore)\s+(?:to|in|for|of|at|around|near)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})", 0),
+        # Lowercase or capitalized: "trip to goa", "hotels in tirupati", "visit kyoto"
+        (r"\b(?:to|in|from|around|near|visit|explore)\s+([a-zA-Z]{3,20}(?:\s+[a-zA-Z]{3,20})?)(?=\s*[?.!,]|$|\s+(?:for|in|under|on|during|with|this|next|trip|guide|budget|hotel|hotels|stay|food|weather|temple|temples|beach|beaches|itinerary|darshan|timings?)\b)", re.IGNORECASE),
+        # "<Place> trip / itinerary / food / hotels" (e.g., "3-day Goa trip", "Jaipur food")
+        (r"(?<!-)\b([A-Za-z]{3,20}(?:\s+[A-Za-z]{3,20})?)\s+(?:trip|itinerary|guide|tour|hotels?|stays?|food|weather|darshan|temples?|beaches?)\b", re.IGNORECASE),
+    )
+    for pat, flags in patterns:
+        for m in re.finditer(pat, msg, flags):
+            words = [w for w in re.sub(r"\s+", " ", m.group(1)).strip().split(" ") if w]
+            # Strip leading adjectives/verbs that might slip into pattern 3
+            while words and words[0].lower() in NON_PLACE_WORDS:
+                words.pop(0)
+            while words and words[-1].lower() in NON_PLACE_WORDS:
+                words.pop()
+            if not words or len(words) > 3:
+                continue
+            if any(len(w) < 3 or w.lower() in NON_PLACE_WORDS or not w.isalpha() for w in words):
+                continue
+            return " ".join(words).title()
+    return None
+
+
 SKIP_PHOTO_WORDS = ("arrive in", "check out", "check-out", "depart to", "airport transfer")
 PERSON_DESC_RE = re.compile(
     r"\b(politician|officer|civil\s+servant|bureaucrat|secretary|commissioner|"
@@ -434,47 +551,44 @@ class AITravelAssistantService:
         detected_name = (req.destination_hint or "").strip() or None
         catalog_row = None
 
-        # Check real TravelAI catalog names inside current message
-        if (
-            not detected_name
-            and self.ml_service is not None
-            and self.ml_service.dest_df is not None
-            and not self.ml_service.dest_df.empty
-        ):
+        # Match real TravelAI catalog names inside current message first
+        def _match_catalog(text_low: str) -> Optional[str]:
+            if (
+                self.ml_service is None
+                or self.ml_service.dest_df is None
+                or self.ml_service.dest_df.empty
+            ):
+                return None
             all_names = sorted(
                 [str(x) for x in self.ml_service.dest_df["destination"].dropna().unique()],
                 key=len,
                 reverse=True,
             )
             for name in all_names:
-                if re.search(rf"\b{re.escape(name.lower())}\b", low):
-                    detected_name = name
-                    break
+                if re.search(rf"\b{re.escape(name.lower())}\b", text_low):
+                    return name
+            return None
 
-        # Regex phrase extraction for worldwide cities not in catalog
+        if not detected_name:
+            detected_name = _match_catalog(low)
+
+        # Strict destination phrase extraction (rejects English verbs like "to pack", "to visit")
         if not detected_name and not wants_nearby:
-            stop = {
-                "me", "my", "us", "india", "world", "summer", "winter", "monsoon", "budget",
-                "cheap", "luxury", "best", "top", "good", "beach", "beaches", "mountains",
-                "food", "hotel", "hotels", "trip", "trips", "day", "days", "week", "weekend",
-                "travel", "safety", "packing", "list", "tips", "english", "hindi", "april",
-                "may", "june", "july", "august", "october", "november", "december", "january",
-                "february", "march", "september", "nature", "heritage", "culture", "adventure",
-                "family", "solo", "couple", "friends", "detail", "details", "brief", "short",
-                "go", "stay", "eat", "see", "book", "fact", "general", "plan", "find",
-                "get", "make", "give", "know", "tell", "show", "need", "want", "like", "here", "there",
-            }
-            patterns = [
-                r"(?:guide|plan|itinerary|trip|visit|travel|tour|hotels?|places?|food|about|explore)\s+(?:to|in|for|of|at|around|near)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})",
-                r"\b(?:to|in|visit|explore)\s+([a-zA-Z]{3,20}(?:\s+[a-zA-Z]{3,20})?)(?:\s*[?.!,]|$|\s+(?:for|in|under|on|during|with|trip|guide|budget))",
-            ]
-            for pat in patterns:
-                flags = 0 if pat.startswith("(?:guide") else re.IGNORECASE
-                m = re.search(pat, msg, flags)
-                if m:
-                    cand = re.sub(r"\s+", " ", m.group(1)).strip()
-                    if cand.lower() not in stop and len(cand) >= 3:
-                        detected_name = cand.title()
+            detected_name = _extract_candidate_place_from_text(msg)
+
+        # Conversation memory: inherit active place from recent history on contextual follow-ups
+        has_referential = bool(re.search(r"\b(there|it|this\s+place|that\s+place|above|same\s+place)\b", low))
+        is_general_switch = bool(GENERAL_TOPIC_RE.search(msg)) and not has_referential
+        if not detected_name and not wants_nearby and not is_general_switch and req.history:
+            for prev in reversed(req.history[-6:]):
+                if prev.role == "user":
+                    prev_cat = _match_catalog(prev.content.lower())
+                    if prev_cat:
+                        detected_name = prev_cat
+                        break
+                    prev_cand = _extract_candidate_place_from_text(prev.content)
+                    if prev_cand:
+                        detected_name = prev_cand
                         break
 
         if (
@@ -498,6 +612,76 @@ class AITravelAssistantService:
             "tier": tier,
             "wants_nearby": wants_nearby,
         }
+
+    def _build_topic_followups(self, user_msg: str, dest_name: str, intent: dict, est: dict) -> List[str]:
+        """Generates context-aware follow-up topics that skip whatever the user just asked."""
+        low = (user_msg or "").lower()
+        asked_itinerary = bool(re.search(r"\b(itinerary|day[-\s]?by[-\s]?day|day\s*wise|schedule|\d+\s*-?\s*day)\b", low))
+        asked_budget = bool(re.search(r"\b(budget|cost|price|inr|₹|expense|under\s+\d)\b", low))
+        asked_food = bool(re.search(r"\b(food|eat|restaurant|cafe|cuisine|dish|veg|thali)\b", low))
+        asked_stay = bool(re.search(r"\b(hotel|stay|resort|hostel|room|lodge|accommodation)\b", low))
+        asked_temple = bool(re.search(r"\b(temple|darshan|shrine|seva|aarti|puja|pilgrim)\b", low))
+        asked_pack = bool(re.search(r"\b(pack|packing|safety|safe|clothes|dress)\b", low))
+        asked_reach = bool(re.search(r"\b(reach|train|flight|bus|transport|route|distance)\b", low))
+        asked_nearby = bool(re.search(r"\b(nearby|day\s+trip|around|nearest|excursion)\b", low))
+
+        out: List[str] = []
+        if asked_temple:
+            out.append(f"Official booking & dress code tips for {dest_name}")
+            out.append(f"Nearest temples & day trips from {dest_name}")
+        if not asked_itinerary:
+            out.append(f"Build a {intent['days']}-day itinerary for {dest_name}")
+        if not asked_budget:
+            out.append(f"Budget breakdown for {dest_name} under ₹{int(round(est['total'] * 0.85, -3)):,}")
+        if not asked_food:
+            out.append(f"Must-try local food & best restaurants in {dest_name}")
+        if not asked_stay:
+            out.append(f"Best areas & hotels to stay in {dest_name}")
+        if not asked_nearby:
+            out.append(f"Best nearby places & day trips from {dest_name}")
+        if not asked_reach:
+            out.append(f"How to reach {dest_name} & local transport")
+        if not asked_pack:
+            out.append(f"Packing & practical safety tips for {dest_name}")
+        return out[:4]
+
+    def _build_chat_system_prompt(self, context: Optional[dict], intent: dict) -> str:
+        ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+        today_str = ist_now.strftime("%A, %B %d, %Y (%H:%M IST)")
+
+        live_block = ""
+        if context:
+            place_names = ", ".join(p["name"] for p in context["top_places"]) or "none fetched"
+            hotel_names = ", ".join(
+                f"{h['name']} ({h['stars']}★)" if h.get("stars") else h["name"]
+                for h in context["real_hotels"]
+            ) or "none fetched"
+            weather_str = context["weather"]["summary"] if context.get("weather") else "unavailable"
+            live_block = (
+                f"\n\nVERIFIED LIVE CONTEXT FOR {context['destination']}, {context['country']}:\n"
+                f"- Live Weather Right Now: {weather_str}\n"
+                f"- Best Season: {context.get('best_season') or 'check seasonal weather'}\n"
+                f"- Verified Real Attractions: {place_names}\n"
+                f"- Verified Real Hotels: {hotel_names}\n"
+                f"- Realistic Estimate ({context['days']} days, {context['travelers']} travelers, {intent['tier']}, {context['rooms']} shared room(s)): "
+                f"Total ~₹{int(context['estimated_total_inr']):,} (~₹{int(context['estimated_per_person_inr']):,}/person; "
+                f"stay ~₹{int(context['room_per_night_inr']):,}/night, round-trip travel ~₹{int(context['round_trip_transport_inr']):,}).\n"
+                "Use these verified live facts ONLY when relevant to the user's question (label costs as estimates)."
+            )
+
+        return (
+            f"You are TravelAI, a sharp, accurate, real-time travel planning assistant. Today is {today_str}.\n"
+            "STRICT ACCURACY & FOCUS RULES:\n"
+            "1. Answer the user's EXACT question directly first and stay laser-focused on the requested topic. "
+            "If they ask a focused question (e.g. darshan timings, packing, visas, food, or budget), answer that thoroughly without dumping an unsolicited full city guide or unrelated hotel/itinerary sections.\n"
+            "2. Only include itinerary/budget/hotel tables when relevant to the user's request or when deep planning mode is requested.\n"
+            "3. When suggesting places to visit, ONLY list famous, most-visited iconic landmarks (prioritizing major iconic temples in pilgrimage cities like Tirupati, Shirdi, Varanasi, Madurai, Puri, Amritsar, Ujjain, Rishikesh). NEVER list minor neighborhood parks, small shrines, offices, or unrelated towns.\n"
+            "4. Be factually accurate and honest: never invent live seat availability, exact changing ticket fares, or private timings—when uncertain, tell travelers to verify on official portals (e.g., ttdevasthanams.ap.gov.in for Tirupati, sai.org.in for Shirdi).\n"
+            "5. Format cleanly in scannable Markdown (### headings, concise **bold** bullets, compact tables when helpful).\n"
+            "6. VERY IMPORTANT — on the absolute final line of your reply, output EXACTLY one machine-readable suggestion line containing 4 specific, natural follow-up topics that directly continue the exact place and topic you just answered (never repeat what you already fully covered, max 60 chars each, no quotes or numbers):\n"
+            "[[FOLLOWUPS: Follow-up topic 1 | Follow-up topic 2 | Follow-up topic 3 | Follow-up topic 4]]"
+            + live_block
+        )
 
     async def _build_chat_context(self, req: ChatRequest, intent: dict) -> Optional[dict]:
         """Fetches live weather, real landmarks, real hotels, photos, Wikipedia & realistic INR pricing for Ask AI."""
@@ -599,12 +783,7 @@ class AITravelAssistantService:
             transport_mode="FLIGHT",
         )
 
-        followups = [
-            f"Build a {intent['days']}-day itinerary for {dest_name}",
-            f"Budget breakdown for {dest_name} under ₹{int(round(est['total'] * 0.85, -3)):,}",
-            f"Must-try local food in {dest_name}",
-            f"Packing & safety tips for {dest_name}",
-        ]
+        followups = self._build_topic_followups(req.message, dest_name, intent, est)
 
         return {
             "destination": dest_name,
@@ -644,45 +823,20 @@ class AITravelAssistantService:
         except Exception:
             context = None
 
-        live_block = ""
-        if context:
-            place_names = ", ".join(p["name"] for p in context["top_places"]) or "none fetched"
-            hotel_names = ", ".join(
-                f"{h['name']} ({h['stars']}★)" if h.get("stars") else h["name"]
-                for h in context["real_hotels"]
-            ) or "none fetched"
-            weather_str = context["weather"]["summary"] if context.get("weather") else "unavailable"
-            live_block = (
-                f"\n\nVERIFIED LIVE CONTEXT FOR {context['destination']}, {context['country']}:\n"
-                f"- Live Weather Right Now: {weather_str}\n"
-                f"- Best Season: {context.get('best_season') or 'check seasonal weather'}\n"
-                f"- Verified Real Attractions: {place_names}\n"
-                f"- Verified Real Hotels: {hotel_names}\n"
-                f"- Realistic Estimate ({context['days']} days, {context['travelers']} travelers, {intent['tier']}, {context['rooms']} shared room(s)): "
-                f"Total ~₹{int(context['estimated_total_inr']):,} (~₹{int(context['estimated_per_person_inr']):,}/person; "
-                f"stay ~₹{int(context['room_per_night_inr']):,}/night, round-trip travel ~₹{int(context['round_trip_transport_inr']):,}).\n"
-                "Ground your answer directly in these verified live facts! Reference the real weather, verified attractions, real hotels, and realistic INR estimate above (clearly labeling costs as estimates)."
-            )
-
-        system_prompt = (
-            "You are TravelAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
-            "Format every answer cleanly using short Markdown: "
-            "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
-            "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
-            "Keep answers accurate, scannable, practical, and easy to read on mobile phones. "
-            "When suggesting places to visit, ONLY list the most famous, most-visited, iconic must-see landmarks (prioritizing major iconic temples in pilgrimage cities like Tirupati, Shirdi, Varanasi, Madurai, Puri, Amritsar, Ujjain, Rishikesh). NEVER include minor neighborhood parks, small local shrines, offices, or unimportant places. "
-            "Never invent live ticket prices or claim real-time bookings."
-            + live_block
-        )
+        system_prompt = self._build_chat_system_prompt(context, intent)
         msgs = [{"role": m.role, "content": m.content} for m in req.history[-8:]]
         msgs.append({"role": "user", "content": req.message})
         try:
-            reply = await self._call_llm(system_prompt, msgs)
+            raw_reply = await self._call_llm(system_prompt, msgs)
+            clean_reply, dynamic_followups = _split_followups(raw_reply)
+            if context and dynamic_followups:
+                context = {**context, "suggested_followups": dynamic_followups}
             return {
                 "provider": self.provider,
                 "model": self.model,
-                "reply": reply,
+                "reply": clean_reply or raw_reply,
                 "context": context,
+                "suggested_followups": dynamic_followups or (context or {}).get("suggested_followups", []),
             }
         except Exception:
             if context:
@@ -691,6 +845,7 @@ class AITravelAssistantService:
                     "model": "geoapify+wikipedia+openmeteo",
                     "reply": self._build_live_fallback_reply(context),
                     "context": context,
+                    "suggested_followups": context.get("suggested_followups", []),
                 }
             raise
 
@@ -718,40 +873,41 @@ class AITravelAssistantService:
                 return obj
             yield f"event: context\ndata: {json.dumps({'context': _sanitize_json(context)}, default=str, allow_nan=False)}\n\n"
 
-        live_block = ""
-        if context:
-            place_names = ", ".join(p["name"] for p in context["top_places"]) or "none fetched"
-            hotel_names = ", ".join(
-                f"{h['name']} ({h['stars']}★)" if h.get("stars") else h["name"]
-                for h in context["real_hotels"]
-            ) or "none fetched"
-            weather_str = context["weather"]["summary"] if context.get("weather") else "unavailable"
-            live_block = (
-                f"\n\nVERIFIED LIVE CONTEXT FOR {context['destination']}, {context['country']}:\n"
-                f"- Live Weather Right Now: {weather_str}\n"
-                f"- Best Season: {context.get('best_season') or 'check seasonal weather'}\n"
-                f"- Verified Real Attractions: {place_names}\n"
-                f"- Verified Real Hotels: {hotel_names}\n"
-                f"- Realistic Estimate ({context['days']} days, {context['travelers']} travelers, {intent['tier']}, {context['rooms']} shared room(s)): "
-                f"Total ~₹{int(context['estimated_total_inr']):,} (~₹{int(context['estimated_per_person_inr']):,}/person; "
-                f"stay ~₹{int(context['room_per_night_inr']):,}/night, round-trip travel ~₹{int(context['round_trip_transport_inr']):,}).\n"
-                "Ground your answer directly in these verified live facts! Reference the real weather, verified attractions, real hotels, and realistic INR estimate above (clearly labeling costs as estimates)."
-            )
-
-        system_prompt = (
-            "You are TravelAI, a friendly, expert travel planning assistant (ChatGPT-style clarity). "
-            "Format every answer cleanly using short Markdown: "
-            "use ### headings for sections (e.g. Top Highlights, Best Time & Live Weather, Where to Stay & Food, Estimated Budget & Tips), "
-            "bullet points with **bold labels**, and a compact Markdown table when showing days or estimated INR budgets. "
-            "Keep answers accurate, scannable, practical, and easy to read on mobile phones. "
-            "When suggesting places to visit, ONLY list the most famous, most-visited, iconic must-see landmarks (prioritizing major iconic temples in pilgrimage cities like Tirupati, Shirdi, Varanasi, Madurai, Puri, Amritsar, Ujjain, Rishikesh). NEVER include minor neighborhood parks, small local shrines, offices, or unimportant places. "
-            "Never invent live ticket prices or claim real-time bookings."
-            + live_block
-        )
+        system_prompt = self._build_chat_system_prompt(context, intent)
         msgs = [{"role": m.role, "content": m.content} for m in req.history[-8:]]
         msgs.append({"role": "user", "content": req.message})
 
+        # Hold back trailing [[FOLLOWUPS: ...]] marker so it never flashes in streamed text
+        marker_prefix = "[[FOLLOWUPS:"
+        hold_buf = ""
+        found_marker = False
         yielded_any = False
+
+        def _flush_safe_text(incoming: str):
+            nonlocal hold_buf, found_marker
+            hold_buf += incoming
+            if found_marker:
+                return ""
+            marker_idx = hold_buf.upper().find(marker_prefix)
+            if marker_idx >= 0:
+                found_marker = True
+                emit = hold_buf[:marker_idx]
+                hold_buf = hold_buf[marker_idx:]
+                return emit
+            # If the buffer ends with a partial "[[" / "[[FOLLO" prefix, keep only that suffix
+            max_keep = 0
+            upper_buf = hold_buf.upper()
+            for k in range(1, min(len(marker_prefix), len(upper_buf)) + 1):
+                if marker_prefix.startswith(upper_buf[-k:]):
+                    max_keep = k
+            if max_keep > 0:
+                emit = hold_buf[:-max_keep]
+                hold_buf = hold_buf[-max_keep:]
+                return emit
+            emit = hold_buf
+            hold_buf = ""
+            return emit
+
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:
                 if self.provider == "gemini":
@@ -784,8 +940,10 @@ class AITravelAssistantService:
                                 for part in parts:
                                     text = part.get("text") if isinstance(part, dict) else None
                                     if isinstance(text, str) and text:
-                                        yielded_any = True
-                                        yield f"event: delta\ndata: {json.dumps({'text': text})}\n\n"
+                                        emit = _flush_safe_text(text)
+                                        if emit:
+                                            yielded_any = True
+                                            yield f"event: delta\ndata: {json.dumps({'text': emit})}\n\n"
                             except Exception:
                                 continue
                 else:
@@ -814,12 +972,26 @@ class AITravelAssistantService:
                                 choices = chunk.get("choices") or []
                                 delta = (choices[0].get("delta") or {}).get("content") if choices else None
                                 if isinstance(delta, str) and delta:
-                                    yielded_any = True
-                                    yield f"event: delta\ndata: {json.dumps({'text': delta})}\n\n"
+                                    emit = _flush_safe_text(delta)
+                                    if emit:
+                                        yielded_any = True
+                                        yield f"event: delta\ndata: {json.dumps({'text': emit})}\n\n"
                             except Exception:
                                 continue
 
+            if hold_buf:
+                tail_text, dynamic_followups = _split_followups(hold_buf)
+                if tail_text and not found_marker:
+                    yielded_any = True
+                    yield f"event: delta\ndata: {json.dumps({'text': tail_text})}\n\n"
+            else:
+                dynamic_followups = []
+
             if yielded_any:
+                if dynamic_followups:
+                    yield f"event: followups\ndata: {json.dumps({'suggested_followups': dynamic_followups})}\n\n"
+                elif context and context.get("suggested_followups"):
+                    yield f"event: followups\ndata: {json.dumps({'suggested_followups': context['suggested_followups']})}\n\n"
                 yield f"event: done\ndata: {json.dumps({'provider': self.provider, 'model': self.model})}\n\n"
                 return
         except Exception as exc:

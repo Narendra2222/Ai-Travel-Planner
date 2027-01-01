@@ -687,6 +687,7 @@ export default function ChatbotPage() {
 
       let streamedText = '';
       let streamedCtx = null;
+      let streamedFollowups = [];
       let streamSucceeded = false;
 
       try {
@@ -720,6 +721,8 @@ export default function ChatbotPage() {
                   if (eventName === 'context' && data.context) {
                     streamedCtx = data.context;
                     typingCtxRef.current = streamedCtx;
+                  } else if (eventName === 'followups' && Array.isArray(data.suggested_followups)) {
+                    streamedFollowups = data.suggested_followups;
                   } else if (eventName === 'delta' && typeof data.text === 'string') {
                     streamedText += data.text;
                     targetTextRef.current = streamedText;
@@ -748,13 +751,23 @@ export default function ChatbotPage() {
 
       if (chatReqIdRef.current !== reqId) return;
 
+      const stripFollowupTag = (txt) =>
+        String(txt || '').replace(/\[\[FOLLOWUPS\s*:[^\]]*\]\]/gi, '').trim();
+
       if (streamSucceeded) {
+        const cleanStreamed = stripFollowupTag(streamedText);
+        targetTextRef.current = cleanStreamed;
         typingStreamEndedRef.current = true;
         await waitForTypingFinish(reqId);
         if (chatReqIdRef.current !== reqId) return;
         const finalMsgs = [
           ...withUser,
-          { role: 'assistant', content: streamedText, context: streamedCtx },
+          {
+            role: 'assistant',
+            content: cleanStreamed,
+            context: streamedCtx,
+            suggested_followups: streamedFollowups,
+          },
         ];
         setMessages(finalMsgs);
         persistMessages(currentId, threadTitle, finalMsgs, true);
@@ -765,8 +778,11 @@ export default function ChatbotPage() {
           signal: controller.signal,
         });
         if (chatReqIdRef.current !== reqId) return;
-        const replyText = String(data.reply || '');
+        const replyText = stripFollowupTag(data.reply || '');
         const replyCtx = data.context || null;
+        const replyFollowups = Array.isArray(data.suggested_followups)
+          ? data.suggested_followups
+          : [];
         targetTextRef.current = replyText;
         shownLenRef.current = 0;
         typingCtxRef.current = replyCtx;
@@ -776,7 +792,12 @@ export default function ChatbotPage() {
         if (chatReqIdRef.current !== reqId) return;
         const withReply = [
           ...withUser,
-          { role: 'assistant', content: replyText, context: replyCtx },
+          {
+            role: 'assistant',
+            content: replyText,
+            context: replyCtx,
+            suggested_followups: replyFollowups,
+          },
         ];
         setMessages(withReply);
         persistMessages(currentId, threadTitle, withReply, true);

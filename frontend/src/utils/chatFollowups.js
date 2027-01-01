@@ -68,7 +68,9 @@ function extractPlaceFromText(userText, replyText, fallbackDest = '') {
     /\b(?:to|in|for|visit|near|around|explore|about|guide(?:\s+for|\s+to)?|trip\s+to|plan\s+for)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})/
   );
   if (prepoMatch) {
-    const candidate = prepoMatch[1].replace(/\b(India|Trip|Guide|Travel|Budget|Itinerary|Weather|Hotels|Food|Days?)\b/gi, '').trim();
+    const candidate = prepoMatch[1]
+      .replace(/\b(India|Trip|Guide|Travel|Budget|Itinerary|Weather|Hotels|Food|Days?|Pack|Packing|Visit|Save|Book|Eat|Stay|Rupees|Advance|General)\b/gi, '')
+      .trim();
     if (candidate.length >= 3 && !GENERIC_HEADINGS.has(candidate.toLowerCase())) {
       return candidate;
     }
@@ -162,8 +164,11 @@ export function buildContextualFollowups({ messages = [], destHint = '' } = {}) 
     candidates.push(clean);
   };
 
-  // 1. Prefer real backend-supplied contextual follow-ups first
-  if (Array.isArray(ctx.suggested_followups)) {
+  // 1. Prefer real-time LLM-generated follow-ups attached directly to this assistant message
+  if (Array.isArray(lastAssistant.suggested_followups)) {
+    lastAssistant.suggested_followups.forEach(push);
+  }
+  if (candidates.length < 4 && Array.isArray(ctx.suggested_followups)) {
     ctx.suggested_followups.forEach(push);
   }
 
