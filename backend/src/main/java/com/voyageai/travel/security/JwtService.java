@@ -52,7 +52,7 @@ public class JwtService {
             if (decoded.length >= 32) {
                 return Keys.hmacShaKeyFor(decoded);
             }
-        } catch (IllegalArgumentException ignored) {
+        } catch (IllegalArgumentException | io.jsonwebtoken.io.DecodingException ignored) {
             // Fall through to UTF-8 bytes check
         }
         byte[] raw = secret.getBytes(StandardCharsets.UTF_8);
@@ -175,7 +175,7 @@ public class JwtService {
     public boolean isTokenValid(String token, UserDetails userDetails) {
         Claims claims = extractAllClaims(token);
         String purpose = claims.get("purpose", String.class);
-        if (purpose != null && !"auth".equals(purpose)) {
+        if (!"auth".equals(purpose)) {
             return false;
         }
         String username = claims.getSubject();

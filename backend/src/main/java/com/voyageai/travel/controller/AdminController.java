@@ -144,7 +144,6 @@ public class AdminController {
      *   3. Saves straight into MySQL so it appears everywhere immediately.
      */
     @PostMapping("/destinations/quick-add")
-    @Transactional
     public ResponseEntity<DestinationDto> quickAdd(@Valid @RequestBody QuickAddRequest req) {
         String q = req.query().trim();
         List<GeocodingService.PlaceResult> hits = geocodingService.searchWorldwide(q);
@@ -528,7 +527,6 @@ public class AdminController {
      * Fetches and saves a fresh real photo URL for a single destination.
      */
     @PostMapping("/destinations/{id}/fetch-image")
-    @Transactional
     public DestinationDto fetchImageForOne(@PathVariable Long id) {
         Destination d = destinationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Destination not found with id: " + id));
@@ -539,7 +537,6 @@ public class AdminController {
     }
 
     @PostMapping("/destinations")
-    @Transactional
     public ResponseEntity<DestinationDto> createDestination(@Valid @RequestBody CreateDestinationRequest req) {
         String cleanName = req.name().trim();
         String cleanCountry = req.country().trim();
@@ -576,7 +573,6 @@ public class AdminController {
     }
 
     @PutMapping("/destinations/{id}")
-    @Transactional
     public DestinationDto updateDestination(@PathVariable Long id, @Valid @RequestBody CreateDestinationRequest req) {
         Destination d = destinationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Destination not found with id: " + id));

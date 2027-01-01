@@ -130,6 +130,23 @@ ai_service = AITravelAssistantService(ml_service)
 nlp_service = NLPService()
 
 
+@app.get("/")
+def root():
+    return {
+        "service": "TravelAI Smart Travel Planner — AI Microservice",
+        "status": "UP",
+        "version": "1.0.0",
+        "endpoints": {
+            "health": "/health",
+            "docs": "/docs",
+            "nlp_status": "/api/nlp/status",
+            "ml_metrics": "/api/ml/metrics",
+            "ai_status": "/api/ai/status",
+            "dl_status": "/api/dl/status",
+        },
+    }
+
+
 @app.get("/health")
 def health():
     return {

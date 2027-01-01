@@ -14,14 +14,18 @@ import com.voyageai.travel.security.JwtService;
 import io.jsonwebtoken.JwtException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class TripService {
@@ -35,6 +39,7 @@ public class TripService {
     private final GeocodingService geocodingService;
     private final DestinationImageService destinationImageService;
     private final JwtService jwtService;
+    private final TransactionTemplate transactionTemplate;
 
     public TripService(
             TripRepository tripRepository,
@@ -43,7 +48,8 @@ public class TripService {
             UserRepository userRepository,
             GeocodingService geocodingService,
             DestinationImageService destinationImageService,
-            JwtService jwtService
+            JwtService jwtService,
+            PlatformTransactionManager transactionManager
     ) {
         this.tripRepository = tripRepository;
         this.itineraryRepository = itineraryRepository;
@@ -52,6 +58,7 @@ public class TripService {
         this.geocodingService = geocodingService;
         this.destinationImageService = destinationImageService;
         this.jwtService = jwtService;
+        this.transactionTemplate = transactionManager != null ? new TransactionTemplate(transactionManager) : null;
     }
 
     private User requireUser(String email) {
@@ -72,11 +79,17 @@ public class TripService {
     @Transactional(readOnly = true)
     public List<TripDtos.TripResponse> listMyTrips(String email) {
         User user = requireUser(email);
-        return tripRepository.findByUserIdOrderByStartDateDesc(user.getId())
+        List<Trip> trips = tripRepository.findByUserIdOrderByStartDateDesc(user.getId());
+        if (trips.isEmpty()) {
+            return List.of();
+        }
+        List<Long> tripIds = trips.stream().map(Trip::getId).toList();
+        Map<Long, List<ItineraryItem>> itemsByTrip = itineraryRepository
+                .findByTripIdInOrderByTripIdAscDayNumberAscSortOrderAsc(tripIds)
                 .stream()
-                .map(t -> TripDtos.TripResponse.from(
-                        t, itineraryRepository.findByTripIdOrderByDayNumberAscSortOrderAsc(t.getId())
-                ))
+                .collect(Collectors.groupingBy(it -> it.getTrip().getId()));
+        return trips.stream()
+                .map(t -> TripDtos.TripResponse.from(t, itemsByTrip.getOrDefault(t.getId(), List.of())))
                 .toList();
     }
 
@@ -88,15 +101,33 @@ public class TripService {
         );
     }
 
-    @Transactional
     public TripDtos.TripResponse createTrip(String email, TripDtos.CreateTripRequest req) {
         if (req.endDate().isBefore(req.startDate())) {
             throw new IllegalArgumentException("End date cannot be before start date.");
         }
-        User user = requireUser(email);
         String cleanDestName = req.destinationName().trim();
+        // Perform external geocoding/image lookups outside any DB transaction to avoid holding connections
+        Destination preparedCustomDest = destinationRepository.findFirstByNameIgnoreCase(cleanDestName).isPresent()
+                ? null
+                : buildCustomDestinationEntry(cleanDestName, req);
+
+        if (transactionTemplate != null) {
+            return transactionTemplate.execute(status -> persistTrip(email, cleanDestName, preparedCustomDest, req));
+        }
+        return persistTrip(email, cleanDestName, preparedCustomDest, req);
+    }
+
+    private TripDtos.TripResponse persistTrip(
+            String email,
+            String cleanDestName,
+            Destination preparedCustomDest,
+            TripDtos.CreateTripRequest req
+    ) {
+        User user = requireUser(email);
         Destination dest = destinationRepository.findFirstByNameIgnoreCase(cleanDestName)
-                .orElseGet(() -> createCatalogEntryForCustomTrip(cleanDestName, req));
+                .orElseGet(() -> destinationRepository.save(
+                        preparedCustomDest != null ? preparedCustomDest : buildCustomDestinationEntry(cleanDestName, req)
+                ));
 
         Trip trip = new Trip();
         trip.setUser(user);
@@ -136,7 +167,7 @@ public class TripService {
         return TripDtos.TripResponse.from(savedTrip, savedItems);
     }
 
-    private Destination createCatalogEntryForCustomTrip(String destName, TripDtos.CreateTripRequest req) {
+    private Destination buildCustomDestinationEntry(String destName, TripDtos.CreateTripRequest req) {
         String country = "International";
         BigDecimal lat = BigDecimal.ZERO;
         BigDecimal lon = BigDecimal.ZERO;
@@ -188,7 +219,7 @@ public class TripService {
                     .filter(u -> u.length() <= 500)
                     .ifPresent(d::setImageUrl);
         } catch (Exception ignored) {}
-        return destinationRepository.save(d);
+        return d;
     }
 
     @Transactional

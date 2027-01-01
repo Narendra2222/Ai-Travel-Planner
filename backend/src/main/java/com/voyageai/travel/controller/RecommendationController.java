@@ -20,7 +20,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 @RestController
@@ -91,11 +90,8 @@ public class RecommendationController {
     public List<RecommendationHistoryResponse> list(Authentication auth) {
         User user = userRepository.findByEmail(auth.getName().toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
-        return recommendationRepository.findByUserIdOrderBySuitabilityScoreDesc(user.getId())
+        return recommendationRepository.findTop24ByUserIdOrderByGeneratedAtDescRankPositionAsc(user.getId())
                 .stream()
-                .sorted(Comparator.comparing(Recommendation::getGeneratedAt, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(Recommendation::getRankPosition, Comparator.nullsLast(Comparator.naturalOrder())))
-                .limit(24)
                 .map(RecommendationHistoryResponse::from)
                 .toList();
     }
