@@ -21,17 +21,35 @@ except ImportError:
 
 BAD_PHOTO_TOKENS = (
     "flag_of", "coat_of_arms", "locator", "location_map", "blank_map",
-    "district_map", "seal_of", "logo", "icon", ".svg", ".gif", ".pdf",
-    "diagram", "map_of",
+    "district_map", "seal_of", ".svg", ".gif", ".pdf", "map_of",
+)
+BAD_PHOTO_URL_RE = re.compile(
+    r"(?<![a-z])(logo|icon|diagram|passport|passphoto|headshot|mugshot|selfie|"
+    r"portrait_of|secretary|commissioner|collector|ias|ips|minister|governor|"
+    r"politician|chairman|chairperson|trustee|director|mla|ceo)(?![a-z])",
+    re.IGNORECASE,
 )
 SKIP_PHOTO_WORDS = ("arrive in", "check out", "check-out", "depart to", "airport transfer")
+PERSON_DESC_RE = re.compile(
+    r"\b(politician|officer|civil\s+servant|bureaucrat|secretary|commissioner|"
+    r"collector|magistrate|minister|governor|president|mayor|chairman|chairperson|"
+    r"director|executive|ceo|trustee|official|diplomat|ambassador|judge|lawyer|"
+    r"police|priest|bishop|swami|guru|saint|monk|actor|actress|singer|musician|"
+    r"author|writer|journalist|scientist|professor|doctor|cricketer|footballer|"
+    r"athlete|businessman|entrepreneur|born\s+\d{4}|human|person|biography|"
+    r"government\s+agency|government\s+department|ministry|company|corporation|"
+    r"bank|university|college|hospital|electoral\s+constituency|film|movie|song|album)\b",
+    re.IGNORECASE,
+)
 
 
 def _is_usable_photo_url(url: str) -> bool:
     if not url or not url.startswith(("https://", "http://")):
         return False
     low = url.lower()
-    return not any(bad in low for bad in BAD_PHOTO_TOKENS)
+    if any(bad in low for bad in BAD_PHOTO_TOKENS):
+        return False
+    return BAD_PHOTO_URL_RE.search(low) is None
 
 
 def _downsample_coords(coords: List[List[float]], max_points: int = 140) -> List[List[float]]:
@@ -1316,23 +1334,42 @@ class AITravelAssistantService:
                             "action": "query",
                             "generator": "search",
                             "gsrsearch": query_text,
-                            "gsrlimit": "4",
-                            "prop": "pageimages",
+                            "gsrlimit": "8",
+                            "prop": "coordinates|pageimages|description|pageprops",
+                            "colimit": "max",
                             "piprop": "thumbnail",
-                            "pithumbsize": "640",
+                            "pithumbsize": "960",
                             "format": "json",
                         },
                     )
                     if r.status_code == 200:
                         pages = (r.json().get("query") or {}).get("pages") or {}
-                        best_idx = 999
+                        best_score = -10**9
                         for page in pages.values():
+                            if "disambiguation" in (page.get("pageprops") or {}):
+                                continue
+                            title = str(page.get("title") or "").strip()
+                            desc = str(page.get("description") or "").strip()
+                            if PERSON_DESC_RE.search(desc):
+                                continue
+                            has_coords = bool(page.get("coordinates"))
+                            if not has_coords and title.lower() != low_place:
+                                continue
                             idx = int(page.get("index", 999))
                             thumb = page.get("thumbnail") or {}
                             src = str(thumb.get("source") or "")
                             w = int(thumb.get("width") or 0)
-                            if _is_usable_photo_url(src) and w >= 280 and idx < best_idx:
-                                best_idx = idx
+                            h = int(thumb.get("height") or 0)
+                            if not _is_usable_photo_url(src) or w < 380 or h < 240:
+                                continue
+                            ratio = w / max(1, h)
+                            if ratio < 0.72 or ratio > 2.65:
+                                continue
+                            if h > w * 1.05 and w < 460:
+                                continue
+                            score = (20 if ratio >= 1.1 else 8 if ratio >= 0.95 else 0) + (10 if has_coords else 0) - idx * 3
+                            if score > best_score:
+                                best_score = score
                                 found = src
             except Exception:
                 pass

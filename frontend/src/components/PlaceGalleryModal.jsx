@@ -281,6 +281,7 @@ export default function PlaceGalleryModal({ open, place, onClose }) {
             {current?.source && (
               <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-[#BFE2DC]">
                 {current.source}
+                {current.year ? ` · ${current.year}` : ''}
               </span>
             )}
           </div>

@@ -28,7 +28,24 @@ public class DestinationImageService {
     private static final String USER_AGENT = "VoyageAI-SmartTravelPlanner/1.0 (student-project; contact@voyageai.local)";
     private static final List<String> BAD_TOKENS = List.of(
             "flag_of", "coat_of_arms", "locator", "location_map", "blank_map",
-            "district_map", "seal_of", "logo", "icon", ".svg", ".gif", ".pdf"
+            "district_map", "seal_of", ".svg", ".gif", ".pdf"
+    );
+    private static final java.util.regex.Pattern BAD_URL_PATTERN = java.util.regex.Pattern.compile(
+            "(?<![a-z])(logo|icon|passport|passphoto|headshot|mugshot|selfie|"
+                    + "portrait_of|secretary|commissioner|collector|ias|ips|minister|governor|"
+                    + "politician|chairman|chairperson|trustee|director|mla|ceo)(?![a-z])",
+            java.util.regex.Pattern.CASE_INSENSITIVE
+    );
+    private static final java.util.regex.Pattern PERSON_DESC_PATTERN = java.util.regex.Pattern.compile(
+            "\\b(politician|officer|civil\\s+servant|bureaucrat|secretary|commissioner|"
+                    + "collector|magistrate|minister|governor|president|mayor|chairman|chairperson|"
+                    + "director|executive|ceo|trustee|official|diplomat|ambassador|judge|lawyer|"
+                    + "police|priest|bishop|swami|guru|saint|monk|actor|actress|singer|musician|"
+                    + "author|writer|journalist|scientist|professor|doctor|cricketer|footballer|"
+                    + "athlete|businessman|entrepreneur|born\\s+\\d{4}|human|person|biography|"
+                    + "government\\s+agency|government\\s+department|ministry|company|corporation|"
+                    + "bank|university|college|hospital|electoral\\s+constituency|film|movie|song|album)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE
     );
 
     private final RestClient http;
@@ -136,10 +153,11 @@ public class DestinationImageService {
                             .queryParam("action", "query")
                             .queryParam("generator", "search")
                             .queryParam("gsrsearch", query)
-                            .queryParam("gsrlimit", "5")
-                            .queryParam("prop", "pageimages")
+                            .queryParam("gsrlimit", "8")
+                            .queryParam("prop", "coordinates|pageimages|description|pageprops")
+                            .queryParam("colimit", "max")
                             .queryParam("piprop", "thumbnail")
-                            .queryParam("pithumbsize", "960")
+                            .queryParam("pithumbsize", "1200")
                             .queryParam("format", "json")
                             .build())
                     .retrieve()
@@ -150,17 +168,30 @@ public class DestinationImageService {
                 return Optional.empty();
             }
 
-            // Pick the lowest search index that has a valid non-map, non-flag photo
-            int bestIndex = Integer.MAX_VALUE;
+            // Pick the highest-scoring landscape geographic landmark (skip people/officers/passphotos)
+            String targetLower = name.trim().toLowerCase(Locale.ROOT);
+            int bestScore = Integer.MIN_VALUE;
             String bestUrl = null;
             Iterator<JsonNode> it = pages.elements();
             while (it.hasNext()) {
                 JsonNode page = it.next();
+                if (page.path("pageprops").has("disambiguation")) continue;
+                String title = page.path("title").asText("").trim();
+                String desc = page.path("description").asText("").trim();
+                if (PERSON_DESC_PATTERN.matcher(desc).find()) continue;
+                boolean hasCoords = page.path("coordinates").isArray() && !page.path("coordinates").isEmpty();
+                if (!hasCoords && !title.toLowerCase(Locale.ROOT).equals(targetLower)) continue;
                 int idx = page.path("index").asInt(999);
                 String thumb = page.path("thumbnail").path("source").asText("");
                 int w = page.path("thumbnail").path("width").asInt(0);
-                if (isUsableUrl(thumb) && w >= 400 && idx < bestIndex) {
-                    bestIndex = idx;
+                int h = page.path("thumbnail").path("height").asInt(0);
+                if (!isUsableUrl(thumb) || w < 420 || h < 260) continue;
+                double ratio = (double) w / Math.max(1, h);
+                if (ratio < 0.72 || ratio > 2.65) continue;
+                if (h > w * 1.05 && w < 460) continue;
+                int score = (ratio >= 1.1 ? 20 : (ratio >= 0.95 ? 8 : 0)) + (hasCoords ? 10 : 0) - idx * 3;
+                if (score > bestScore) {
+                    bestScore = score;
                     bestUrl = thumb;
                 }
             }
@@ -181,13 +212,25 @@ public class DestinationImageService {
             if (root == null || "disambiguation".equalsIgnoreCase(root.path("type").asText(""))) {
                 return Optional.empty();
             }
+            String desc = root.path("description").asText("");
+            if (PERSON_DESC_PATTERN.matcher(desc).find()) {
+                return Optional.empty();
+            }
             String thumb = root.path("thumbnail").path("source").asText("");
             String orig = root.path("originalimage").path("source").asText("");
-            if (isUsableUrl(thumb)) {
-                // Upgrade small REST summary thumbs when width segment is tiny
-                return Optional.of(thumb);
+            int ow = root.path("originalimage").path("width").asInt(0);
+            int oh = root.path("originalimage").path("height").asInt(0);
+            if (isUsableUrl(orig) && ow >= 420 && oh >= 260 && (double) ow / Math.max(1, oh) >= 0.72) {
+                return Optional.of(orig);
             }
-            return isUsableUrl(orig) ? Optional.of(orig) : Optional.empty();
+            if (isUsableUrl(thumb)) {
+                int tw = root.path("thumbnail").path("width").asInt(0);
+                int th = root.path("thumbnail").path("height").asInt(0);
+                if (tw == 0 || th == 0 || (double) tw / Math.max(1, th) >= 0.72) {
+                    return Optional.of(thumb);
+                }
+            }
+            return Optional.empty();
         } catch (Exception ex) {
             log.warn("Wikipedia summary photo lookup failed for '{}': {}", name, ex.getMessage());
             return Optional.empty();
@@ -233,6 +276,6 @@ public class DestinationImageService {
                 return false;
             }
         }
-        return true;
+        return !BAD_URL_PATTERN.matcher(lower).find();
     }
 }
