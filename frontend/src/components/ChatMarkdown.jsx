@@ -2,35 +2,67 @@
  * Lightweight, safe (no dangerouslySetInnerHTML) Markdown renderer
  * for ChatGPT-style travel assistant responses: headings, bold, italic,
  * inline code, links, bullet/numbered lists, dividers, and scrollable tables.
+ * When `typing` is true, each newly revealed word smoothly fades in with opacity.
  */
-function renderInline(text, keyPrefix) {
+function renderAnimatedWords(text, keyPrefix, startWordIdx) {
+  const parts = text.match(/\S+\s*|\s+/g) || [text];
+  const nodes = [];
+  let idx = startWordIdx;
+  for (let p = 0; p < parts.length; p++) {
+    const part = parts[p];
+    if (!part.trim()) {
+      nodes.push(part);
+    } else {
+      nodes.push(
+        <span key={`${keyPrefix}-w-${idx++}`} className="ai-word-fade">
+          {part}
+        </span>
+      );
+    }
+  }
+  return { nodes, nextIdx: idx };
+}
+
+function renderInline(text, keyPrefix, animateWords = false) {
   const tokens = [];
   const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s)]+))/g;
   let lastIndex = 0;
   let match;
   let i = 0;
+  let wordIdx = 0;
 
   while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
-      tokens.push(text.slice(lastIndex, match.index));
+      const plain = text.slice(lastIndex, match.index);
+      if (animateWords) {
+        const res = renderAnimatedWords(plain, keyPrefix, wordIdx);
+        tokens.push(...res.nodes);
+        wordIdx = res.nextIdx;
+      } else {
+        tokens.push(plain);
+      }
     }
     const raw = match[0];
-    const k = `${keyPrefix}-${i++}`;
+    const k = `${keyPrefix}-t-${i++}`;
+    const fadeCls = animateWords ? 'ai-word-fade' : '';
     if (raw.startsWith('**') && raw.endsWith('**')) {
       tokens.push(
-        <strong key={k} className="font-semibold text-[#0F172A]">
+        <strong key={k} className={`font-semibold text-[#0F172A] ${fadeCls}`}>
           {raw.slice(2, -2)}
         </strong>
       );
     } else if (raw.startsWith('`') && raw.endsWith('`')) {
       tokens.push(
-        <code key={k} className="rounded-md bg-[#EAE6DE]/80 px-1.5 py-0.5 text-[0.9em] font-medium text-[#0F172A]">
+        <code
+          key={k}
+          className={`rounded-md bg-[#EAE6DE]/80 px-1.5 py-0.5 text-[0.9em] font-medium text-[#0F172A] ${fadeCls}`}
+        >
           {raw.slice(1, -1)}
         </code>
       );
     } else if (raw.startsWith('*') && raw.endsWith('*')) {
       tokens.push(
-        <em key={k} className="italic">
+        <em key={k} className={`italic ${fadeCls}`}>
           {raw.slice(1, -1)}
         </em>
       );
@@ -41,7 +73,7 @@ function renderInline(text, keyPrefix) {
           href={match[3]}
           target="_blank"
           rel="noreferrer"
-          className="font-medium text-[#0D5C54] underline decoration-[#0D5C54]/30 underline-offset-2 hover:text-[#09423C]"
+          className={`font-medium text-[#0D5C54] underline decoration-[#0D5C54]/30 underline-offset-2 hover:text-[#09423C] ${fadeCls}`}
         >
           {match[2]}
         </a>
@@ -53,17 +85,24 @@ function renderInline(text, keyPrefix) {
           href={match[4]}
           target="_blank"
           rel="noreferrer"
-          className="break-all font-medium text-[#0D5C54] underline decoration-[#0D5C54]/30 underline-offset-2 hover:text-[#09423C]"
+          className={`break-all font-medium text-[#0D5C54] underline decoration-[#0D5C54]/30 underline-offset-2 hover:text-[#09423C] ${fadeCls}`}
         >
           {match[4]}
         </a>
       );
     }
+    wordIdx += 1;
     lastIndex = pattern.lastIndex;
   }
 
   if (lastIndex < text.length) {
-    tokens.push(text.slice(lastIndex));
+    const tail = text.slice(lastIndex);
+    if (animateWords) {
+      const res = renderAnimatedWords(tail, keyPrefix, wordIdx);
+      tokens.push(...res.nodes);
+    } else {
+      tokens.push(tail);
+    }
   }
   return tokens;
 }
@@ -90,6 +129,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
   let i = 0;
 
   while (i < lines.length) {
+    const startI = i;
     const line = lines[i];
     const trimmed = line.trim();
 
@@ -100,7 +140,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
 
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      blocks.push(<hr key={`hr-${i}`} className="my-3.5 border-[#E8E4DC]" />);
+      blocks.push(<hr key={`hr-${startI}`} className={`my-3.5 border-[#E8E4DC] ${typing ? 'ai-word-fade' : ''}`} />);
       i++;
       continue;
     }
@@ -122,8 +162,8 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
         ? 'mt-2.5 mb-1 font-display text-sm font-bold text-[#0F172A]'
         : 'mt-2 mb-0.5 font-display text-[13.5px] font-bold text-[#0F172A]';
       blocks.push(
-        <h4 key={`h-${i}`} className={cls}>
-          {renderInline(text, `h-${i}`)}
+        <h4 key={`h-${startI}`} className={cls}>
+          {renderInline(text, `h-${startI}`, typing)}
         </h4>
       );
       i++;
@@ -141,8 +181,10 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
       }
       blocks.push(
         <div
-          key={`tbl-${i}`}
-          className="my-3 overflow-x-auto rounded-xl border border-[#E8E4DC] bg-white shadow-sm"
+          key={`tbl-${startI}`}
+          className={`my-3 overflow-x-auto rounded-xl border border-[#E8E4DC] bg-white shadow-sm ${
+            typing ? 'ai-word-fade' : ''
+          }`}
         >
           <table className={`w-full min-w-[320px] border-collapse text-left ${isLg ? 'text-[13px] sm:text-[13.5px]' : 'text-xs'}`}>
             <thead className="bg-[#F5F3EE] text-[#0F172A]">
@@ -152,7 +194,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
                     key={ci}
                     className={`border-b border-[#E8E4DC] font-semibold ${isLg ? 'px-3.5 py-2' : 'px-2.5 py-1.5'}`}
                   >
-                    {renderInline(col, `th-${i}-${ci}`)}
+                    {renderInline(col, `th-${startI}-${ci}`, typing)}
                   </th>
                 ))}
               </tr>
@@ -165,7 +207,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
                       key={ci}
                       className={`text-[#292524] ${isLg ? 'px-3.5 py-2' : 'px-2.5 py-1.5'}`}
                     >
-                      {renderInline(cell, `td-${i}-${ri}-${ci}`)}
+                      {renderInline(cell, `td-${startI}-${ri}-${ci}`, typing)}
                     </td>
                   ))}
                 </tr>
@@ -186,12 +228,12 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
       }
       blocks.push(
         <ul
-          key={`ul-${i}`}
+          key={`ul-${startI}`}
           className={`my-1.5 list-disc space-y-1 pl-5 text-[#292524] marker:text-[#0D5C54] ${bodyCls}`}
         >
           {items.map((item, idx) => (
             <li key={idx} className="pl-0.5">
-              {renderInline(item, `ul-${i}-${idx}`)}
+              {renderInline(item, `ul-${startI}-${idx}`, typing)}
             </li>
           ))}
         </ul>
@@ -208,12 +250,12 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
       }
       blocks.push(
         <ol
-          key={`ol-${i}`}
+          key={`ol-${startI}`}
           className={`my-1.5 list-decimal space-y-1 pl-5 text-[#292524] marker:font-semibold marker:text-[#0D5C54] ${bodyCls}`}
         >
           {items.map((item, idx) => (
             <li key={idx} className="pl-0.5">
-              {renderInline(item, `ol-${i}-${idx}`)}
+              {renderInline(item, `ol-${startI}-${idx}`, typing)}
             </li>
           ))}
         </ol>
@@ -221,7 +263,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
       continue;
     }
 
-    // Regular paragraph (group contiguous plain lines)
+    // Regular paragraph (group contiguous plain lines under stable startI key)
     const paraLines = [];
     while (
       i < lines.length &&
@@ -233,8 +275,8 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
       i++;
     }
     blocks.push(
-      <p key={`p-${i}`} className={`my-1.5 text-[#292524] ${bodyCls}`}>
-        {renderInline(paraLines.join(' '), `p-${i}`)}
+      <p key={`p-${startI}`} className={`my-1.5 text-[#292524] ${bodyCls}`}>
+        {renderInline(paraLines.join(' '), `p-${startI}`, typing)}
       </p>
     );
   }
@@ -248,7 +290,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
             {block.props.children}
             <span
               aria-hidden="true"
-              className="ml-1 inline-block h-[16px] w-[2px] animate-pulse rounded-full bg-[#0D5C54] align-middle"
+              className="ml-1 inline-block h-[15px] w-[2px] animate-pulse rounded-full bg-[#0D5C54] align-middle"
             />
           </p>
         ) : (
@@ -258,7 +300,7 @@ export default function ChatMarkdown({ content, size = 'md', typing = false }) {
       {typing && (lastBlockIdx < 0 || blocks[lastBlockIdx]?.type !== 'p') && (
         <span
           aria-hidden="true"
-          className="mt-1 inline-block h-[16px] w-[2px] animate-pulse rounded-full bg-[#0D5C54]"
+          className="mt-1 inline-block h-[15px] w-[2px] animate-pulse rounded-full bg-[#0D5C54]"
         />
       )}
     </div>

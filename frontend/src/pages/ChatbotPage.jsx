@@ -445,6 +445,26 @@ export default function ChatbotPage() {
     setIsTyping(false);
   };
 
+  const advanceByWords = (text, startIdx, count) => {
+    let idx = startIdx;
+    const len = text.length;
+    for (let w = 0; w < count && idx < len; w++) {
+      // Advance over any leading whitespace first
+      while (idx < len && /\s/.test(text[idx])) idx++;
+      // Advance over the word characters
+      while (idx < len && !/\s/.test(text[idx])) idx++;
+      // Include trailing spaces/newlines belonging to this word step
+      while (idx < len && /\s/.test(text[idx])) idx++;
+    }
+    return idx;
+  };
+
+  const countRemainingWords = (text, startIdx) => {
+    if (startIdx >= text.length) return 0;
+    const matches = text.slice(startIdx).match(/\S+/g);
+    return matches ? matches.length : 0;
+  };
+
   const startTypingLoop = (reqId) => {
     if (typingRafRef.current) return;
     const reduceMotion =
@@ -461,24 +481,20 @@ export default function ChatbotPage() {
       }
 
       const full = targetTextRef.current;
-      const backlog = full.length - shownLenRef.current;
+      const remainingChars = full.length - shownLenRef.current;
 
-      if (backlog > 0) {
-        const minGapMs = full.length > 2600 ? 28 : 14;
+      if (remainingChars > 0) {
+        const remainingWords = countRemainingWords(full, shownLenRef.current);
+        // Relaxed word-by-word pacing so opacity fade cascades smoothly
+        const minGapMs = remainingWords > 160 ? 48 : 75;
         if (reduceMotion || now - typingLastPaintRef.current >= minGapMs) {
           typingLastPaintRef.current = now;
-          const step = reduceMotion
-            ? backlog
-            : backlog > 650
-            ? 18
-            : backlog > 300
-            ? 10
-            : backlog > 120
-            ? 6
-            : backlog > 40
-            ? 3
-            : 2;
-          shownLenRef.current = Math.min(full.length, shownLenRef.current + step);
+          if (reduceMotion) {
+            shownLenRef.current = full.length;
+          } else {
+            const wordsPerTick = remainingWords > 360 ? 2 : 1;
+            shownLenRef.current = advanceByWords(full, shownLenRef.current, wordsPerTick);
+          }
           const nextSlice = full.slice(0, shownLenRef.current);
           setMessages([
             ...typingBaseMsgsRef.current,
