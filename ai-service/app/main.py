@@ -34,6 +34,8 @@ _RATE_RULES: dict[str, int] = {
 }
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 load_dotenv(ROOT / ".env")
 load_dotenv(ROOT.parent / "backend" / ".env", override=False)
@@ -317,3 +319,16 @@ def nlp_sentiment_analysis(req: SentimentRequest):
 @app.post("/api/nlp/parse-trip")
 def nlp_parse_trip(req: ParseTripRequest):
     return nlp_service.parse_trip_prompt(req)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "app.main:app",
+        host="127.0.0.1",
+        port=int(os.getenv("PORT", "8000")),
+        reload=True,
+        reload_dirs=[str(ROOT / "app")],
+        app_dir=str(ROOT),
+    )
